@@ -42,6 +42,7 @@ class NavigationVoiceService {
   static bool _commentaryEnabled = false;
   static bool _isCommentaryPlaying = false;
   static DateTime? _lastGuidanceAt;
+  static Future<void> Function(String assetPath, String fallbackText)? audioPlayerHandler;
 
   // Methods
   static void setVoice(String voice) {
@@ -208,6 +209,26 @@ class NavigationVoiceService {
     } catch (error) {
       debugPrint('[Voice Guidance] $fallbackText ($error)');
     }
+  }
+
+  static Future<void> announce(NavigationStep step) async {
+    final assetPath = await pickAssetPath(step);
+    if (assetPath == null) {
+      debugPrint('[Voice Guidance] ${step.instruction} (no asset)');
+      return;
+    }
+
+    await (audioPlayerHandler ?? play)(assetPath, step.instruction);
+  }
+
+  static Future<void> announceWrongTurn(NavigationStep? scheduledStep) async {
+    final assetPath = await pickWrongTurnAsset(scheduledStep?.modifier);
+    if (assetPath == null) return;
+
+    await (audioPlayerHandler ?? playAndWait)(
+      assetPath,
+      'Wrong turn',
+    );
   }
 
   static String? _categoryOf(NavigationStep step) {

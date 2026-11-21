@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:bullymap/core/services/location_service.dart';
 import 'package:bullymap/features/home/controllers/map_controller.dart';
 import 'package:bullymap/features/home/data/services/directions_service.dart';
-import 'package:bullymap/features/home/data/services/navigation_audio_service.dart';
 import 'package:bullymap/features/home/data/services/navigation_voice_service.dart';
 import 'package:bullymap/features/home/data/models/navigation_route.dart';
 import 'package:bullymap/features/home/data/models/navigation_step.dart';
@@ -82,7 +81,7 @@ class NavigationController {
       recenterCamera();
 
       if (route.steps.isNotEmpty) {
-        await NavigationAudioService.announce(route.steps.first);
+        await NavigationVoiceService.announce(route.steps.first);
         _hasAnnouncedCurrentStep = true;
       }
 
@@ -188,7 +187,7 @@ class NavigationController {
       );
 
       if (!_hasAnnouncedCurrentStep && distanceToManeuver <= 100.0) {
-        NavigationAudioService.announce(targetStep);
+        NavigationVoiceService.announce(targetStep);
         _hasAnnouncedCurrentStep = true;
       }
 
@@ -217,7 +216,7 @@ class NavigationController {
     unawaited(_positionSubscription?.cancel());
     _positionSubscription = null;
     unawaited(NavigationVoiceService.stopCommentary());
-    NavigationAudioService.announce(arrivalStep);
+    NavigationVoiceService.announce(arrivalStep);
   }
 
   static Future<void> _renderRoute(NavigationRoute route) async {
@@ -362,7 +361,7 @@ class NavigationController {
     try {
       // Await the scolding so the reroute's first maneuver prompt does not
       // cut it off; it names the turn the driver was supposed to make.
-      await NavigationAudioService.announceWrongTurn(currentStep.value);
+      await NavigationVoiceService.announceWrongTurn(currentStep.value);
 
       final route = await DirectionsService.getDrivingRoute(
         originLat: position.latitude,
@@ -407,7 +406,7 @@ class NavigationController {
       final modifier = candidate.modifier?.toLowerCase() ?? '';
       return modifier.contains('left') || modifier.contains('right');
     }, orElse: () => route.steps.first);
-    await NavigationAudioService.announce(step);
+    await NavigationVoiceService.announce(step);
   }
 
   static Future<void> _clearRoute() async {
