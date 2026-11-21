@@ -1,5 +1,6 @@
 import 'package:bullymap/core/theme/theme_controller.dart';
 import 'package:bullymap/features/home/controllers/map_controller.dart';
+import 'package:bullymap/features/home/controllers/navigation_controller.dart';
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -43,6 +44,8 @@ class _MainMapState extends State<MainMap> with WidgetsBindingObserver {
   }
 
   Future<void> _onMapLongPressed(MapContentGestureContext context) async {
+    if (NavigationController.isNavigating.value) return;
+
     HapticFeedback.mediumImpact();
     widget.onPinLoading();
 
