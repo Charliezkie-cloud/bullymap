@@ -43,10 +43,16 @@ dependencies:
   speech_to_text: ^7.5.0
   flutter_svg: ^2.3.2
   audioplayers: ^6.8.1
+  drift: ^2.24.2
+  drift_flutter: ^0.2.4
+  path_provider: ^2.1.5
+  path: ^1.9.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  drift_dev: ^2.24.2
+  build_runner: ^2.4.15
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is

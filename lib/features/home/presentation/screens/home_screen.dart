@@ -1,3 +1,4 @@
+import 'package:bullymap/data/repositories/investor_location_repository.dart';
 import 'package:bullymap/features/home/controllers/map_controller.dart';
 import 'package:bullymap/features/home/controllers/navigation_controller.dart';
 import 'package:bullymap/features/home/data/services/location_search_service.dart';
@@ -6,6 +7,7 @@ import 'package:bullymap/features/home/data/models/pinned_location.dart';
 import 'package:bullymap/features/home/presentation/widgets/location_details_sheet.dart';
 import 'package:bullymap/features/home/presentation/widgets/main_map.dart';
 import 'package:bullymap/features/home/presentation/widgets/map_action_buttons.dart';
+import 'package:bullymap/features/home/presentation/widgets/map_category_chips.dart';
 import 'package:bullymap/features/home/presentation/widgets/map_search_bar.dart';
 import 'package:bullymap/features/home/presentation/widgets/map_search_result_sheet.dart';
 import 'package:bullymap/features/home/presentation/widgets/navigation_hud.dart';
@@ -37,6 +39,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _showLocationSheet = false;
   bool _showSearchResults = false;
   bool _isLocationSheetFromSearch = false;
+  String? _selectedCategory;
+  bool _isSearchFocused = false;
 
   // Methods
   void _onSearchResults(List<LocationSuggestion> results) {
@@ -78,8 +82,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     setState(() {
       _showLocationSheet = false;
       _showSearchResults = false;
+      _selectedCategory = null;
     });
 
+    MapController.clearCategoryPins();
     NavigationController.startNavigation(location);
   }
 
@@ -133,11 +139,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _onSearchFocusChanged(bool hasFocus) {
-    if (!hasFocus) return;
-
     setState(() {
-      _showSearchResults = false;
-      _showLocationSheet = false;
+      _isSearchFocused = hasFocus;
+      if (hasFocus) {
+        _showSearchResults = false;
+        _showLocationSheet = false;
+      }
     });
   }
 
@@ -184,6 +191,62 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not load place. Try again.')),
       );
+    }
+  }
+
+  Future<void> _onCategorySelected(MapCategory category) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    setState(() {
+      _selectedCategory = category.label;
+      _showLocationSheet = false;
+      _isLoadingPlace = true;
+    });
+
+    try {
+      await MapController.zoomToCityOverview(zoom: 12.5);
+
+      final currentMap = MapController.map.value;
+      final cameraState = await currentMap?.getCameraState();
+      final coords = cameraState?.center.coordinates;
+      final lng = coords?.lng.toDouble() ?? 0.0;
+      final lat = coords?.lat.toDouble() ?? 0.0;
+
+      final investorPlaces = await InvestorLocationRepository.instance.getLocationsByCategory(category.label);
+
+      final mapboxResults = await LocationSearchService.searchLocations(
+        category.query,
+        latitude: lat,
+        longitude: lng,
+      );
+
+      final suggestions = mapboxResults.map(LocationSuggestion.fromJson).toList();
+
+      final resolvedPlaces = <PinnedLocation>[...investorPlaces];
+      for (final s in suggestions.take(6)) {
+        try {
+          final retrieved = await LocationSearchService.retrieve(s.mapboxId);
+          resolvedPlaces.add(retrieved);
+        } catch (_) {}
+      }
+
+      if (!mounted) return;
+
+      await MapController.dropCategoryPins(
+        resolvedPlaces,
+        onPinTapped: (location) {
+          _onLocationSelected(location);
+          _onMapPinned(location);
+        },
+      );
+
+      _onSearchResults(suggestions);
+    } catch (e) {
+      debugPrint('Category search error: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingPlace = false);
+      }
     }
   }
 
@@ -259,15 +322,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
 
           SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 12, left: 16, right: 16),
-              child: MapSearchBar(
-                onSuggestionSelected: _onSearchResultTapped,
-                onSearchResults: _onSearchResults,
-                onSearchFocusChanged: _onSearchFocusChanged,
-                isSheetOpen: _showSearchResults || _showLocationSheet,
-              ),
-            )
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 12, left: 16, right: 16),
+                  child: MapSearchBar(
+                    onSuggestionSelected: _onSearchResultTapped,
+                    onSearchResults: _onSearchResults,
+                    onSearchFocusChanged: _onSearchFocusChanged,
+                    isSheetOpen: _showSearchResults || _showLocationSheet,
+                  ),
+                ),
+                if (!_isSearchFocused && !_showLocationSheet && !NavigationController.isNavigating.value) ...[
+                  const SizedBox(height: 8),
+                  MapCategoryChips(
+                    selectedCategory: _selectedCategory,
+                    onCategorySelected: _onCategorySelected,
+                  ),
+                ],
+              ],
+            ),
           ),
 
           Positioned(

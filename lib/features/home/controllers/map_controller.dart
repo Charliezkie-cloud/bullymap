@@ -21,6 +21,9 @@ class MapController {
   static ViewportController? viewportController;
   static PointAnnotationManager? _pinManager;
   static PointAnnotation? _pin;
+  static PointAnnotationManager? _categoryPinManager;
+  static Cancelable? _categoryTapCancelable;
+  static final Map<String, PinnedLocation> _categoryLocationMap = {};
   static int _geocodingRequestId = 0;
   static bool _hasCenteredOnUser = false;
 
@@ -194,7 +197,94 @@ class MapController {
     );
   }
 
+  static Future<void> zoomToCityOverview({ double zoom = 12.5 }) async {
+    final currentMap = map.value;
+    final controller = viewportController;
+    if (currentMap == null) return;
+
+    final position = await LocationService.getCurrentLocation();
+    final point = Point(
+      coordinates: Position(
+        position.longitude,
+        position.latitude,
+      ),
+    );
+
+    if (controller != null) {
+      controller.moveTo(
+        CameraViewportState(
+          center: point,
+          zoom: zoom,
+        ),
+        transition: const FlyViewportTransition(
+          duration: Duration(milliseconds: 1000),
+        ),
+      );
+    } else {
+      await currentMap.easeTo(
+        CameraOptions(center: point, zoom: zoom),
+        MapAnimationOptions(duration: 1000),
+      );
+    }
+  }
+
+  static Future<void> dropCategoryPins(
+    List<PinnedLocation> locations, {
+    void Function(PinnedLocation location)? onPinTapped,
+  }) async {
+    await clearCategoryPins();
+    final currentMap = map.value;
+    if (currentMap == null || locations.isEmpty) return;
+
+    _categoryPinManager ??= await currentMap.annotations.createPointAnnotationManager();
+    final manager = _categoryPinManager;
+    if (manager == null) return;
+
+    await manager.setIconAllowOverlap(true);
+    final pinImg = await _pinImage;
+
+    final options = locations.map((loc) {
+      return PointAnnotationOptions(
+        geometry: Point(coordinates: Position(loc.longitude, loc.latitude)),
+        image: pinImg,
+        iconSize: 0.5,
+        iconAnchor: IconAnchor.BOTTOM,
+      );
+    }).toList();
+
+    final annotations = await manager.createMulti(options);
+    for (var i = 0; i < annotations.length && i < locations.length; i++) {
+      final annotation = annotations[i];
+      if (annotation != null) {
+        _categoryLocationMap[annotation.id] = locations[i];
+      }
+    }
+
+    if (onPinTapped != null) {
+      _categoryTapCancelable = manager.tapEvents(
+        onTap: (annotation) {
+          final loc = _categoryLocationMap[annotation.id];
+          if (loc != null) {
+            onPinTapped(loc);
+          }
+        },
+      );
+    }
+  }
+
+  static Future<void> clearCategoryPins() async {
+    _categoryTapCancelable?.cancel();
+    _categoryTapCancelable = null;
+    _categoryLocationMap.clear();
+    final manager = _categoryPinManager;
+    if (manager != null) {
+      await manager.deleteAll();
+    }
+  }
+
   static void dispose() {
+    clearCategoryPins();
+    _categoryPinManager = null;
     map.value = null;
     pinnedPoint.value = null;
     viewportController = null;
