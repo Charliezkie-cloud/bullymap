@@ -35,8 +35,8 @@ class NavigationVoiceService {
   static final AudioPlayer _player = AudioPlayer();
   static final Random _random = Random();
   static const Duration _maxPlaybackWait = Duration(seconds: 8);
-  static const Duration _commentaryGap = Duration(seconds: 45);
-  static const Duration _commentaryJitter = Duration(seconds: 15);
+  static const Duration _commentaryGap = Duration(seconds: 20);
+  static const Duration _commentaryJitter = Duration(seconds: 10);
   static const Duration _guidanceCooldown = Duration(seconds: 3);
   static Timer? _commentaryTimer;
   static bool _commentaryEnabled = false;
