@@ -128,6 +128,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
   }
 
+  void _onHoldPinLoading() {
+    if (_selectedCategory != null) {
+      _onCategoryUnselected();
+    }
+
+    _onPinLoading();
+  }
+
   Future<void> _onCloseLocationSheet() async {
     setState(() {
       _showLocationSheet = false;
@@ -250,6 +258,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  void _onCategoryUnselected() {
+    setState(() {
+      _selectedCategory = null;
+      _showSearchResults = false;
+    });
+    MapController.clearCategoryPins();
+  }
+
+  void _onCloseSearchResults() {
+    if (_selectedCategory != null) {
+      _onCategoryUnselected();
+      return;
+    }
+
+    setState(() => _showSearchResults = false);
+  }
+
   Future<void> _onRecenter() async {
     setState(() => _isLoadingLocation = true);
 
@@ -316,7 +341,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: MainMap(
               onPermissionPermanentlyDenied: _showLocationPermissionDialog,
               onCameraChanged: _onCameraChanged,
-              onPinLoading: _onPinLoading,
+              onPinLoading: _onHoldPinLoading,
               onMapPinned: _onMapPinned,
             )
           ),
@@ -340,6 +365,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   MapCategoryChips(
                     selectedCategory: _selectedCategory,
                     onCategorySelected: _onCategorySelected,
+                    onCategoryUnselected: _onCategoryUnselected,
                   ),
                 ],
               ],
@@ -381,7 +407,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   return MapSearchResultSheet(
                     suggestions: _searchResults,
                     scrollController: scrollController,
-                    onClose: () => setState(() => _showSearchResults = false),
+                    onClose: _onCloseSearchResults,
                     onSelected: _onSearchResultTapped
                   );
                 },

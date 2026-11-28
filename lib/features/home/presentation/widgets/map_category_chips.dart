@@ -14,8 +14,16 @@ class MapCategory {
 
 class MapCategoryChips extends StatelessWidget {
   static const List<MapCategory> defaultCategories = [
-    MapCategory(label: 'Restaurants', icon: Icons.restaurant, query: 'restaurant'),
-    MapCategory(label: 'Gas Stations', icon: Icons.local_gas_station, query: 'gas station'),
+    MapCategory(
+      label: 'Restaurants',
+      icon: Icons.restaurant,
+      query: 'restaurant',
+    ),
+    MapCategory(
+      label: 'Gas Stations',
+      icon: Icons.local_gas_station,
+      query: 'gas station',
+    ),
     MapCategory(label: 'Hotels', icon: Icons.hotel, query: 'hotel'),
     MapCategory(label: 'Parking', icon: Icons.local_parking, query: 'parking'),
     MapCategory(label: 'School', icon: Icons.school, query: 'school'),
@@ -27,12 +35,14 @@ class MapCategoryChips extends StatelessWidget {
   ];
 
   final ValueChanged<MapCategory> onCategorySelected;
+  final VoidCallback? onCategoryUnselected;
   final String? selectedCategory;
   final List<MapCategory> categories;
 
   const MapCategoryChips({
     super.key,
     required this.onCategorySelected,
+    this.onCategoryUnselected,
     this.selectedCategory,
     this.categories = defaultCategories,
   });
@@ -57,12 +67,23 @@ class MapCategoryChips extends StatelessWidget {
             elevation: 3,
             shadowColor: Colors.black26,
             borderRadius: BorderRadius.circular(20),
-            color: isSelected ? colorScheme.primaryContainer : colorScheme.surface,
+            color: isSelected
+                ? colorScheme.primaryContainer
+                : colorScheme.surface,
             child: InkWell(
               borderRadius: BorderRadius.circular(20),
-              onTap: () => onCategorySelected(category),
+              onTap: () {
+                if (isSelected) {
+                  onCategoryUnselected?.call();
+                } else {
+                  onCategorySelected(category);
+                }
+              },
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
