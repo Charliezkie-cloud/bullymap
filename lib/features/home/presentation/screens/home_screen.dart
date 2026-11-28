@@ -53,6 +53,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _isLoadingPlace = false;
       _showLocationSheet = false;
     });
+
+    _restoreSearchSheet();
   }
 
   Future<PinnedLocation?> _onLocationSelected(PinnedLocation location) async {
@@ -79,6 +81,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _isLoadingPlace = false;
       _showSearchResults = false;
     });
+
+    _restoreLocationSheet();
   }
 
   void _onStartNavigation(PinnedLocation location) {
@@ -129,6 +133,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _selectedLocation = null;
       _isLocationSheetFromSearch = false;
     });
+
+    _restoreLocationSheet();
   }
 
   void _onHoldPinLoading() {
@@ -140,6 +146,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _onCloseLocationSheet() async {
+    // The controller notifies on every size change, so the snap to 0 after a
+    // drag calls this again; without the guard the second call would also
+    // close the search results it just reopened.
+    if (!_showLocationSheet) return;
+
     setState(() {
       _showLocationSheet = false;
       _showSearchResults = _isLocationSheetFromSearch;
@@ -212,7 +223,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _selectedCategory = category.label;
       _showLocationSheet = false;
       _isLoadingPlace = true;
+      _showSearchResults = true;
     });
+
+    _restoreSearchSheet();
 
     try {
       await MapController.zoomToCityOverview(zoom: 12.5);
@@ -328,6 +342,47 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  // Dragging to the bottom leaves the sheet at size 0, so it is restored to
+  // its initial size before the next open.
+  void _restoreSearchSheet() {
+    if (_searchSheetController.isAttached && _searchSheetController.size <= 0.05) {
+      _searchSheetController.jumpTo(0.30);
+    }
+  }
+
+  void _restoreLocationSheet() {
+    if (_locationSheetController.isAttached && _locationSheetController.size <= 0.05) {
+      _locationSheetController.jumpTo(0.25);
+    }
+  }
+
+  // The header sits outside the sheet's scrollable, so drags there need to
+  // resize the sheet by hand.
+  void _onSheetDragUpdate(
+    DraggableScrollableController controller,
+    double delta, {
+    required double max,
+  }) {
+    if (!controller.isAttached) return;
+
+    final height = MediaQuery.sizeOf(context).height;
+    final next = (controller.size - delta / height).clamp(0.0, max);
+    controller.jumpTo(next.toDouble());
+  }
+
+  void _onSheetDragEnd(
+    DraggableScrollableController controller,
+    List<double> snapSizes,
+  ) {
+    if (!controller.isAttached) return;
+
+    final size = controller.size;
+    final nearest = snapSizes.reduce(
+      (a, b) => (size - a).abs() <= (size - b).abs() ? a : b,
+    );
+    controller.jumpTo(nearest);
+  }
+
   @override
   void dispose() {
     _searchSheetController.removeListener(_onSearchSheetChanged);
@@ -428,21 +483,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             offset: _showSearchResults ? Offset.zero : const Offset(0, 1),
             child: IgnorePointer(
               ignoring: !_showSearchResults,
-              child: DraggableScrollableSheet(
-                controller: _searchSheetController,
-                initialChildSize: 0.30,
-                minChildSize: 0.0,
-                maxChildSize: 0.70,
-                snap: true,
-                snapSizes: const [0.0, 0.30, 0.70],
-                builder: (context, scrollController) {
-                  return MapSearchResultSheet(
-                    suggestions: _searchResults,
-                    scrollController: scrollController,
-                    onClose: _onCloseSearchResults,
-                    onSelected: _onSearchResultTapped
-                  );
-                },
+              child: GestureDetector(
+                onVerticalDragUpdate: (details) => _onSheetDragUpdate(
+                  _searchSheetController,
+                  details.primaryDelta ?? 0,
+                  max: 0.70,
+                ),
+                onVerticalDragEnd: (_) => _onSheetDragEnd(
+                  _searchSheetController,
+                  const [0.0, 0.30, 0.70],
+                ),
+                child: DraggableScrollableSheet(
+                  controller: _searchSheetController,
+                  initialChildSize: 0.30,
+                  minChildSize: 0.0,
+                  maxChildSize: 0.70,
+                  snap: true,
+                  snapSizes: const [0.0, 0.30, 0.70],
+                  builder: (context, scrollController) {
+                    return MapSearchResultSheet(
+                      suggestions: _searchResults,
+                      isLoading: _isLoadingPlace,
+                      scrollController: scrollController,
+                      onClose: _onCloseSearchResults,
+                      onSelected: _onSearchResultTapped
+                    );
+                  },
+                ),
               ),
             ),
           ),
@@ -453,22 +520,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             offset: _showLocationSheet ? Offset.zero : const Offset(0, 1),
             child: IgnorePointer(
               ignoring: !_showLocationSheet,
-              child: DraggableScrollableSheet(
-                controller: _locationSheetController,
-                initialChildSize: 0.25,
-                minChildSize: 0.0,
-                maxChildSize: 0.60,
-                snap: true,
-                snapSizes: const [0.0, 0.25, 0.60],
-                builder: (context, scrollController) {
-                  return LocationDetailsSheet(
-                    location: _selectedLocation,
-                    isLoading: _isLoadingPlace,
-                    scrollController: scrollController,
-                    onClose: _onCloseLocationSheet,
-                    onStartNavigation: _onStartNavigation,
-                  );
-                },
+              child: GestureDetector(
+                onVerticalDragUpdate: (details) => _onSheetDragUpdate(
+                  _locationSheetController,
+                  details.primaryDelta ?? 0,
+                  max: 0.60,
+                ),
+                onVerticalDragEnd: (_) => _onSheetDragEnd(
+                  _locationSheetController,
+                  const [0.0, 0.25, 0.60],
+                ),
+                child: DraggableScrollableSheet(
+                  controller: _locationSheetController,
+                  initialChildSize: 0.25,
+                  minChildSize: 0.0,
+                  maxChildSize: 0.60,
+                  snap: true,
+                  snapSizes: const [0.0, 0.25, 0.60],
+                  builder: (context, scrollController) {
+                    return LocationDetailsSheet(
+                      location: _selectedLocation,
+                      isLoading: _isLoadingPlace,
+                      scrollController: scrollController,
+                      onClose: _onCloseLocationSheet,
+                      onStartNavigation: _onStartNavigation,
+                    );
+                  },
+                ),
               ),
             ),
           ),

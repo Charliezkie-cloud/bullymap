@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 class MapSearchResultSheet extends StatelessWidget {
   // Constants
   final List<LocationSuggestion> suggestions;
+  final bool isLoading;
   final ValueChanged<LocationSuggestion>? onSelected;
   final VoidCallback onClose;
   final ScrollController scrollController;
@@ -14,6 +15,7 @@ class MapSearchResultSheet extends StatelessWidget {
     required this.onClose,
     required this.scrollController,
     this.onSelected,
+    this.isLoading = false,
   });
 
   // Widget methods
@@ -83,11 +85,13 @@ class MapSearchResultSheet extends StatelessWidget {
               const SizedBox(height: 12),
 
               Expanded(
-                child: _SearchResultList(
-                  suggestions: suggestions,
-                  scrollController: scrollController,
-                  onSelected: onSelected,
-                ),
+                child: isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _SearchResultList(
+                        suggestions: suggestions,
+                        scrollController: scrollController,
+                        onSelected: onSelected,
+                      ),
               ),
             ],
           ),
