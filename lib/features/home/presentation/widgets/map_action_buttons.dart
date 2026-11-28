@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:bullymap/features/home/presentation/widgets/map_fab.dart';
 import 'package:flutter/material.dart';
 
-class MapActionButtons extends StatelessWidget {
+class MapActionButtons extends StatefulWidget {
   final VoidCallback onCompassPressed;
   final VoidCallback onRecenterPressed;
 
@@ -23,25 +23,90 @@ class MapActionButtons extends StatelessWidget {
   });
 
   @override
+  State<MapActionButtons> createState() => _MapActionButtonsState();
+}
+
+class _MapActionButtonsState extends State<MapActionButtons>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _fadeController;
+  late final Animation<double> _fadeAnimation;
+
+  // Whether the compass FAB accepts taps (blocked while fading out).
+  bool _compassEnabled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fadeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+    _fadeAnimation = CurvedAnimation(
+      parent: _fadeController,
+      curve: Curves.easeInOut,
+    );
+
+    if (widget.showCompass) {
+      _compassEnabled = true;
+      _fadeController.value = 1.0;
+    }
+  }
+
+  @override
+  void didUpdateWidget(MapActionButtons oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.showCompass && !oldWidget.showCompass) {
+      _compassEnabled = true;
+      _fadeController.forward();
+    } else if (!widget.showCompass && oldWidget.showCompass) {
+      _fadeOut();
+    }
+  }
+
+  void _fadeOut() {
+    _compassEnabled = false;
+    _fadeController.reverse();
+  }
+
+  Future<void> _onCompassPressed() async {
+    _compassEnabled = false;
+    widget.onCompassPressed();
+    // Let the map animate to north, then fade out.
+    await Future.delayed(const Duration(milliseconds: 520));
+    if (mounted) _fadeController.reverse();
+  }
+
+  @override
+  void dispose() {
+    _fadeController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       spacing: 12,
       children: [
-        if (showCompass)
-          MapFab(
-            tooltip: 'Reset north',
-            onPressed: onCompassPressed,
-            child: Transform.rotate(
-              angle: -mapBearing * math.pi / 180,
-              child: const Icon(Icons.navigation, color: Colors.red),
+        FadeTransition(
+          opacity: _fadeAnimation,
+          child: IgnorePointer(
+            ignoring: !_compassEnabled,
+            child: MapFab(
+              tooltip: 'Reset north',
+              onPressed: _onCompassPressed,
+              child: Transform.rotate(
+                angle: -widget.mapBearing * math.pi / 180,
+                child: const Icon(Icons.navigation, color: Colors.red),
+              ),
             ),
           ),
+        ),
 
         MapFab(
           tooltip: 'Recenter',
-          onPressed: !isLoadingLocation ? onRecenterPressed : null,
-          child: !isLoadingLocation
+          onPressed: !widget.isLoadingLocation ? widget.onRecenterPressed : null,
+          child: !widget.isLoadingLocation
               ? const Icon(Icons.my_location)
               : const SizedBox(
                   width: 24,

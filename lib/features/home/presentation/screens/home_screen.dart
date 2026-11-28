@@ -42,6 +42,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String? _selectedCategory;
   bool _isSearchFocused = false;
 
+  final DraggableScrollableController _searchSheetController = DraggableScrollableController();
+  final DraggableScrollableController _locationSheetController = DraggableScrollableController();
+
   // Methods
   void _onSearchResults(List<LocationSuggestion> results) {
     setState(() {
@@ -309,10 +312,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _searchSheetController.addListener(_onSearchSheetChanged);
+    _locationSheetController.addListener(_onLocationSheetChanged);
+  }
+
+  void _onSearchSheetChanged() {
+    if (_searchSheetController.isAttached && _searchSheetController.size <= 0.05) {
+      _onCloseSearchResults();
+    }
+  }
+
+  void _onLocationSheetChanged() {
+    if (_locationSheetController.isAttached && _locationSheetController.size <= 0.05) {
+      _onCloseLocationSheet();
+    }
   }
 
   @override
   void dispose() {
+    _searchSheetController.removeListener(_onSearchSheetChanged);
+    _locationSheetController.removeListener(_onLocationSheetChanged);
+    _searchSheetController.dispose();
+    _locationSheetController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -360,14 +381,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     isSheetOpen: _showSearchResults || _showLocationSheet,
                   ),
                 ),
-                if (!_isSearchFocused && !_showLocationSheet && !NavigationController.isNavigating.value) ...[
-                  const SizedBox(height: 8),
-                  MapCategoryChips(
-                    selectedCategory: _selectedCategory,
-                    onCategorySelected: _onCategorySelected,
-                    onCategoryUnselected: _onCategoryUnselected,
-                  ),
-                ],
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 250),
+                  child: (!_isSearchFocused && !_showLocationSheet && !NavigationController.isNavigating.value)
+                      ? Column(
+                          key: const ValueKey('chips_visible'),
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const SizedBox(height: 8),
+                            MapCategoryChips(
+                              selectedCategory: _selectedCategory,
+                              onCategorySelected: _onCategorySelected,
+                              onCategoryUnselected: _onCategoryUnselected,
+                            ),
+                          ],
+                        )
+                      : const SizedBox.shrink(key: ValueKey('chips_hidden')),
+                ),
               ],
             ),
           ),
@@ -399,10 +429,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: IgnorePointer(
               ignoring: !_showSearchResults,
               child: DraggableScrollableSheet(
-                initialChildSize: 0.50,
-                minChildSize: 0.50,
-                maxChildSize: 0.50,
+                controller: _searchSheetController,
+                initialChildSize: 0.30,
+                minChildSize: 0.0,
+                maxChildSize: 0.70,
                 snap: true,
+                snapSizes: const [0.0, 0.30, 0.70],
                 builder: (context, scrollController) {
                   return MapSearchResultSheet(
                     suggestions: _searchResults,
@@ -422,11 +454,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: IgnorePointer(
               ignoring: !_showLocationSheet,
               child: DraggableScrollableSheet(
-                initialChildSize: 0.40,
-                minChildSize: 0.40,
-                maxChildSize: 0.50,
+                controller: _locationSheetController,
+                initialChildSize: 0.25,
+                minChildSize: 0.0,
+                maxChildSize: 0.60,
                 snap: true,
-                snapSizes: const [0.40, 0.50],
+                snapSizes: const [0.0, 0.25, 0.60],
                 builder: (context, scrollController) {
                   return LocationDetailsSheet(
                     location: _selectedLocation,
