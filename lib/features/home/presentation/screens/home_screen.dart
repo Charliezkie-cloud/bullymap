@@ -30,6 +30,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // States
   List<LocationSuggestion> _searchResults = [];
+  List<PinnedLocation> _categoryPlaces = [];
   PinnedLocation? _selectedLocation;
   double _mapBearing = 0;
   bool _isLoadingLocation = false;
@@ -90,6 +91,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _showLocationSheet = false;
       _showSearchResults = false;
       _selectedCategory = null;
+      _isLocationSheetFromSearch = false;
+      _categoryPlaces = [];
     });
 
     MapController.clearCategoryPins();
@@ -145,17 +148,41 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _onPinLoading();
   }
 
+  Future<void> _restoreCategoryPins() async {
+    if (_categoryPlaces.isEmpty) return;
+
+    await MapController.dropCategoryPins(
+      _categoryPlaces,
+      onPinTapped: (location) async {
+        _isLocationSheetFromSearch = true;
+        await MapController.clearCategoryPins();
+        final pinnedLocation = await _onLocationSelected(location);
+        if (!mounted || pinnedLocation == null) return;
+        _onMapPinned(pinnedLocation);
+      },
+    );
+  }
+
   Future<void> _onCloseLocationSheet() async {
     // The controller notifies on every size change, so the snap to 0 after a
     // drag calls this again; without the guard the second call would also
     // close the search results it just reopened.
     if (!_showLocationSheet) return;
 
+    final restoreSearchResults = _isLocationSheetFromSearch;
+
     setState(() {
       _showLocationSheet = false;
-      _showSearchResults = _isLocationSheetFromSearch;
+      _showSearchResults = restoreSearchResults;
       _isLocationSheetFromSearch = false;
     });
+
+    if (restoreSearchResults) {
+      _restoreSearchSheet();
+      if (_selectedCategory != null && _categoryPlaces.isNotEmpty) {
+        await _restoreCategoryPins();
+      }
+    }
 
     await MapController.clearPin();
   }
@@ -193,6 +220,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _onPinLoading();
     _isLocationSheetFromSearch = openedFromSearchResults;
 
+    if (_selectedCategory != null) {
+      await MapController.clearCategoryPins();
+    }
+
     try {
       final location = await LocationSearchService.retrieve(suggestion.mapboxId);
       if (!mounted) return;
@@ -203,6 +234,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _onMapPinned(pinnedLocation);
     } catch (e) {
       debugPrint('Retrieve error: $e');
+      if (!mounted) return;
+
+      if (_selectedCategory != null && _categoryPlaces.isNotEmpty) {
+        await _restoreCategoryPins();
+      }
+
       if (!mounted) return;
 
       setState(() {
@@ -257,13 +294,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
       if (!mounted) return;
 
-      await MapController.dropCategoryPins(
-        resolvedPlaces,
-        onPinTapped: (location) {
-          _onLocationSelected(location);
-          _onMapPinned(location);
-        },
-      );
+      _categoryPlaces = resolvedPlaces;
+      await _restoreCategoryPins();
 
       _onSearchResults(suggestions);
     } catch (e) {
@@ -279,6 +311,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     setState(() {
       _selectedCategory = null;
       _showSearchResults = false;
+      _categoryPlaces = [];
     });
     MapController.clearCategoryPins();
   }

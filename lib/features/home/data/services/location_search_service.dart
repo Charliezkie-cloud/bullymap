@@ -36,7 +36,7 @@ class LocationSearchService {
 
     return List<Map<String, dynamic>>.from(
       data['suggestions'],
-    );
+    ).where((item) => item['feature_type'] != 'category').toList();
   }
   
   static Future<List<Map<String, dynamic>>> searchLocations(String query, { required double latitude, required double longitude }) async {
@@ -65,7 +65,7 @@ class LocationSearchService {
 
     return List<Map<String, dynamic>>.from(
       data['suggestions'],
-    );
+    ).where((item) => item['feature_type'] != 'category').toList();
   }
 
   static Future<Map<String, dynamic>> retrieveLocation(String mapboxId) async {
