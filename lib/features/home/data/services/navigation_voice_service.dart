@@ -21,7 +21,6 @@ class NavigationVoiceService {
       'arrive': 'assets/audio/english/yas/destination_arrived/',
       'wrong-turn': 'assets/audio/english/yas/wrong_turns/',
       'comments': 'assets/audio/english/yas/comments/',
-      'start': 'assets/audio/english/yas/just_got_in_car/',
     },
   };
 
@@ -127,16 +126,14 @@ class NavigationVoiceService {
   static Future<void> _playStartLine() async {
     if (isMuted.value) return;
 
-    final folder = _voiceFolders[_voice]?['start'];
-    if (folder == null) return;
-
-    final assets = await _assetsIn(folder);
-    if (assets.isEmpty || !_commentaryEnabled) return;
+    // The just-got-in-car lines are intro-only, so the opening line comes from
+    // the normal commentary pool.
+    final assetPath = await pickCommentaryAsset();
+    if (assetPath == null || !_commentaryEnabled) return;
     if (_player.state == PlayerState.playing) return;
 
     _isCommentaryPlaying = true;
     try {
-      final assetPath = assets[_random.nextInt(assets.length)];
       await _player.play(AssetSource(assetPath.replaceFirst('assets/', '')));
     } catch (error) {
       _isCommentaryPlaying = false;
@@ -211,14 +208,15 @@ class NavigationVoiceService {
     }
   }
 
-  static Future<void> announce(NavigationStep step) async {
+  static Future<bool> announce(NavigationStep step) async {
     final assetPath = await pickAssetPath(step);
     if (assetPath == null) {
       debugPrint('[Voice Guidance] ${step.instruction} (no asset)');
-      return;
+      return false;
     }
 
     await (audioPlayerHandler ?? play)(assetPath, step.instruction);
+    return true;
   }
 
   static Future<void> announceWrongTurn(NavigationStep? scheduledStep) async {

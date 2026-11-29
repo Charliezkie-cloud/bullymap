@@ -1,4 +1,4 @@
-import 'package:bullymap/data/repositories/investor_location_repository.dart';
+import 'package:bullymap/data/repositories/custom_location_repository.dart';
 import 'package:bullymap/features/home/controllers/map_controller.dart';
 import 'package:bullymap/features/home/controllers/navigation_controller.dart';
 import 'package:bullymap/features/home/data/services/location_search_service.dart';
@@ -237,7 +237,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final lng = coords?.lng.toDouble() ?? 0.0;
       final lat = coords?.lat.toDouble() ?? 0.0;
 
-      final investorPlaces = await InvestorLocationRepository.instance.getLocationsByCategory(category.label);
+      final customPlaces = await CustomLocationRepository.instance.getLocationsByCategory(category.label);
 
       final mapboxResults = await LocationSearchService.searchLocations(
         category.query,
@@ -247,7 +247,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
       final suggestions = mapboxResults.map(LocationSuggestion.fromJson).toList();
 
-      final resolvedPlaces = <PinnedLocation>[...investorPlaces];
+      final resolvedPlaces = <PinnedLocation>[...customPlaces];
       for (final s in suggestions.take(6)) {
         try {
           final retrieved = await LocationSearchService.retrieve(s.mapboxId);
