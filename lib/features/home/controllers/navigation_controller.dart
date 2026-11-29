@@ -41,7 +41,7 @@ class NavigationController {
   static const double _offRouteDeviationMeters = 50.0;
   static const double _maneuverAnnounceMeters = 50.0;
   static const int _offRouteSamplesForReroute = 3;
-  static const Duration _rerouteCooldown = Duration(seconds: 10);
+  static const Duration _rerouteCooldown = Duration(seconds: 20);
   static int _offRouteSamples = 0;
   static bool _isRerouting = false;
   static DateTime? _lastRerouteAt;

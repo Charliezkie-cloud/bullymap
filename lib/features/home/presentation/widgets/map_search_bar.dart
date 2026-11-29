@@ -163,6 +163,7 @@ class _MapSearchBarState extends State<MapSearchBar> {
   }
 
   void _onFocusChanged() {
+    if (_focusNode.hasFocus) LocationSearchService.startSession();
     widget.onSearchFocusChanged(_focusNode.hasFocus);
   }
 

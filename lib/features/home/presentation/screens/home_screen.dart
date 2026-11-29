@@ -31,6 +31,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // States
   List<LocationSuggestion> _searchResults = [];
   List<PinnedLocation> _categoryPlaces = [];
+  final Map<String, List<PinnedLocation>> _categoryPlacesCache = {};
+  final Map<String, List<LocationSuggestion>> _categorySuggestionsCache = {};
   PinnedLocation? _selectedLocation;
   double _mapBearing = 0;
   bool _isLoadingLocation = false;
@@ -274,7 +276,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final lng = coords?.lng.toDouble() ?? 0.0;
       final lat = coords?.lat.toDouble() ?? 0.0;
 
+      final cacheKey = '${category.label}|${lat.toStringAsFixed(2)}|${lng.toStringAsFixed(2)}';
+      final cachedPlaces = _categoryPlacesCache[cacheKey];
+      final cachedSuggestions = _categorySuggestionsCache[cacheKey];
+
+      if (cachedPlaces != null && cachedSuggestions != null) {
+        _categoryPlaces = cachedPlaces;
+        await _restoreCategoryPins();
+        _onSearchResults(cachedSuggestions);
+        return;
+      }
+
       final customPlaces = await CustomLocationRepository.instance.getLocationsByCategory(category.label);
+
+      // Mapbox bills each suggest and retrieve, so a category is fetched once
+      // per area and then served from the cache above.
+      LocationSearchService.startSession();
 
       final mapboxResults = await LocationSearchService.searchLocations(
         category.query,
@@ -295,6 +312,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (!mounted) return;
 
       _categoryPlaces = resolvedPlaces;
+      _categoryPlacesCache[cacheKey] = resolvedPlaces;
+      _categorySuggestionsCache[cacheKey] = suggestions;
       await _restoreCategoryPins();
 
       _onSearchResults(suggestions);
