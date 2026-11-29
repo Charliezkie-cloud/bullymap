@@ -55,6 +55,7 @@ class MapCategoryChips extends StatelessWidget {
     return SizedBox(
       height: 38,
       child: ListView.separated(
+        clipBehavior: Clip.none,
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         itemCount: categories.length,
@@ -64,9 +65,9 @@ class MapCategoryChips extends StatelessWidget {
           final isSelected = selectedCategory == category.label;
 
           return Material(
-            elevation: 3,
-            shadowColor: Colors.black26,
+            elevation: 2,
             borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
             color: isSelected
                 ? colorScheme.primaryContainer
                 : colorScheme.surface,
