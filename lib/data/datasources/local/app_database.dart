@@ -1,21 +1,10 @@
+import 'package:bullymap/data/models/custom_locations.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 part 'app_database.g.dart';
 
-class InvestorLocations extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  TextColumn get name => text()();
-  TextColumn get category => text()();
-  RealColumn get latitude => real()();
-  RealColumn get longitude => real()();
-  TextColumn get logoUrl => text().nullable()();
-  TextColumn get address => text().nullable()();
-  TextColumn get phone => text().nullable()();
-  BoolColumn get isInvestor => boolean().withDefault(const Constant(true))();
-}
-
-@DriftDatabase(tables: [InvestorLocations])
+@DriftDatabase(tables: [CustomLocations])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
@@ -26,15 +15,15 @@ class AppDatabase extends _$AppDatabase {
     return driftDatabase(name: 'bullymap_db');
   }
 
-  Future<List<InvestorLocation>> getLocationsByCategory(String category) {
-    return (select(investorLocations)..where((tbl) => tbl.category.equals(category))).get();
+  Future<List<CustomLocation>> getLocationsByCategory(String category) {
+    return (select(customLocations)..where((tbl) => tbl.category.equals(category))).get();
   }
 
-  Future<List<InvestorLocation>> getAllLocations() {
-    return select(investorLocations).get();
+  Future<List<CustomLocation>> getAllLocations() {
+    return select(customLocations).get();
   }
 
-  Future<int> insertLocation(InvestorLocationsCompanion location) {
-    return into(investorLocations).insert(location);
+  Future<int> insertLocation(CustomLocationsCompanion location) {
+    return into(customLocations).insert(location);
   }
 }

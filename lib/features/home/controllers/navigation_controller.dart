@@ -39,6 +39,7 @@ class NavigationController {
   static double _trimmedDistance = 0.0;
   static const double _maxTrimDeviationMeters = 50.0;
   static const double _offRouteDeviationMeters = 50.0;
+  static const double _maneuverAnnounceMeters = 50.0;
   static const int _offRouteSamplesForReroute = 3;
   static const Duration _rerouteCooldown = Duration(seconds: 10);
   static int _offRouteSamples = 0;
@@ -80,9 +81,20 @@ class NavigationController {
       isNavigating.value = true;
       recenterCamera();
 
-      if (route.steps.isNotEmpty) {
-        await NavigationVoiceService.announce(route.steps.first);
-        _hasAnnouncedCurrentStep = true;
+      final firstStep = route.steps.isEmpty ? null : route.steps.first;
+      final firstStepDistance = firstStep == null
+          ? double.infinity
+          : geo.Geolocator.distanceBetween(
+              currentPos.latitude,
+              currentPos.longitude,
+              firstStep.location.lat.toDouble(),
+              firstStep.location.lng.toDouble(),
+            );
+
+      if (firstStep != null && firstStepDistance <= _maneuverAnnounceMeters) {
+        _hasAnnouncedCurrentStep = await NavigationVoiceService.announce(
+          firstStep,
+        );
       }
 
       NavigationVoiceService.startCommentary();
@@ -186,7 +198,8 @@ class NavigationController {
         targetStep.location.lng.toDouble(),
       );
 
-      if (!_hasAnnouncedCurrentStep && distanceToManeuver <= 100.0) {
+      if (!_hasAnnouncedCurrentStep &&
+          distanceToManeuver <= _maneuverAnnounceMeters) {
         NavigationVoiceService.announce(targetStep);
         _hasAnnouncedCurrentStep = true;
       }

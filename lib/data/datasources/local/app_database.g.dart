@@ -3,12 +3,12 @@
 part of 'app_database.dart';
 
 // ignore_for_file: type=lint
-class $InvestorLocationsTable extends InvestorLocations
-    with TableInfo<$InvestorLocationsTable, InvestorLocation> {
+class $CustomLocationsTable extends CustomLocations
+    with TableInfo<$CustomLocationsTable, CustomLocation> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $InvestorLocationsTable(this.attachedDatabase, [this._alias]);
+  $CustomLocationsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -126,10 +126,10 @@ class $InvestorLocationsTable extends InvestorLocations
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'investor_locations';
+  static const String $name = 'custom_locations';
   @override
   VerificationContext validateIntegrity(
-    Insertable<InvestorLocation> instance, {
+    Insertable<CustomLocation> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -199,9 +199,9 @@ class $InvestorLocationsTable extends InvestorLocations
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  InvestorLocation map(Map<String, dynamic> data, {String? tablePrefix}) {
+  CustomLocation map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return InvestorLocation(
+    return CustomLocation(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -242,13 +242,12 @@ class $InvestorLocationsTable extends InvestorLocations
   }
 
   @override
-  $InvestorLocationsTable createAlias(String alias) {
-    return $InvestorLocationsTable(attachedDatabase, alias);
+  $CustomLocationsTable createAlias(String alias) {
+    return $CustomLocationsTable(attachedDatabase, alias);
   }
 }
 
-class InvestorLocation extends DataClass
-    implements Insertable<InvestorLocation> {
+class CustomLocation extends DataClass implements Insertable<CustomLocation> {
   final int id;
   final String name;
   final String category;
@@ -258,7 +257,7 @@ class InvestorLocation extends DataClass
   final String? address;
   final String? phone;
   final bool isInvestor;
-  const InvestorLocation({
+  const CustomLocation({
     required this.id,
     required this.name,
     required this.category,
@@ -290,8 +289,8 @@ class InvestorLocation extends DataClass
     return map;
   }
 
-  InvestorLocationsCompanion toCompanion(bool nullToAbsent) {
-    return InvestorLocationsCompanion(
+  CustomLocationsCompanion toCompanion(bool nullToAbsent) {
+    return CustomLocationsCompanion(
       id: Value(id),
       name: Value(name),
       category: Value(category),
@@ -310,12 +309,12 @@ class InvestorLocation extends DataClass
     );
   }
 
-  factory InvestorLocation.fromJson(
+  factory CustomLocation.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return InvestorLocation(
+    return CustomLocation(
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       category: serializer.fromJson<String>(json['category']),
@@ -343,7 +342,7 @@ class InvestorLocation extends DataClass
     };
   }
 
-  InvestorLocation copyWith({
+  CustomLocation copyWith({
     int? id,
     String? name,
     String? category,
@@ -353,7 +352,7 @@ class InvestorLocation extends DataClass
     Value<String?> address = const Value.absent(),
     Value<String?> phone = const Value.absent(),
     bool? isInvestor,
-  }) => InvestorLocation(
+  }) => CustomLocation(
     id: id ?? this.id,
     name: name ?? this.name,
     category: category ?? this.category,
@@ -364,8 +363,8 @@ class InvestorLocation extends DataClass
     phone: phone.present ? phone.value : this.phone,
     isInvestor: isInvestor ?? this.isInvestor,
   );
-  InvestorLocation copyWithCompanion(InvestorLocationsCompanion data) {
-    return InvestorLocation(
+  CustomLocation copyWithCompanion(CustomLocationsCompanion data) {
+    return CustomLocation(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       category: data.category.present ? data.category.value : this.category,
@@ -382,7 +381,7 @@ class InvestorLocation extends DataClass
 
   @override
   String toString() {
-    return (StringBuffer('InvestorLocation(')
+    return (StringBuffer('CustomLocation(')
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('category: $category, ')
@@ -411,7 +410,7 @@ class InvestorLocation extends DataClass
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is InvestorLocation &&
+      (other is CustomLocation &&
           other.id == this.id &&
           other.name == this.name &&
           other.category == this.category &&
@@ -423,7 +422,7 @@ class InvestorLocation extends DataClass
           other.isInvestor == this.isInvestor);
 }
 
-class InvestorLocationsCompanion extends UpdateCompanion<InvestorLocation> {
+class CustomLocationsCompanion extends UpdateCompanion<CustomLocation> {
   final Value<int> id;
   final Value<String> name;
   final Value<String> category;
@@ -433,7 +432,7 @@ class InvestorLocationsCompanion extends UpdateCompanion<InvestorLocation> {
   final Value<String?> address;
   final Value<String?> phone;
   final Value<bool> isInvestor;
-  const InvestorLocationsCompanion({
+  const CustomLocationsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.category = const Value.absent(),
@@ -444,7 +443,7 @@ class InvestorLocationsCompanion extends UpdateCompanion<InvestorLocation> {
     this.phone = const Value.absent(),
     this.isInvestor = const Value.absent(),
   });
-  InvestorLocationsCompanion.insert({
+  CustomLocationsCompanion.insert({
     this.id = const Value.absent(),
     required String name,
     required String category,
@@ -458,7 +457,7 @@ class InvestorLocationsCompanion extends UpdateCompanion<InvestorLocation> {
        category = Value(category),
        latitude = Value(latitude),
        longitude = Value(longitude);
-  static Insertable<InvestorLocation> custom({
+  static Insertable<CustomLocation> custom({
     Expression<int>? id,
     Expression<String>? name,
     Expression<String>? category,
@@ -482,7 +481,7 @@ class InvestorLocationsCompanion extends UpdateCompanion<InvestorLocation> {
     });
   }
 
-  InvestorLocationsCompanion copyWith({
+  CustomLocationsCompanion copyWith({
     Value<int>? id,
     Value<String>? name,
     Value<String>? category,
@@ -493,7 +492,7 @@ class InvestorLocationsCompanion extends UpdateCompanion<InvestorLocation> {
     Value<String?>? phone,
     Value<bool>? isInvestor,
   }) {
-    return InvestorLocationsCompanion(
+    return CustomLocationsCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       category: category ?? this.category,
@@ -541,7 +540,7 @@ class InvestorLocationsCompanion extends UpdateCompanion<InvestorLocation> {
 
   @override
   String toString() {
-    return (StringBuffer('InvestorLocationsCompanion(')
+    return (StringBuffer('CustomLocationsCompanion(')
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('category: $category, ')
@@ -559,17 +558,18 @@ class InvestorLocationsCompanion extends UpdateCompanion<InvestorLocation> {
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
-  late final $InvestorLocationsTable investorLocations =
-      $InvestorLocationsTable(this);
+  late final $CustomLocationsTable customLocations = $CustomLocationsTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [investorLocations];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [customLocations];
 }
 
-typedef $$InvestorLocationsTableCreateCompanionBuilder =
-    InvestorLocationsCompanion Function({
+typedef $$CustomLocationsTableCreateCompanionBuilder =
+    CustomLocationsCompanion Function({
       Value<int> id,
       required String name,
       required String category,
@@ -580,8 +580,8 @@ typedef $$InvestorLocationsTableCreateCompanionBuilder =
       Value<String?> phone,
       Value<bool> isInvestor,
     });
-typedef $$InvestorLocationsTableUpdateCompanionBuilder =
-    InvestorLocationsCompanion Function({
+typedef $$CustomLocationsTableUpdateCompanionBuilder =
+    CustomLocationsCompanion Function({
       Value<int> id,
       Value<String> name,
       Value<String> category,
@@ -593,9 +593,9 @@ typedef $$InvestorLocationsTableUpdateCompanionBuilder =
       Value<bool> isInvestor,
     });
 
-class $$InvestorLocationsTableFilterComposer
-    extends Composer<_$AppDatabase, $InvestorLocationsTable> {
-  $$InvestorLocationsTableFilterComposer({
+class $$CustomLocationsTableFilterComposer
+    extends Composer<_$AppDatabase, $CustomLocationsTable> {
+  $$CustomLocationsTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -648,9 +648,9 @@ class $$InvestorLocationsTableFilterComposer
   );
 }
 
-class $$InvestorLocationsTableOrderingComposer
-    extends Composer<_$AppDatabase, $InvestorLocationsTable> {
-  $$InvestorLocationsTableOrderingComposer({
+class $$CustomLocationsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CustomLocationsTable> {
+  $$CustomLocationsTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -703,9 +703,9 @@ class $$InvestorLocationsTableOrderingComposer
   );
 }
 
-class $$InvestorLocationsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $InvestorLocationsTable> {
-  $$InvestorLocationsTableAnnotationComposer({
+class $$CustomLocationsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CustomLocationsTable> {
+  $$CustomLocationsTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -742,44 +742,41 @@ class $$InvestorLocationsTableAnnotationComposer
   );
 }
 
-class $$InvestorLocationsTableTableManager
+class $$CustomLocationsTableTableManager
     extends
         RootTableManager<
           _$AppDatabase,
-          $InvestorLocationsTable,
-          InvestorLocation,
-          $$InvestorLocationsTableFilterComposer,
-          $$InvestorLocationsTableOrderingComposer,
-          $$InvestorLocationsTableAnnotationComposer,
-          $$InvestorLocationsTableCreateCompanionBuilder,
-          $$InvestorLocationsTableUpdateCompanionBuilder,
+          $CustomLocationsTable,
+          CustomLocation,
+          $$CustomLocationsTableFilterComposer,
+          $$CustomLocationsTableOrderingComposer,
+          $$CustomLocationsTableAnnotationComposer,
+          $$CustomLocationsTableCreateCompanionBuilder,
+          $$CustomLocationsTableUpdateCompanionBuilder,
           (
-            InvestorLocation,
+            CustomLocation,
             BaseReferences<
               _$AppDatabase,
-              $InvestorLocationsTable,
-              InvestorLocation
+              $CustomLocationsTable,
+              CustomLocation
             >,
           ),
-          InvestorLocation,
+          CustomLocation,
           PrefetchHooks Function()
         > {
-  $$InvestorLocationsTableTableManager(
+  $$CustomLocationsTableTableManager(
     _$AppDatabase db,
-    $InvestorLocationsTable table,
+    $CustomLocationsTable table,
   ) : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$InvestorLocationsTableFilterComposer($db: db, $table: table),
+              $$CustomLocationsTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$InvestorLocationsTableOrderingComposer($db: db, $table: table),
+              $$CustomLocationsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$InvestorLocationsTableAnnotationComposer(
-                $db: db,
-                $table: table,
-              ),
+              $$CustomLocationsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
@@ -791,7 +788,7 @@ class $$InvestorLocationsTableTableManager
                 Value<String?> address = const Value.absent(),
                 Value<String?> phone = const Value.absent(),
                 Value<bool> isInvestor = const Value.absent(),
-              }) => InvestorLocationsCompanion(
+              }) => CustomLocationsCompanion(
                 id: id,
                 name: name,
                 category: category,
@@ -813,7 +810,7 @@ class $$InvestorLocationsTableTableManager
                 Value<String?> address = const Value.absent(),
                 Value<String?> phone = const Value.absent(),
                 Value<bool> isInvestor = const Value.absent(),
-              }) => InvestorLocationsCompanion.insert(
+              }) => CustomLocationsCompanion.insert(
                 id: id,
                 name: name,
                 category: category,
@@ -832,31 +829,27 @@ class $$InvestorLocationsTableTableManager
       );
 }
 
-typedef $$InvestorLocationsTableProcessedTableManager =
+typedef $$CustomLocationsTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $InvestorLocationsTable,
-      InvestorLocation,
-      $$InvestorLocationsTableFilterComposer,
-      $$InvestorLocationsTableOrderingComposer,
-      $$InvestorLocationsTableAnnotationComposer,
-      $$InvestorLocationsTableCreateCompanionBuilder,
-      $$InvestorLocationsTableUpdateCompanionBuilder,
+      $CustomLocationsTable,
+      CustomLocation,
+      $$CustomLocationsTableFilterComposer,
+      $$CustomLocationsTableOrderingComposer,
+      $$CustomLocationsTableAnnotationComposer,
+      $$CustomLocationsTableCreateCompanionBuilder,
+      $$CustomLocationsTableUpdateCompanionBuilder,
       (
-        InvestorLocation,
-        BaseReferences<
-          _$AppDatabase,
-          $InvestorLocationsTable,
-          InvestorLocation
-        >,
+        CustomLocation,
+        BaseReferences<_$AppDatabase, $CustomLocationsTable, CustomLocation>,
       ),
-      InvestorLocation,
+      CustomLocation,
       PrefetchHooks Function()
     >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
-  $$InvestorLocationsTableTableManager get investorLocations =>
-      $$InvestorLocationsTableTableManager(_db, _db.investorLocations);
+  $$CustomLocationsTableTableManager get customLocations =>
+      $$CustomLocationsTableTableManager(_db, _db.customLocations);
 }

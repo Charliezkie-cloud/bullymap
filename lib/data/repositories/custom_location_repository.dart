@@ -2,13 +2,14 @@ import 'package:bullymap/data/datasources/local/app_database.dart';
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
 import 'package:drift/drift.dart';
 
-class InvestorLocationRepository {
+class CustomLocationRepository {
   final AppDatabase _database;
 
-  static InvestorLocationRepository? _instance;
-  static InvestorLocationRepository get instance => _instance ??= InvestorLocationRepository();
+  static CustomLocationRepository? _instance;
+  static CustomLocationRepository get instance =>
+      _instance ??= CustomLocationRepository();
 
-  InvestorLocationRepository({AppDatabase? database})
+  CustomLocationRepository({AppDatabase? database})
       : _database = database ?? AppDatabase();
 
   Future<List<PinnedLocation>> getLocationsByCategory(String category) async {
@@ -25,7 +26,7 @@ class InvestorLocationRepository {
         .toList();
   }
 
-  Future<int> insertInvestorLocation({
+  Future<int> insertCustomLocation({
     required String name,
     required String category,
     required double latitude,
@@ -35,7 +36,7 @@ class InvestorLocationRepository {
     String? phone,
   }) {
     return _database.insertLocation(
-      InvestorLocationsCompanion.insert(
+      CustomLocationsCompanion.insert(
         name: name,
         category: category,
         latitude: latitude,
