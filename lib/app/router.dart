@@ -1,3 +1,4 @@
+import 'package:bullymap/features/error/presentation/screens/not_found_screen.dart';
 import 'package:bullymap/features/profile/presentation/screens/profile_screen.dart';
 import 'package:bullymap/features/settings/presentation/screens/settings_screen.dart';
 import 'package:bullymap/features/intro/presentation/screens/intro_screen.dart';
@@ -51,5 +52,5 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => const IntroScreen(title: "Intro")
     ),
   ],
-  // errorBuilder: (context, state) => NotFoundScreen(error: state.error),
+  errorBuilder: (context, state) => NotFoundScreen(error: state.error),
 );
