@@ -289,25 +289,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
       final customPlaces = await CustomLocationRepository.instance.getLocationsByCategory(category.label);
 
-      // Mapbox bills each suggest and retrieve, so a category is fetched once
-      // per area and then served from the cache above.
-      LocationSearchService.startSession();
-
-      final mapboxResults = await LocationSearchService.searchLocations(
+      final categoryResult = await LocationSearchService.fetchCategoryPlaces(
         category.query,
         latitude: lat,
         longitude: lng,
+        limit: 6,
       );
 
-      final suggestions = mapboxResults.map(LocationSuggestion.fromJson).toList();
-
-      final resolvedPlaces = <PinnedLocation>[...customPlaces];
-      for (final s in suggestions.take(6)) {
-        try {
-          final retrieved = await LocationSearchService.retrieve(s.mapboxId);
-          resolvedPlaces.add(retrieved);
-        } catch (_) {}
-      }
+      final resolvedPlaces = <PinnedLocation>[...customPlaces, ...categoryResult.places];
+      final suggestions = categoryResult.suggestions;
 
       if (!mounted) return;
 

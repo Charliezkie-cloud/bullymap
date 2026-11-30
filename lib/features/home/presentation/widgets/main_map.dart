@@ -31,7 +31,25 @@ class _MainMapState extends State<MainMap> with WidgetsBindingObserver {
   // Constants
   final ViewportController _viewportController = ViewportController();
 
+  // States
+  Brightness? _platformBrightness;
+  bool _themeUpdateScheduled = false;
+
   // Methods
+  // Coalesces the platform-brightness and MediaQuery signals into one style
+  // load; both fire for the same change, and each load resets annotations.
+  void _applyMapTheme() {
+    if (_themeUpdateScheduled) return;
+
+    _themeUpdateScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _themeUpdateScheduled = false;
+
+      if (!mounted) return;
+      MapController.updateMapTheme();
+    });
+  }
+
   void _onMapCreated(MapboxMap map) {
     MapController.map.value = map;
 
@@ -88,7 +106,21 @@ class _MainMapState extends State<MainMap> with WidgetsBindingObserver {
 
   @override
   void didChangePlatformBrightness() {
-    MapController.updateMapTheme();
+    _applyMapTheme();
+  }
+
+  // MediaQuery brightness always follows the effective app theme, so this
+  // also catches system changes delivered while the app is backgrounded.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final platformBrightness = MediaQuery.platformBrightnessOf(context);
+    if (_platformBrightness != null &&
+        _platformBrightness != platformBrightness) {
+      _applyMapTheme();
+    }
+    _platformBrightness = platformBrightness;
   }
 
   @override
