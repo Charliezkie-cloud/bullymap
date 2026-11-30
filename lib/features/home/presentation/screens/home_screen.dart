@@ -181,6 +181,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     if (restoreSearchResults) {
       _restoreSearchSheet();
+      await _zoomOutToOverview();
       if (_selectedCategory != null && _categoryPlaces.isNotEmpty) {
         await _restoreCategoryPins();
       }
@@ -360,6 +361,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await map.easeTo(
       CameraOptions(bearing: 0),
       MapAnimationOptions(duration: 500)
+    );
+  }
+
+  // Matches the zoom the map uses to show the result pins, so going back from
+  // a place returns the same overview the user searched from.
+  Future<void> _zoomOutToOverview() async {
+    final map = MapController.map.value;
+    final controller = MapController.viewportController;
+
+    if (map == null || controller == null) return;
+
+    final cameraState = await map.getCameraState();
+
+    controller.moveTo(
+      CameraViewportState(center: cameraState.center, zoom: 12.5),
+      transition: const FlyViewportTransition(
+        duration: Duration(milliseconds: 1000),
+      ),
     );
   }
 
