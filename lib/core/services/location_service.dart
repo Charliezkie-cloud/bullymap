@@ -9,9 +9,15 @@ class LocationService {
       throw Exception('Location services are disabled.');
     }
 
+    final lastKnown = await Geolocator.getLastKnownPosition();
+    if (lastKnown != null) {
+      return lastKnown;
+    }
+
     return await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
+        accuracy: LocationAccuracy.medium,
+        timeLimit: Duration(seconds: 3),
       ),
     );
   }

@@ -15,8 +15,16 @@ class MapController {
   // Constants
   static final ValueNotifier<MapboxMap?> map = ValueNotifier(null);
   static final ValueNotifier<Point?> pinnedPoint = ValueNotifier(null);
-  static final Future<Uint8List> _pinImage = SvgUtils.svgToPng(AppAssets.mapPin, width: 32, height: 32);
-  static final Future<Uint8List> _navigationPuckImage = SvgUtils.svgToPng(AppAssets.navigationPuck, width: 28, height: 28);
+  static final Future<Uint8List> _pinImage = SvgUtils.svgToPng(
+    AppAssets.mapPin,
+    width: 32,
+    height: 32,
+  );
+  static final Future<Uint8List> _navigationPuckImage = SvgUtils.svgToPng(
+    AppAssets.navigationPuck,
+    width: 28,
+    height: 28,
+  );
 
   // States
   static ViewportController? viewportController;
@@ -27,15 +35,20 @@ class MapController {
   static final Map<String, PinnedLocation> _categoryLocationMap = {};
   static int _geocodingRequestId = 0;
   static bool _hasCenteredOnUser = false;
+  static bool _recenterToggle = false;
   static String? _currentStyleUri;
 
   // Methods
   static void updateMapTheme() {
     final themeMode = ThemeController.themeMode.value;
-    final isDarkPlatformBrightness = themeMode == ThemeMode.system && WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
+    final isDarkPlatformBrightness =
+        themeMode == ThemeMode.system &&
+        WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+            Brightness.dark;
     final isDark = themeMode == .dark || isDarkPlatformBrightness;
 
-    final nextStyle = MapStyleController.selectedStyleUri.value ??
+    final nextStyle =
+        MapStyleController.selectedStyleUri.value ??
         (isDark ? MapboxStyles.DARK : MapboxStyles.STANDARD);
     final currentMap = map.value;
     if (currentMap == null || nextStyle == _currentStyleUri) return;
@@ -56,7 +69,10 @@ class MapController {
     }
   }
 
-  static Future<PinnedLocation?> dropPin(Point point, {PinnedLocation? location}) async {
+  static Future<PinnedLocation?> dropPin(
+    Point point, {
+    PinnedLocation? location,
+  }) async {
     final requestId = ++_geocodingRequestId;
     final latitude = point.coordinates.lat.toDouble();
     final longitude = point.coordinates.lng.toDouble();
@@ -74,15 +90,19 @@ class MapController {
     }
 
     try {
-      final resolvedLocation = await GeocodeService.reverseGeocode(latitude: latitude, longitude: longitude);
-      if (requestId != _geocodingRequestId) return null;
-
-      return resolvedLocation ?? PinnedLocation(
-        name: 'Dropped pin',
-        address: 'No address available',
+      final resolvedLocation = await GeocodeService.reverseGeocode(
         latitude: latitude,
         longitude: longitude,
       );
+      if (requestId != _geocodingRequestId) return null;
+
+      return resolvedLocation ??
+          PinnedLocation(
+            name: 'Dropped pin',
+            address: 'No address available',
+            latitude: latitude,
+            longitude: longitude,
+          );
     } catch (error) {
       if (requestId != _geocodingRequestId) return null;
 
@@ -158,7 +178,9 @@ class MapController {
         pitch: 0,
         bearing: FollowPuckViewportStateBearingConstant(0),
       ),
-      transition: const DefaultViewportTransition(maxDuration: .new(seconds: 1)),
+      transition: const DefaultViewportTransition(
+        maxDuration: .new(seconds: 1),
+      ),
     );
   }
 
@@ -181,49 +203,49 @@ class MapController {
     );
   }
 
-  static Future<void> goToCurrentLocation({ double zoom = 16, double pitch = 0 }) async {
-    final position = await LocationService.getCurrentLocation();
+  static Future<void> goToCurrentLocation({
+    double zoom = 16,
+    double pitch = 0,
+  }) async {
+    final status = await Permission.locationWhenInUse.status;
+    if (!status.isGranted) {
+      final requestResult = await requestLocationPermission();
+      if (!requestResult.isGranted) {
+        throw Exception('Location permission not granted');
+      }
+    }
+
     final currentMap = map.value;
     final controller = viewportController;
 
     if (currentMap == null || controller == null) return;
 
+    _recenterToggle = !_recenterToggle;
     controller.moveTo(
-      CameraViewportState(
-        center: Point(
-          coordinates: Position(
-            position.longitude,
-            position.latitude,
-          ),
-        ),
-        zoom: zoom,
+      FollowPuckViewportState(
+        zoom: zoom + (_recenterToggle ? 0.0 : 0.0001),
         pitch: pitch,
+        bearing: const FollowPuckViewportStateBearingConstant(0),
       ),
-      transition: const FlyViewportTransition(
-        duration: Duration(milliseconds: 1000),
+      transition: const DefaultViewportTransition(
+        maxDuration: Duration(milliseconds: 600),
       ),
     );
   }
 
-  static Future<void> zoomToCityOverview({ double zoom = 12.5 }) async {
+  static Future<void> zoomToCityOverview({double zoom = 12.5}) async {
     final currentMap = map.value;
     final controller = viewportController;
     if (currentMap == null) return;
 
     final position = await LocationService.getCurrentLocation();
     final point = Point(
-      coordinates: Position(
-        position.longitude,
-        position.latitude,
-      ),
+      coordinates: Position(position.longitude, position.latitude),
     );
 
     if (controller != null) {
       controller.moveTo(
-        CameraViewportState(
-          center: point,
-          zoom: zoom,
-        ),
+        CameraViewportState(center: point, zoom: zoom),
         transition: const FlyViewportTransition(
           duration: Duration(milliseconds: 1000),
         ),
@@ -244,7 +266,8 @@ class MapController {
     final currentMap = map.value;
     if (currentMap == null || locations.isEmpty) return;
 
-    _categoryPinManager ??= await currentMap.annotations.createPointAnnotationManager();
+    _categoryPinManager ??= await currentMap.annotations
+        .createPointAnnotationManager();
     final manager = _categoryPinManager;
     if (manager == null) return;
 
@@ -301,5 +324,6 @@ class MapController {
     _currentStyleUri = null;
     _geocodingRequestId++;
     _hasCenteredOnUser = false;
+    _recenterToggle = false;
   }
 }
