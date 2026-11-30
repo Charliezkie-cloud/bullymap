@@ -4,6 +4,7 @@ import 'package:bullymap/core/constants/app_assets.dart';
 import 'package:bullymap/core/services/location_service.dart';
 import 'package:bullymap/core/theme/theme_controller.dart';
 import 'package:bullymap/core/utils/svg_utils.dart';
+import 'package:bullymap/features/home/controllers/map_style_controller.dart';
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
 import 'package:bullymap/features/home/data/services/geocode_service.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +27,7 @@ class MapController {
   static final Map<String, PinnedLocation> _categoryLocationMap = {};
   static int _geocodingRequestId = 0;
   static bool _hasCenteredOnUser = false;
+  static String? _currentStyleUri;
 
   // Methods
   static void updateMapTheme() {
@@ -33,7 +35,13 @@ class MapController {
     final isDarkPlatformBrightness = themeMode == ThemeMode.system && WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
     final isDark = themeMode == .dark || isDarkPlatformBrightness;
 
-    map.value?.loadStyleURI(isDark ? MapboxStyles.DARK : MapboxStyles.STANDARD);
+    final nextStyle = MapStyleController.selectedStyleUri.value ??
+        (isDark ? MapboxStyles.DARK : MapboxStyles.STANDARD);
+    final currentMap = map.value;
+    if (currentMap == null || nextStyle == _currentStyleUri) return;
+
+    _currentStyleUri = nextStyle;
+    currentMap.loadStyleURI(nextStyle);
   }
 
   static Future<void> handleStyleLoaded() async {
@@ -290,6 +298,7 @@ class MapController {
     viewportController = null;
     _pinManager = null;
     _pin = null;
+    _currentStyleUri = null;
     _geocodingRequestId++;
     _hasCenteredOnUser = false;
   }

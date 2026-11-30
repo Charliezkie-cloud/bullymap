@@ -1,5 +1,6 @@
 import 'package:bullymap/data/repositories/custom_location_repository.dart';
 import 'package:bullymap/features/home/controllers/map_controller.dart';
+import 'package:bullymap/features/home/controllers/map_style_controller.dart';
 import 'package:bullymap/features/home/controllers/navigation_controller.dart';
 import 'package:bullymap/features/home/data/services/location_search_service.dart';
 import 'package:bullymap/features/home/data/models/location_suggestion.dart';
@@ -10,6 +11,8 @@ import 'package:bullymap/features/home/presentation/widgets/map_action_buttons.d
 import 'package:bullymap/features/home/presentation/widgets/map_category_chips.dart';
 import 'package:bullymap/features/home/presentation/widgets/map_search_bar.dart';
 import 'package:bullymap/features/home/presentation/widgets/map_search_result_sheet.dart';
+import 'package:bullymap/features/home/presentation/widgets/map_style_button.dart';
+import 'package:bullymap/features/home/presentation/widgets/map_style_sheet.dart';
 import 'package:bullymap/features/home/presentation/widgets/navigation_hud.dart';
 import 'package:flutter/material.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
@@ -326,6 +329,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     MapController.clearCategoryPins();
   }
 
+  void _onMapStyleSelected(MapStyleOption option) {
+    MapStyleController.select(option);
+    MapController.updateMapTheme();
+  }
+
+  void _onMapStylePressed() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      builder: (context) => MapStyleSheet(onSelected: _onMapStyleSelected),
+    );
+  }
+
   void _onCloseSearchResults() {
     if (_selectedCategory != null) {
       _onCategoryUnselected();
@@ -509,6 +526,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               selectedCategory: _selectedCategory,
                               onCategorySelected: _onCategorySelected,
                               onCategoryUnselected: _onCategoryUnselected,
+                            ),
+                            const SizedBox(height: 8),
+                            Padding(
+                              padding: const EdgeInsets.only(right: 16),
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: MapStyleButton(onPressed: _onMapStylePressed),
+                              ),
                             ),
                           ],
                         )
