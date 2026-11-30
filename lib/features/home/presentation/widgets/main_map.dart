@@ -1,5 +1,6 @@
 import 'package:bullymap/core/theme/theme_controller.dart';
 import 'package:bullymap/features/home/controllers/map_controller.dart';
+import 'package:bullymap/features/home/controllers/map_style_controller.dart';
 import 'package:bullymap/features/home/controllers/navigation_controller.dart';
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
 import 'package:flutter/material.dart';
@@ -133,7 +134,7 @@ class _MainMapState extends State<MainMap> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return MapWidget(
-      styleUri: MapboxStyles.STANDARD,
+      styleUri: MapStyleController.selectedStyleUri.value ?? MapboxStyles.STANDARD,
       viewport: CameraViewportState(zoom: 11, pitch: 0, bearing: 0),
       viewportController: _viewportController,
       onMapCreated: _onMapCreated,

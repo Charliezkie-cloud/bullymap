@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:bullymap/features/home/data/repositories/map_style_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 
@@ -66,7 +69,26 @@ class MapStyleController {
 
   static final ValueNotifier<String?> selectedStyleUri = ValueNotifier(null);
 
+  static Future<void> restore() async {
+    try {
+      final savedStyleUri = await MapStyleRepository.instance.loadSelection();
+      if (!styles.any((style) => style.styleUri == savedStyleUri)) return;
+      selectedStyleUri.value = savedStyleUri;
+    } catch (e) {
+      debugPrint('Map style load error: $e');
+    }
+  }
+
   static void select(MapStyleOption option) {
     selectedStyleUri.value = option.styleUri;
+    unawaited(_save(option.styleUri));
+  }
+
+  static Future<void> _save(String? styleUri) async {
+    try {
+      await MapStyleRepository.instance.saveSelection(styleUri);
+    } catch (e) {
+      debugPrint('Map style save error: $e');
+    }
   }
 }

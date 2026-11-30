@@ -1,10 +1,11 @@
 import "package:bullymap/app/app.dart";
 import "package:bullymap/core/config/env.dart";
+import "package:bullymap/features/home/controllers/map_style_controller.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/material.dart";
 import "package:mapbox_maps_flutter/mapbox_maps_flutter.dart";
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   if (defaultTargetPlatform == .android || defaultTargetPlatform == .iOS) {
@@ -12,6 +13,8 @@ void main() {
       MapboxOptions.setAccessToken(Env.mapBoxAccessToken);
     }
   }
+
+  await MapStyleController.restore();
 
   runApp(const MainApp());
 }
