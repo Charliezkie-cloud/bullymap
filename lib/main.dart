@@ -8,8 +8,9 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
   if (defaultTargetPlatform == .android || defaultTargetPlatform == .iOS) {
-    Env.validate();
-    MapboxOptions.setAccessToken(Env.mapBoxAccessToken);
+    if (Env.mapBoxAccessToken.isNotEmpty && Env.mapBoxAccessToken.startsWith("pk")) {
+      MapboxOptions.setAccessToken(Env.mapBoxAccessToken);
+    }
   }
 
   runApp(const MainApp());
