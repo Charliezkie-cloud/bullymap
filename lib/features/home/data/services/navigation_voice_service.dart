@@ -23,12 +23,12 @@ class NavigationVoiceService {
       'comments': 'assets/audio/english/yas/comments/',
     },
     'jam': {
-      'turn-right': 'assets/audio/cebuano/turn-right/',
-      'turn-left': 'assets/audio/cebuano/turn-left/',
-      'go-straight': 'assets/audio/cebuano/go-straight/',
-      'arrive': 'assets/audio/cebuano/arrive/',
-      'wrong-turn': 'assets/audio/cebuano/wrong-turn/',
-      'comments': 'assets/audio/cebuano/comments/',
+      'turn-right': 'assets/audio/cebuano/jam/turn-right/',
+      'turn-left': 'assets/audio/cebuano/jam/turn-left/',
+      'go-straight': 'assets/audio/cebuano/jam/go-straight/',
+      'arrive': 'assets/audio/cebuano/jam/arrive/',
+      'wrong-turn': 'assets/audio/cebuano/jam/wrong-turn/',
+      'comments': 'assets/audio/cebuano/jam/comments/',
     },
   };
 

@@ -25,31 +25,31 @@ void main() {
 
     expect(
       await NavigationVoiceService.pickAssetPath(_step(modifier: 'right')),
-      startsWith('assets/audio/cebuano/turn-right/'),
+      startsWith('assets/audio/cebuano/jam/turn-right/'),
     );
     expect(
       await NavigationVoiceService.pickAssetPath(_step(modifier: 'left')),
-      startsWith('assets/audio/cebuano/turn-left/'),
+      startsWith('assets/audio/cebuano/jam/turn-left/'),
     );
     expect(
       await NavigationVoiceService.pickAssetPath(_step(type: 'depart')),
-      startsWith('assets/audio/cebuano/go-straight/'),
+      startsWith('assets/audio/cebuano/jam/go-straight/'),
     );
     expect(
       await NavigationVoiceService.pickAssetPath(_step(modifier: 'straight')),
-      startsWith('assets/audio/cebuano/go-straight/'),
+      startsWith('assets/audio/cebuano/jam/go-straight/'),
     );
     expect(
       await NavigationVoiceService.pickAssetPath(_step(type: 'arrive')),
-      startsWith('assets/audio/cebuano/arrive/'),
+      startsWith('assets/audio/cebuano/jam/arrive/'),
     );
     expect(
       await NavigationVoiceService.pickCommentaryAsset(),
-      startsWith('assets/audio/cebuano/comments/'),
+      startsWith('assets/audio/cebuano/jam/comments/'),
     );
     expect(
       await NavigationVoiceService.pickWrongTurnAsset('right'),
-      startsWith('assets/audio/cebuano/wrong-turn/'),
+      startsWith('assets/audio/cebuano/jam/wrong-turn/'),
     );
   });
 

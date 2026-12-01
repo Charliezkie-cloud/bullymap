@@ -87,6 +87,14 @@ flutter:
     - assets/audio/english/yas/just_got_in_car/
     - assets/audio/english/yas/turn_right/
     - assets/audio/english/yas/wrong_turns/
+    - assets/audio/cebuano/jam/comments/
+    - assets/audio/cebuano/jam/turn-left/
+    - assets/audio/cebuano/jam/turn-right/
+    - assets/audio/cebuano/jam/go-straight/
+    - assets/audio/cebuano/jam/turn-command/
+    - assets/audio/cebuano/jam/wrong-turn/
+    - assets/audio/cebuano/jam/arrive/
+    - assets/audio/cebuano/jam/voice-intro/
   #   - images/a_dot_burr.jpeg
   #   - images/a_dot_ham.jpeg
 
