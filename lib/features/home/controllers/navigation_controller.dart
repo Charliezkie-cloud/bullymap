@@ -120,10 +120,11 @@ class NavigationController {
   }
 
   static Future<void> stopNavigation() async {
+    // Silence the voice before any await, so exiting cuts it off immediately.
+    await NavigationVoiceService.stopCommentary();
+
     await _positionSubscription?.cancel();
     _positionSubscription = null;
-
-    await NavigationVoiceService.stopCommentary();
 
     await _clearRoute();
 

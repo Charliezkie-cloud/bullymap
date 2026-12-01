@@ -22,13 +22,21 @@ class NavigationVoiceService {
       'wrong-turn': 'assets/audio/english/yas/wrong_turns/',
       'comments': 'assets/audio/english/yas/comments/',
     },
+    'jam': {
+      'turn-right': 'assets/audio/cebuano/turn-right/',
+      'turn-left': 'assets/audio/cebuano/turn-left/',
+      'go-straight': 'assets/audio/cebuano/go-straight/',
+      'arrive': 'assets/audio/cebuano/arrive/',
+      'wrong-turn': 'assets/audio/cebuano/wrong-turn/',
+      'comments': 'assets/audio/cebuano/comments/',
+    },
   };
 
   // Notifiers
   static final ValueNotifier<bool> isMuted = ValueNotifier(false);
 
   // States
-  static String _voice = 'david';
+  static String _voice = 'jam';
   static final Map<String, List<String>> _folderAssets = {};
   static final Map<String, String> _lastPlayed = {};
   static final AudioPlayer _player = AudioPlayer();
@@ -117,10 +125,12 @@ class NavigationVoiceService {
     _commentaryTimer?.cancel();
     _commentaryTimer = null;
 
-    if (_isCommentaryPlaying && _player.state == PlayerState.playing) {
+    // Turn and arrival prompts share the player but clear the commentary flag,
+    // so stopping commentary must silence whatever is playing.
+    if (_player.state == PlayerState.playing) {
       await _player.stop();
-      _isCommentaryPlaying = false;
     }
+    _isCommentaryPlaying = false;
   }
 
   static Future<void> _playStartLine() async {
@@ -237,6 +247,12 @@ class NavigationVoiceService {
     final turn = _turnOf(step.modifier);
     if (turn == 'right') return 'turn-right';
     if (turn == 'left') return 'turn-left';
+
+    if (type == 'depart' ||
+        type == 'continue' ||
+        (step.modifier?.toLowerCase().contains('straight') ?? false)) {
+      return 'go-straight';
+    }
     return null;
   }
 
