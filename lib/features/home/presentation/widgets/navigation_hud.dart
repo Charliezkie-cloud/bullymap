@@ -134,7 +134,28 @@ class _NavigationHudState extends State<NavigationHud>
                     final step = currentStep ?? _lastStep;
                     if (step == null) return const SizedBox.shrink();
 
-                    return Material(
+                    return AnimatedSize(
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 250),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, animation) {
+                          return FadeTransition(
+                            opacity: animation,
+                            child: SlideTransition(
+                              position: Tween<Offset>(
+                                begin: const Offset(0, 0.25),
+                                end: Offset.zero,
+                              ).animate(animation),
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: Material(
+                          key: ObjectKey(step),
                       elevation: 6,
                       borderRadius: BorderRadius.circular(16),
                       color: const Color(0xFF15803D),
@@ -181,7 +202,9 @@ class _NavigationHudState extends State<NavigationHud>
                           ],
                         ),
                       ),
-                    );
+                    ),
+                  ),
+                );
                   },
                 );
                   },
