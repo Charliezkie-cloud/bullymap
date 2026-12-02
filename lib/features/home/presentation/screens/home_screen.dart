@@ -1,3 +1,4 @@
+import 'package:bullymap/core/services/pip_service.dart';
 import 'package:bullymap/data/repositories/custom_location_repository.dart';
 import 'package:bullymap/features/home/controllers/map_controller.dart';
 import 'package:bullymap/features/home/controllers/map_style_controller.dart';
@@ -14,6 +15,7 @@ import 'package:bullymap/features/home/presentation/widgets/map_search_result_sh
 import 'package:bullymap/features/home/presentation/widgets/map_style_button.dart';
 import 'package:bullymap/features/home/presentation/widgets/map_style_sheet.dart';
 import 'package:bullymap/features/home/presentation/widgets/navigation_hud.dart';
+import 'package:bullymap/features/home/presentation/widgets/navigation_pip_hud.dart';
 import 'package:flutter/material.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -218,6 +220,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
   }
 
+  void _onPipModeChanged() {
+    if (mounted) setState(() {});
+  }
+
   Future<void> _onSearchResultTapped(LocationSuggestion suggestion) async {
     final openedFromSearchResults = _showSearchResults;
     FocusManager.instance.primaryFocus?.unfocus();
@@ -404,6 +410,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    PipService.isInPipMode.addListener(_onPipModeChanged);
     _searchSheetController.addListener(_onSearchSheetChanged);
     _locationSheetController.addListener(_onLocationSheetChanged);
   }
@@ -467,6 +474,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _locationSheetController.removeListener(_onLocationSheetChanged);
     _searchSheetController.dispose();
     _locationSheetController.dispose();
+    PipService.isInPipMode.removeListener(_onPipModeChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -485,6 +493,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final keyboardHeight = MediaQuery.of(context).viewInsets.bottom;
+    final isInPipMode = PipService.isInPipMode.value;
 
     return Scaffold(
       resizeToAvoidBottomInset: true,
@@ -500,7 +509,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             )
           ),
 
-          SafeArea(
+          if (!isInPipMode) SafeArea(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -543,7 +552,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
 
-          Positioned(
+          if (!isInPipMode) Positioned(
             right: 16,
             bottom: keyboardHeight + 16,
             child:  AnimatedSlide(
@@ -563,7 +572,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
 
-          AnimatedSlide(
+          if (!isInPipMode) AnimatedSlide(
             duration: const Duration(milliseconds: 350),
             curve: Curves.easeInOutCubic,
             offset: _showSearchResults ? Offset.zero : const Offset(0, 1),
@@ -600,7 +609,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
 
-          AnimatedSlide(
+          if (!isInPipMode) AnimatedSlide(
             duration: const Duration(milliseconds: 350),
             curve: Curves.easeInOutCubic,
             offset: _showLocationSheet ? Offset.zero : const Offset(0, 1),
@@ -637,7 +646,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
 
-          const NavigationHud(),
+          if (!isInPipMode) const NavigationHud(),
+          if (isInPipMode) const NavigationPipHud(),
         ]
       )
     );

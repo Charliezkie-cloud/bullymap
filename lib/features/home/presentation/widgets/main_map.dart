@@ -3,6 +3,7 @@ import 'package:bullymap/features/home/controllers/map_controller.dart';
 import 'package:bullymap/features/home/controllers/map_style_controller.dart';
 import 'package:bullymap/features/home/controllers/navigation_controller.dart';
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
@@ -128,6 +129,15 @@ class _MainMapState extends State<MainMap> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _checkLocationPermission();
+      return;
+    }
+
+    // Android stops delivering foreground location once the app is fully
+    // backgrounded, so a navigation left running would go stale.
+    if (state == AppLifecycleState.paused &&
+        defaultTargetPlatform == TargetPlatform.android &&
+        NavigationController.isNavigating.value) {
+      NavigationController.stopNavigation();
     }
   }
 

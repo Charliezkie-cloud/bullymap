@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:bullymap/core/services/location_service.dart';
+import 'package:bullymap/core/services/pip_service.dart';
 import 'package:bullymap/features/home/controllers/map_controller.dart';
 import 'package:bullymap/features/home/data/services/directions_service.dart';
 import 'package:bullymap/features/home/data/services/navigation_voice_service.dart';
@@ -79,6 +80,7 @@ class NavigationController {
       _prepareRouteGeometry(route);
       await _renderRoute(route);
       isNavigating.value = true;
+      unawaited(PipService.setNavigationActive(true));
       recenterCamera();
 
       final firstStep = route.steps.isEmpty ? null : route.steps.first;
@@ -120,6 +122,8 @@ class NavigationController {
   }
 
   static Future<void> stopNavigation() async {
+    unawaited(PipService.setNavigationActive(false));
+
     // Silence the voice before any await, so exiting cuts it off immediately.
     await NavigationVoiceService.stopCommentary();
 
