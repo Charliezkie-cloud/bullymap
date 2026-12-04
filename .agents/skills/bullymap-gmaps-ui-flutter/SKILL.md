@@ -1,5 +1,5 @@
 ---
-name: gmaps-ui-flutter
+name: bullymap-gmaps-ui-flutter
 description: Build or modify the UI of a Flutter (Android + iOS) geo-mapping app so it follows the Google Maps layout and interaction patterns, using mapbox_maps_flutter, Riverpod, and Material 3. Use this skill whenever the user works on map screens, search bar, category chips, place bottom sheets, my-location/layers buttons, route preview, turn-by-turn navigation banners or ETA bars, or says "make it look like Google Maps", "Google Maps style", "map UI", "map overlay", or "bottom sheet over the map" — even if they don't name this skill.
 ---
 

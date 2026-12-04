@@ -1,5 +1,5 @@
 ---
-name: flutter-settings-screen
+name: bullymap-flutter-settings-screen
 description: Build or modify the Settings screen in this Flutter app (iOS + Android) to match the project's reference layout: large title, grouped rounded cards, Appearance theme picker (System/Light/Dark), Capture toggles/rows, App settings rows, floating bottom nav clearance. Uses Riverpod + shared_preferences. Use when asked to create, extend, restyle, or fix the settings screen or add a new setting row/section.
 ---
 
