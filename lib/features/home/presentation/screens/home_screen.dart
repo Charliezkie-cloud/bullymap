@@ -20,6 +20,30 @@ import 'package:flutter/material.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+// Sheet snap points as a fraction of the screen height. The peek shows the
+// sheet title only, half centers it, full covers the map but leaves the
+// status bar clear.
+const _sheetPeekSize = 0.18;
+const _sheetHalfSize = 0.5;
+const _sheetFullSize = 0.92;
+
+// The search result sheet lays its header out in a Column, so its peek needs
+// to stay tall enough that the header does not overflow.
+const _searchSheetPeekSize = 0.26;
+
+const _locationSnapSizes = <double>[
+  0.0,
+  _sheetPeekSize,
+  _sheetHalfSize,
+  _sheetFullSize,
+];
+const _searchSnapSizes = <double>[
+  0.0,
+  _searchSheetPeekSize,
+  _sheetHalfSize,
+  _sheetFullSize,
+];
+
 class HomeScreen extends StatefulWidget {
   final String title;
   
@@ -482,13 +506,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // its initial size before the next open.
   void _restoreSearchSheet() {
     if (_searchSheetController.isAttached && _searchSheetController.size <= 0.05) {
-      _searchSheetController.jumpTo(0.30);
+      _searchSheetController.jumpTo(_searchSheetPeekSize);
     }
   }
 
   void _restoreLocationSheet() {
     if (_locationSheetController.isAttached && _locationSheetController.size <= 0.05) {
-      _locationSheetController.jumpTo(0.25);
+      _locationSheetController.jumpTo(_sheetPeekSize);
     }
   }
 
@@ -635,19 +659,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 onVerticalDragUpdate: (details) => _onSheetDragUpdate(
                   _searchSheetController,
                   details.primaryDelta ?? 0,
-                  max: 0.70,
+                  max: _sheetFullSize,
                 ),
                 onVerticalDragEnd: (_) => _onSheetDragEnd(
                   _searchSheetController,
-                  const [0.0, 0.30, 0.70],
+                  _searchSnapSizes,
                 ),
                 child: DraggableScrollableSheet(
                   controller: _searchSheetController,
-                  initialChildSize: 0.30,
+                  initialChildSize: _searchSheetPeekSize,
                   minChildSize: 0.0,
-                  maxChildSize: 0.70,
+                  maxChildSize: _sheetFullSize,
                   snap: true,
-                  snapSizes: const [0.0, 0.30, 0.70],
+                  snapSizes: _searchSnapSizes,
                   builder: (context, scrollController) {
                     return MapSearchResultSheet(
                       suggestions: _searchResults,
@@ -672,19 +696,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 onVerticalDragUpdate: (details) => _onSheetDragUpdate(
                   _locationSheetController,
                   details.primaryDelta ?? 0,
-                  max: 0.60,
+                  max: _sheetFullSize,
                 ),
                 onVerticalDragEnd: (_) => _onSheetDragEnd(
                   _locationSheetController,
-                  const [0.0, 0.25, 0.60],
+                  _locationSnapSizes,
                 ),
                 child: DraggableScrollableSheet(
                   controller: _locationSheetController,
-                  initialChildSize: 0.25,
+                  initialChildSize: _sheetPeekSize,
                   minChildSize: 0.0,
-                  maxChildSize: 0.60,
+                  maxChildSize: _sheetFullSize,
                   snap: true,
-                  snapSizes: const [0.0, 0.25, 0.60],
+                  snapSizes: _locationSnapSizes,
                   builder: (context, scrollController) {
                     return LocationDetailsSheet(
                       location: _selectedLocation,
