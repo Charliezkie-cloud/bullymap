@@ -1,5 +1,5 @@
 ---
-name: bullymap-mapbox-flutter-optimizer
+name: bullymap-flutter-mapbox-optimizer
 description: Audit and optimize Mapbox Maps usage (mapbox_maps_flutter) in a Flutter project. Use when the map is laggy, choppy, uses too much memory or battery, when adding many markers, location tracking, navigation, or offline maps, or when the user asks to check, review, audit or optimize Mapbox usage. Finds performance anti-patterns in the code, reports them by severity, and fixes them.
 ---
 
