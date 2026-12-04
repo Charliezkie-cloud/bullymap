@@ -123,6 +123,42 @@ class NavigationController {
     );
   }
 
+  // Home recenters on the destination after an exit or arrival with a
+  // CameraViewportState that leaves pitch and bearing untouched, so the 50
+  // degree navigation pitch survives. Reset it here after that move.
+  static void _resetCamera(PinnedLocation? destination) {
+    final controller = MapController.viewportController;
+    if (controller == null) return;
+
+    final transition = const DefaultViewportTransition(
+      maxDuration: Duration(milliseconds: 800),
+    );
+
+    if (destination == null) {
+      controller.moveTo(
+        FollowPuckViewportState(
+          zoom: 16,
+          pitch: 0,
+          bearing: const FollowPuckViewportStateBearingConstant(0),
+        ),
+        transition: transition,
+      );
+      return;
+    }
+
+    controller.moveTo(
+      CameraViewportState(
+        center: Point(
+          coordinates: Position(destination.longitude, destination.latitude),
+        ),
+        zoom: 16,
+        pitch: 0,
+        bearing: 0,
+      ),
+      transition: transition,
+    );
+  }
+
   static Future<void> stopNavigation() async {
     unawaited(PipService.setNavigationActive(false));
 
@@ -150,19 +186,9 @@ class NavigationController {
     _lastRerouteAt = null;
 
     // The home screen moves the camera back to the destination after an exit
-    // or arrival; this is only the fallback for a stop without a destination.
-    if (activeDestination.value == null) {
-      MapController.viewportController?.moveTo(
-        FollowPuckViewportState(
-          zoom: 16,
-          pitch: 0,
-          bearing: const FollowPuckViewportStateBearingConstant(0),
-        ),
-        transition: const DefaultViewportTransition(
-          maxDuration: Duration(milliseconds: 800),
-        ),
-      );
-    }
+    // or arrival, but without a pitch; reset the camera after that listener
+    // fires so the map is flat again.
+    _resetCamera(activeDestination.value);
   }
 
   static void _startPositionTracking(PinnedLocation destination) {
@@ -194,7 +220,7 @@ class NavigationController {
     remainingDistance.value = distanceToDest;
 
     if (distanceToDest < 20.0) {
-      _onArrived(route);
+      _onArrived(route, destination);
       return;
     }
 
@@ -227,7 +253,7 @@ class NavigationController {
 
   // Navigation stays "active" after arrival so the HUD can show the arrival
   // actions; stopping happens only when the driver exits.
-  static void _onArrived(NavigationRoute route) {
+  static void _onArrived(NavigationRoute route, PinnedLocation destination) {
     final arrivalStep = route.steps.lastWhere(
       (s) => s.type?.toLowerCase() == 'arrive',
       orElse: () => route.steps.last,
@@ -236,6 +262,9 @@ class NavigationController {
     remainingDistance.value = 0.0;
     remainingDuration.value = 0.0;
     hasArrived.value = true;
+
+    // Arrival ends the tilted drive view; home only recenters here.
+    _resetCamera(destination);
 
     unawaited(_positionSubscription?.cancel());
     _positionSubscription = null;
