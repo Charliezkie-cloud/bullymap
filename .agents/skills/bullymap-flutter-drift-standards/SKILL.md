@@ -1,6 +1,6 @@
 ---
 name: bullymap-flutter-drift-standards
-description: Standards for Drift (SQLite) in Flutter apps: tables, DAOs, repositories, Riverpod wiring, migrations, performance and tests. Use when writing or reviewing any Drift code.
+description: Standards for Drift (SQLite) in Flutter apps tables, DAOs, repositories, Riverpod wiring, migrations, performance and tests. Use when writing or reviewing any Drift code.
 ---
 
 # Flutter Drift Standards
