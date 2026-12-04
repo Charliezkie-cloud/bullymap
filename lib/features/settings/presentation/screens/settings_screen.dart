@@ -1,23 +1,48 @@
+import 'package:bullymap/features/settings/presentation/widgets/about_section.dart';
+import 'package:bullymap/features/settings/presentation/widgets/feedback_section.dart';
+import 'package:bullymap/features/settings/presentation/widgets/settings_card.dart';
+import 'package:bullymap/features/settings/presentation/widgets/theme_setting_tile.dart';
+import 'package:bullymap/features/settings/presentation/widgets/voice_setting_section.dart';
 import 'package:flutter/material.dart';
 
-class SettingsScreen extends StatefulWidget {
+class SettingsScreen extends StatelessWidget {
+  // Constants
   final String title;
-  
-  const SettingsScreen({
-    super.key,
-    required this.title
-  });
 
-  @override
-  State<StatefulWidget> createState() => _SettingsScreenState();
-}
+  const SettingsScreen({super.key, required this.title});
 
-class _SettingsScreenState extends State<SettingsScreen> {
+  // Widget methods
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Scaffold(
-      body: Center(
-        child: const Text("This is the settings screen"),
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          // Bottom padding keeps the last card above the floating nav bar.
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 120),
+          children: [
+            Text(
+              title,
+              style: theme.textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 24),
+            const SettingsCard(
+              title: 'Preferences',
+              children: [ThemeSettingTile(), VoiceSettingSection()],
+            ),
+            const SizedBox(height: 24),
+            const SettingsCard(title: 'About', children: [AboutSection()]),
+            const SizedBox(height: 24),
+            const SettingsCard(
+              title: 'Feedback',
+              children: [FeedbackSection()],
+            ),
+          ],
+        ),
       ),
     );
   }

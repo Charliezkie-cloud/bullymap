@@ -1,6 +1,9 @@
 import "package:bullymap/app/app.dart";
 import "package:bullymap/core/config/env.dart";
+import "package:bullymap/core/services/voice_preferences.dart";
+import "package:bullymap/core/theme/theme_controller.dart";
 import "package:bullymap/features/home/controllers/map_style_controller.dart";
+import "package:bullymap/features/home/data/services/navigation_voice_service.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/material.dart";
 import "package:mapbox_maps_flutter/mapbox_maps_flutter.dart";
@@ -15,6 +18,13 @@ Future<void> main() async {
   }
 
   await MapStyleController.restore();
+  await ThemeController.restore();
+  await VoicePreferences.restore();
+
+  NavigationVoiceService.setVoice(VoicePreferences.voiceId.value);
+  VoicePreferences.voiceId.addListener(
+    () => NavigationVoiceService.setVoice(VoicePreferences.voiceId.value),
+  );
 
   runApp(const MainApp());
 }
