@@ -145,6 +145,10 @@ class _MainMapState extends State<MainMap> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return MapWidget(
       styleUri: MapStyleController.selectedStyleUri.value ?? MapboxStyles.STANDARD,
+      // The default SurfaceView surface can stay above the Flutter UI after the
+      // app resumes, covering the active shell branch. A TextureView keeps the
+      // map inside the Flutter view hierarchy so it hides with its branch.
+      textureView: true,
       viewport: CameraViewportState(zoom: 11, pitch: 0, bearing: 0),
       viewportController: _viewportController,
       onMapCreated: _onMapCreated,
