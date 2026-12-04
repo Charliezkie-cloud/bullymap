@@ -5,7 +5,7 @@ class AboutSection extends StatelessWidget {
   static const _appName = 'Bully Map';
   // Keep in sync with the version in pubspec.yaml.
   static const _appVersion = '1.0.0';
-  static const _description = 'A geolocation and map app for iOS and Android.';
+  static const _description = 'A Map with attitude for iOS and Android';
 
   const AboutSection({super.key});
 
