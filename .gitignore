@@ -49,3 +49,6 @@ app.*.map.json
 
 # VS CODE
 .vscode
+
+#
+*.env

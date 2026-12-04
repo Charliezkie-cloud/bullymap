@@ -106,6 +106,55 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     NavigationController.startNavigation(location);
   }
 
+  // Arrival and exit both bring the map back to the pinned destination. The
+  // details sheet is held back until the Arrived HUD is dismissed so the two
+  // never stack on top of each other.
+  void _onNavigationArrived() {
+    if (!NavigationController.hasArrived.value) return;
+
+    _flyToDestination();
+  }
+
+  void _onNavigationStopped() {
+    if (NavigationController.isNavigating.value) return;
+
+    final destination = NavigationController.activeDestination.value;
+    if (destination == null) return;
+
+    _flyToDestination();
+    _openDestinationSheet(destination);
+  }
+
+  void _flyToDestination() {
+    final destination = NavigationController.activeDestination.value;
+    if (destination == null) return;
+
+    final point = Point(
+      coordinates: Position(destination.longitude, destination.latitude),
+    );
+
+    MapController.viewportController?.moveTo(
+      CameraViewportState(center: point, zoom: 16),
+      transition: const FlyViewportTransition(
+        duration: Duration(milliseconds: 1000),
+      ),
+    );
+  }
+
+  void _openDestinationSheet(PinnedLocation destination) {
+    if (!mounted || _showLocationSheet) return;
+
+    setState(() {
+      _selectedLocation = destination;
+      _showLocationSheet = true;
+      _showSearchResults = false;
+      _isLoadingPlace = false;
+      _isLocationSheetFromSearch = false;
+    });
+
+    _restoreLocationSheet();
+  }
+
   void _showLocationPermissionDialog() {
     showDialog(
       context: context,
@@ -411,6 +460,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     PipService.isInPipMode.addListener(_onPipModeChanged);
+    NavigationController.isNavigating.addListener(_onNavigationStopped);
+    NavigationController.hasArrived.addListener(_onNavigationArrived);
     _searchSheetController.addListener(_onSearchSheetChanged);
     _locationSheetController.addListener(_onLocationSheetChanged);
   }
@@ -475,6 +526,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _searchSheetController.dispose();
     _locationSheetController.dispose();
     PipService.isInPipMode.removeListener(_onPipModeChanged);
+    NavigationController.isNavigating.removeListener(_onNavigationStopped);
+    NavigationController.hasArrived.removeListener(_onNavigationArrived);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

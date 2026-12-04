@@ -19,6 +19,7 @@ class NavigationController {
   static final ValueNotifier<bool> isLoading = ValueNotifier(false);
   static final ValueNotifier<bool> hasArrived = ValueNotifier(false);
   static final ValueNotifier<NavigationRoute?> activeRoute = ValueNotifier(null);
+  static final ValueNotifier<PinnedLocation?> activeDestination = ValueNotifier(null);
   static final ValueNotifier<NavigationStep?> currentStep = ValueNotifier(null);
   static final ValueNotifier<double> remainingDistance = ValueNotifier(0.0);
   static final ValueNotifier<double> remainingDuration = ValueNotifier(0.0);
@@ -65,6 +66,7 @@ class NavigationController {
       }
 
       activeRoute.value = route;
+      activeDestination.value = destination;
       remainingDistance.value = route.distance;
       remainingDuration.value = route.duration;
       hasArrived.value = false;
@@ -147,16 +149,20 @@ class NavigationController {
     _isRerouting = false;
     _lastRerouteAt = null;
 
-    MapController.viewportController?.moveTo(
-      FollowPuckViewportState(
-        zoom: 16,
-        pitch: 0,
-        bearing: const FollowPuckViewportStateBearingConstant(0),
-      ),
-      transition: const DefaultViewportTransition(
-        maxDuration: Duration(milliseconds: 800),
-      ),
-    );
+    // The home screen moves the camera back to the destination after an exit
+    // or arrival; this is only the fallback for a stop without a destination.
+    if (activeDestination.value == null) {
+      MapController.viewportController?.moveTo(
+        FollowPuckViewportState(
+          zoom: 16,
+          pitch: 0,
+          bearing: const FollowPuckViewportStateBearingConstant(0),
+        ),
+        transition: const DefaultViewportTransition(
+          maxDuration: Duration(milliseconds: 800),
+        ),
+      );
+    }
   }
 
   static void _startPositionTracking(PinnedLocation destination) {
