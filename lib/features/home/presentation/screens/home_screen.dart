@@ -502,18 +502,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  // Dragging to the bottom leaves the sheet at size 0, so it is restored to
-  // its initial size before the next open.
+  // The sheets stay mounted behind the slide animation, so they keep whatever
+  // size the user last dragged them to. Reset to peek so every open starts
+  // from the peek instead of that previous size.
   void _restoreSearchSheet() {
-    if (_searchSheetController.isAttached && _searchSheetController.size <= 0.05) {
-      _searchSheetController.jumpTo(_searchSheetPeekSize);
-    }
+    if (!_searchSheetController.isAttached) return;
+
+    _searchSheetController.jumpTo(_searchSheetPeekSize);
   }
 
   void _restoreLocationSheet() {
-    if (_locationSheetController.isAttached && _locationSheetController.size <= 0.05) {
-      _locationSheetController.jumpTo(_sheetPeekSize);
-    }
+    if (!_locationSheetController.isAttached) return;
+
+    _locationSheetController.jumpTo(_sheetPeekSize);
   }
 
   // The header sits outside the sheet's scrollable, so drags there need to
