@@ -25,7 +25,6 @@ void main() {
     // Verify tap callback
     await tester.tap(find.text('Restaurants'));
     expect(selected?.label, 'Restaurants');
-    expect(selected?.query, 'restaurant');
 
     // Scroll horizontally until Store is visible
     await tester.scrollUntilVisible(
@@ -39,6 +38,5 @@ void main() {
 
     await tester.tap(find.text('Store'));
     expect(selected?.label, 'Store');
-    expect(selected?.query, 'store');
   });
 }

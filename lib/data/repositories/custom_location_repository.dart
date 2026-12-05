@@ -10,10 +10,10 @@ class CustomLocationRepository {
       _instance ??= CustomLocationRepository();
 
   CustomLocationRepository({AppDatabase? database})
-      : _database = database ?? AppDatabase();
+      : _database = database ?? AppDatabase.instance;
 
   Future<List<PinnedLocation>> getLocationsByCategory(String category) async {
-    final results = await _database.getLocationsByCategory(category);
+    final results = await _database.getLocationsByCategory(category.trim());
     return results
         .map(
           (loc) => PinnedLocation(
@@ -21,6 +21,7 @@ class CustomLocationRepository {
             address: loc.address ?? 'Partner Business',
             latitude: loc.latitude,
             longitude: loc.longitude,
+            phone: loc.phone,
           ),
         )
         .toList();
@@ -37,14 +38,19 @@ class CustomLocationRepository {
   }) {
     return _database.insertLocation(
       CustomLocationsCompanion.insert(
-        name: name,
-        category: category,
+        name: name.trim(),
+        category: category.trim(),
         latitude: latitude,
         longitude: longitude,
-        logoUrl: Value(logoUrl),
-        address: Value(address),
-        phone: Value(phone),
+        logoUrl: Value(_clean(logoUrl)),
+        address: Value(_clean(address)),
+        phone: Value(_clean(phone)),
       ),
     );
+  }
+
+  static String? _clean(String? value) {
+    final trimmed = value?.trim();
+    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
   }
 }

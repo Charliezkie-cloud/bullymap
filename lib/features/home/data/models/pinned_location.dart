@@ -3,12 +3,14 @@ class PinnedLocation {
   final String address;
   final double latitude;
   final double longitude;
+  final String? phone;
 
   const PinnedLocation({
     required this.name,
     required this.address,
     required this.latitude,
     required this.longitude,
+    this.phone,
   });
 
   // Factory methods

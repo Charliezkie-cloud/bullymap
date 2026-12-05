@@ -3,35 +3,25 @@ import 'package:flutter/material.dart';
 class MapCategory {
   final String label;
   final IconData icon;
-  final String query;
 
   const MapCategory({
     required this.label,
     required this.icon,
-    required this.query,
   });
 }
 
 class MapCategoryChips extends StatelessWidget {
   static const List<MapCategory> defaultCategories = [
-    MapCategory(
-      label: 'Restaurants',
-      icon: Icons.restaurant,
-      query: 'restaurant',
-    ),
-    MapCategory(
-      label: 'Gas Stations',
-      icon: Icons.local_gas_station,
-      query: 'gas station',
-    ),
-    MapCategory(label: 'Hotels', icon: Icons.hotel, query: 'hotel'),
-    MapCategory(label: 'Parking', icon: Icons.local_parking, query: 'parking'),
-    MapCategory(label: 'School', icon: Icons.school, query: 'school'),
-    MapCategory(label: 'Bar', icon: Icons.local_bar, query: 'bar'),
-    MapCategory(label: 'Salon', icon: Icons.content_cut, query: 'salon'),
-    MapCategory(label: 'Market', icon: Icons.storefront, query: 'market'),
-    MapCategory(label: 'Mall', icon: Icons.local_mall, query: 'shopping mall'),
-    MapCategory(label: 'Store', icon: Icons.shopping_bag, query: 'store'),
+    MapCategory(label: 'Restaurants', icon: Icons.restaurant),
+    MapCategory(label: 'Gas Stations', icon: Icons.local_gas_station),
+    MapCategory(label: 'Hotels', icon: Icons.hotel),
+    MapCategory(label: 'Parking', icon: Icons.local_parking),
+    MapCategory(label: 'School', icon: Icons.school),
+    MapCategory(label: 'Bar', icon: Icons.local_bar),
+    MapCategory(label: 'Salon', icon: Icons.content_cut),
+    MapCategory(label: 'Market', icon: Icons.storefront),
+    MapCategory(label: 'Mall', icon: Icons.local_mall),
+    MapCategory(label: 'Store', icon: Icons.shopping_bag),
   ];
 
   final ValueChanged<MapCategory> onCategorySelected;

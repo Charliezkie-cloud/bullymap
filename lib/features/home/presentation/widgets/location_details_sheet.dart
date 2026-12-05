@@ -24,6 +24,7 @@ class LocationDetailsSheet extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final selectedLocation = location;
+    final phone = selectedLocation?.phone;
 
     return Container(
       decoration: BoxDecoration(
@@ -91,6 +92,11 @@ class LocationDetailsSheet extends StatelessWidget {
                     color: colors.onSurfaceVariant,
                   ),
                 ),
+
+                if (phone != null && phone.trim().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  _CoordinateRow(label: 'Phone', value: phone),
+                ],
 
                 const SizedBox(height: 12),
                 const Divider(),

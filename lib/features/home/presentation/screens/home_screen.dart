@@ -6,10 +6,12 @@ import 'package:bullymap/features/home/controllers/navigation_controller.dart';
 import 'package:bullymap/features/home/data/services/location_search_service.dart';
 import 'package:bullymap/features/home/data/models/location_suggestion.dart';
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
+import 'package:bullymap/features/home/presentation/screens/advertise_location_screen.dart';
 import 'package:bullymap/features/home/presentation/widgets/location_details_sheet.dart';
 import 'package:bullymap/features/home/presentation/widgets/main_map.dart';
 import 'package:bullymap/features/home/presentation/widgets/map_action_buttons.dart';
 import 'package:bullymap/features/home/presentation/widgets/map_category_chips.dart';
+import 'package:bullymap/features/home/presentation/widgets/map_category_result_sheet.dart';
 import 'package:bullymap/features/home/presentation/widgets/map_search_bar.dart';
 import 'package:bullymap/features/home/presentation/widgets/map_search_result_sheet.dart';
 import 'package:bullymap/features/home/presentation/widgets/map_style_button.dart';
@@ -60,8 +62,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // States
   List<LocationSuggestion> _searchResults = [];
   List<PinnedLocation> _categoryPlaces = [];
-  final Map<String, List<PinnedLocation>> _categoryPlacesCache = {};
-  final Map<String, List<LocationSuggestion>> _categorySuggestionsCache = {};
   PinnedLocation? _selectedLocation;
   double _mapBearing = 0;
   bool _isLoadingLocation = false;
@@ -70,8 +70,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _isLoadingPlace = false;
   bool _showLocationSheet = false;
   bool _showSearchResults = false;
+  bool _showCategoryResults = false;
   bool _isLocationSheetFromSearch = false;
   String? _selectedCategory;
+  String? _categoryErrorMessage;
   bool _isSearchFocused = false;
 
   final DraggableScrollableController _searchSheetController = DraggableScrollableController();
@@ -79,9 +81,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   // Methods
   void _onSearchResults(List<LocationSuggestion> results) {
+    if (_selectedCategory != null) {
+      _onCategoryUnselected();
+    }
+
     setState(() {
       _searchResults = results;
       _showSearchResults = true;
+      _showCategoryResults = false;
+      _categoryErrorMessage = null;
       _isLoadingPlace = false;
       _showLocationSheet = false;
     });
@@ -121,6 +129,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     setState(() {
       _showLocationSheet = false;
       _showSearchResults = false;
+      _showCategoryResults = false;
+      _categoryErrorMessage = null;
       _selectedCategory = null;
       _isLocationSheetFromSearch = false;
       _categoryPlaces = [];
@@ -212,6 +222,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _onPinLoading() {
     setState(() {
       _showLocationSheet = true;
+      _showCategoryResults = false;
+      _categoryErrorMessage = null;
       _isLoadingPlace = true;
       _selectedLocation = null;
       _isLocationSheetFromSearch = false;
@@ -302,12 +314,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _showSearchResults = false);
 
+    if (_selectedCategory != null) {
+      _onCategoryUnselected();
+    }
+
     _onPinLoading();
     _isLocationSheetFromSearch = openedFromSearchResults;
-
-    if (_selectedCategory != null) {
-      await MapController.clearCategoryPins();
-    }
 
     try {
       final location = await LocationSearchService.retrieve(suggestion.mapboxId);
@@ -319,12 +331,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _onMapPinned(pinnedLocation);
     } catch (e) {
       debugPrint('Retrieve error: $e');
-      if (!mounted) return;
-
-      if (_selectedCategory != null && _categoryPlaces.isNotEmpty) {
-        await _restoreCategoryPins();
-      }
-
       if (!mounted) return;
 
       setState(() {
@@ -344,65 +350,159 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     setState(() {
       _selectedCategory = category.label;
       _showLocationSheet = false;
-      _isLoadingPlace = true;
       _showSearchResults = true;
+      _showCategoryResults = true;
+      _isLoadingPlace = true;
+      _categoryErrorMessage = null;
+      _categoryPlaces = [];
     });
 
     _restoreSearchSheet();
+    await MapController.clearCategoryPins();
+    await _loadCategoryLocations();
+  }
+
+  Future<void> _loadCategoryLocations() async {
+    final category = _selectedCategory;
+    if (category == null) return;
 
     try {
-      await MapController.zoomToCityOverview(zoom: 12.5);
+      final locations = await CustomLocationRepository.instance
+          .getLocationsByCategory(category);
+      if (!mounted || _selectedCategory != category) return;
 
-      final currentMap = MapController.map.value;
-      final cameraState = await currentMap?.getCameraState();
-      final coords = cameraState?.center.coordinates;
-      final lng = coords?.lng.toDouble() ?? 0.0;
-      final lat = coords?.lat.toDouble() ?? 0.0;
+      final cameraState = await MapController.map.value?.getCameraState();
+      final center = cameraState?.center.coordinates;
+      final centerLat = center?.lat.toDouble();
+      final centerLng = center?.lng.toDouble();
 
-      final cacheKey = '${category.label}|${lat.toStringAsFixed(2)}|${lng.toStringAsFixed(2)}';
-      final cachedPlaces = _categoryPlacesCache[cacheKey];
-      final cachedSuggestions = _categorySuggestionsCache[cacheKey];
-
-      if (cachedPlaces != null && cachedSuggestions != null) {
-        _categoryPlaces = cachedPlaces;
-        await _restoreCategoryPins();
-        _onSearchResults(cachedSuggestions);
-        return;
+      if (centerLat != null && centerLng != null) {
+        locations.sort(
+          (a, b) => _distanceSquared(a, centerLat, centerLng).compareTo(
+            _distanceSquared(b, centerLat, centerLng),
+          ),
+        );
       }
 
-      final customPlaces = await CustomLocationRepository.instance.getLocationsByCategory(category.label);
+      if (!mounted || _selectedCategory != category) return;
 
-      final categoryResult = await LocationSearchService.fetchCategoryPlaces(
-        category.query,
-        latitude: lat,
-        longitude: lng,
-        limit: 6,
-      );
-
-      final resolvedPlaces = <PinnedLocation>[...customPlaces, ...categoryResult.places];
-      final suggestions = categoryResult.suggestions;
-
-      if (!mounted) return;
-
-      _categoryPlaces = resolvedPlaces;
-      _categoryPlacesCache[cacheKey] = resolvedPlaces;
-      _categorySuggestionsCache[cacheKey] = suggestions;
+      setState(() {
+        _categoryPlaces = locations;
+        _isLoadingPlace = false;
+        _categoryErrorMessage = null;
+      });
       await _restoreCategoryPins();
-
-      _onSearchResults(suggestions);
     } catch (e) {
-      debugPrint('Category search error: $e');
-    } finally {
-      if (mounted) {
-        setState(() => _isLoadingPlace = false);
-      }
+      debugPrint('Category locations error: $e');
+      if (!mounted || _selectedCategory != category) return;
+
+      setState(() {
+        _categoryPlaces = [];
+        _isLoadingPlace = false;
+        _categoryErrorMessage = "Couldn't load partner locations.";
+      });
     }
+  }
+
+  // Squared degree distance is enough to order the small partner list; no
+  // precise distance is shown, so a haversine calculation is unnecessary.
+  double _distanceSquared(
+    PinnedLocation location,
+    double latitude,
+    double longitude,
+  ) {
+    final lat = location.latitude - latitude;
+    final lng = location.longitude - longitude;
+    return lat * lat + lng * lng;
+  }
+
+  Future<void> _reloadSelectedCategory() async {
+    if (!mounted || _selectedCategory == null) return;
+
+    setState(() {
+      _isLoadingPlace = true;
+      _categoryErrorMessage = null;
+    });
+    await _loadCategoryLocations();
+  }
+
+  Future<void> _onCategoryLocationTapped(PinnedLocation location) async {
+    setState(() {
+      _showSearchResults = false;
+      _isLocationSheetFromSearch = true;
+    });
+
+    await MapController.clearCategoryPins();
+
+    final pinnedLocation = await _onLocationSelected(location);
+    if (!mounted || pinnedLocation == null) return;
+
+    _onMapPinned(pinnedLocation);
+  }
+
+  Future<void> _onAdvertisePressed() async {
+    final category = _selectedCategory;
+    final shouldContinue = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Advertise your location'),
+          content: const Text(
+            'Partner locations appear in the category chips. Submit your '
+            'business details to add it to this device.\n\n'
+            'Questions? Use Settings > Send feedback.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Not now'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Continue'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldContinue != true || !mounted) return;
+
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (context) => AdvertiseLocationScreen(
+          initialCategory: category,
+          onSubmit: _saveAdvertisedLocation,
+        ),
+      ),
+    );
+
+    if (saved != true || !mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Your location was added.')),
+    );
+    await _reloadSelectedCategory();
+  }
+
+  Future<void> _saveAdvertisedLocation(AdvertiseLocationValues values) async {
+    await CustomLocationRepository.instance.insertCustomLocation(
+      name: values.name,
+      category: values.category,
+      latitude: values.latitude,
+      longitude: values.longitude,
+      address: values.address,
+      phone: values.phone,
+    );
   }
 
   void _onCategoryUnselected() {
     setState(() {
       _selectedCategory = null;
       _showSearchResults = false;
+      _showCategoryResults = false;
+      _categoryErrorMessage = null;
+      _isLoadingPlace = false;
       _categoryPlaces = [];
     });
     MapController.clearCategoryPins();
@@ -674,6 +774,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   snap: true,
                   snapSizes: _searchSnapSizes,
                   builder: (context, scrollController) {
+                    if (_showCategoryResults) {
+                      return MapCategoryResultSheet(
+                        title: _selectedCategory ?? 'Locations',
+                        locations: _categoryPlaces,
+                        isLoading: _isLoadingPlace,
+                        errorMessage: _categoryErrorMessage,
+                        scrollController: scrollController,
+                        onClose: _onCloseSearchResults,
+                        onRetry: _reloadSelectedCategory,
+                        onSelected: _onCategoryLocationTapped,
+                        onAdvertise: _onAdvertisePressed,
+                      );
+                    }
+
                     return MapSearchResultSheet(
                       suggestions: _searchResults,
                       isLoading: _isLoadingPlace,

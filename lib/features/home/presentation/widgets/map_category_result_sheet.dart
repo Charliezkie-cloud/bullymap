@@ -1,0 +1,245 @@
+import 'package:bullymap/features/home/data/models/pinned_location.dart';
+import 'package:flutter/material.dart';
+
+class MapCategoryResultSheet extends StatelessWidget {
+  // Constants
+  final String title;
+  final List<PinnedLocation> locations;
+  final bool isLoading;
+  final String? errorMessage;
+  final VoidCallback onClose;
+  final VoidCallback onRetry;
+  final ValueChanged<PinnedLocation> onSelected;
+  final VoidCallback onAdvertise;
+  final ScrollController scrollController;
+
+  const MapCategoryResultSheet({
+    super.key,
+    required this.title,
+    required this.locations,
+    required this.onClose,
+    required this.onRetry,
+    required this.onSelected,
+    required this.onAdvertise,
+    required this.scrollController,
+    this.isLoading = false,
+    this.errorMessage,
+  });
+
+  // Widget methods
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Material(
+      color: colors.surface,
+      elevation: 8,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      clipBehavior: Clip.antiAlias,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Column(
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: colors.outlineVariant,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+
+              Align(
+                alignment: Alignment.centerRight,
+                child: IconButton(
+                  onPressed: onClose,
+                  icon: const Icon(Icons.close),
+                  tooltip: 'Close',
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'By Nearest Location',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              Expanded(child: _buildBody()),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody() {
+    if (isLoading) {
+      return _buildScrollableMessage(const CircularProgressIndicator());
+    }
+
+    final error = errorMessage;
+    if (error != null) {
+      return _buildScrollableMessage(
+        _MessageView(
+          icon: Icons.error_outline,
+          title: "Couldn't load partner locations",
+          body: error,
+          action: OutlinedButton(
+            onPressed: onRetry,
+            child: const Text('Try again'),
+          ),
+        ),
+      );
+    }
+
+    if (locations.isEmpty) {
+      return _buildScrollableMessage(
+        _MessageView(
+          icon: Icons.storefront_outlined,
+          title: 'No partner locations here yet.',
+          body: 'Know a business that belongs here?',
+          action: FilledButton.icon(
+            onPressed: onAdvertise,
+            icon: const Icon(Icons.add_business_outlined, size: 18),
+            label: const Text('Want to advertise your location?'),
+          ),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      controller: scrollController,
+      physics: const AlwaysScrollableScrollPhysics(),
+      itemCount: locations.length,
+      padding: EdgeInsets.zero,
+      separatorBuilder: (_, _) => const Divider(height: 1),
+      itemBuilder: (context, index) {
+        final location = locations[index];
+        final phone = location.phone;
+
+        return ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+          leading: const Icon(Icons.place_outlined),
+          title: Text(
+            location.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                location.address,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (phone != null && phone.trim().isNotEmpty)
+                Text(phone, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ],
+          ),
+          isThreeLine: phone != null && phone.trim().isNotEmpty,
+          onTap: () => onSelected(location),
+        );
+      },
+    );
+  }
+
+  // The message states need a scrollable wired to the sheet's controller,
+  // otherwise their drag gestures cannot resize the DraggableScrollableSheet.
+  Widget _buildScrollableMessage(Widget child) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          controller: scrollController,
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(child: child),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _MessageView extends StatelessWidget {
+  // Constants
+  final IconData icon;
+  final String title;
+  final String body;
+  final Widget action;
+
+  const _MessageView({
+    required this.icon,
+    required this.title,
+    required this.body,
+    required this.action,
+  });
+
+  // Widget methods
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: 32,
+            backgroundColor: colors.surfaceContainerHighest,
+            child: Icon(icon, size: 32, color: colors.onSurfaceVariant),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            body,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 20),
+          SizedBox(width: double.infinity, child: action),
+        ],
+      ),
+    );
+  }
+}
