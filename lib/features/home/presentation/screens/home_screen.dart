@@ -46,6 +46,12 @@ const _searchSnapSizes = <double>[
   _sheetFullSize,
 ];
 
+// The location sheet snaps through its scrollable's own drag handling, the
+// search sheet snaps by hand in _onSheetDragEnd. Same duration keeps the two
+// settle animations from feeling different.
+const _sheetSnapDuration = Duration(milliseconds: 250);
+const _sheetSlideDuration = Duration(milliseconds: 350);
+
 class HomeScreen extends StatefulWidget {
   final String title;
   
@@ -525,12 +531,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _onCloseSearchResults() {
-    if (_selectedCategory != null) {
-      _onCategoryUnselected();
-      return;
-    }
+    if (!_showSearchResults) return;
+
+    final category = _selectedCategory;
 
     setState(() => _showSearchResults = false);
+
+    if (category == null) return;
+
+    // Clearing the category swaps the sheet content, so clearing it now would
+    // slide the search result sheet out instead of the category one. Clear it
+    // after the slide, unless the sheet was reopened meanwhile.
+    Future.delayed(_sheetSlideDuration, () {
+      if (!mounted || _showSearchResults || _selectedCategory != category) {
+        return;
+      }
+
+      _onCategoryUnselected();
+    });
   }
 
   Future<void> _onRecenter() async {
@@ -649,7 +667,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final nearest = snapSizes.reduce(
       (a, b) => (size - a).abs() <= (size - b).abs() ? a : b,
     );
-    controller.jumpTo(nearest);
+
+    // The sheet animates the snap after a drag on its scrollable; a jump here
+    // would make the same release teleport when the drag started on a header.
+    controller.animateTo(
+      nearest,
+      duration: _sheetSnapDuration,
+      curve: Curves.easeOutCubic,
+    );
   }
 
   @override
@@ -758,14 +783,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
 
-          // Closing clears the category state, so the sheet rebuilds with the
-          // search result content in the same frame it starts sliding out. A
-          // slide would show that wrong sheet, so the close is instant and
-          // only the open animates.
+          // The sheet keeps its content through the close slide; the category
+          // state clears once the slide ends in _onCloseSearchResults.
           if (!isInPipMode) AnimatedSlide(
-            duration: _showSearchResults
-                ? const Duration(milliseconds: 350)
-                : Duration.zero,
+            duration: _sheetSlideDuration,
             curve: Curves.easeInOutCubic,
             offset: _showSearchResults ? Offset.zero : const Offset(0, 1),
             child: IgnorePointer(
@@ -816,7 +837,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
 
           if (!isInPipMode) AnimatedSlide(
-            duration: const Duration(milliseconds: 350),
+            duration: _sheetSlideDuration,
             curve: Curves.easeInOutCubic,
             offset: _showLocationSheet ? Offset.zero : const Offset(0, 1),
             child: IgnorePointer(
@@ -838,6 +859,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   maxChildSize: _sheetFullSize,
                   snap: true,
                   snapSizes: _locationSnapSizes,
+                  snapAnimationDuration: _sheetSnapDuration,
                   builder: (context, scrollController) {
                     return LocationDetailsSheet(
                       location: _selectedLocation,
