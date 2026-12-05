@@ -80,7 +80,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final DraggableScrollableController _locationSheetController = DraggableScrollableController();
 
   // Methods
-  void _onSearchResults(List<LocationSuggestion> results) {
+  Future<void> _onSearchResults(List<LocationSuggestion> results) async {
     if (_selectedCategory != null) {
       _onCategoryUnselected();
     }
@@ -95,6 +95,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
 
     _restoreSearchSheet();
+    await _zoomOutToOverview();
   }
 
   Future<PinnedLocation?> _onLocationSelected(PinnedLocation location) async {
@@ -358,6 +359,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
 
     _restoreSearchSheet();
+    await _zoomOutToOverview();
     await MapController.clearCategoryPins();
     await _loadCategoryLocations();
   }
@@ -571,7 +573,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final cameraState = await map.getCameraState();
 
     controller.moveTo(
-      CameraViewportState(center: cameraState.center, zoom: 12.5),
+      CameraViewportState(center: cameraState.center, zoom: 14.0),
       transition: const FlyViewportTransition(
         duration: Duration(milliseconds: 1000),
       ),
@@ -605,10 +607,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // The sheets stay mounted behind the slide animation, so they keep whatever
   // size the user last dragged them to. Reset to peek so every open starts
   // from the peek instead of that previous size.
+  // The reset waits for the frame because the sheet only attaches its scroll
+  // controller when the current content is scrollable. On a closed sheet the
+  // previous content can be a non-scrollable message, which leaves the
+  // controller detached and the reset without effect.
   void _restoreSearchSheet() {
-    if (!_searchSheetController.isAttached) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_searchSheetController.isAttached) return;
 
-    _searchSheetController.jumpTo(_searchSheetPeekSize);
+      _searchSheetController.jumpTo(_searchSheetPeekSize);
+    });
   }
 
   void _restoreLocationSheet() {
@@ -750,8 +758,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
 
+          // Closing clears the category state, so the sheet rebuilds with the
+          // search result content in the same frame it starts sliding out. A
+          // slide would show that wrong sheet, so the close is instant and
+          // only the open animates.
           if (!isInPipMode) AnimatedSlide(
-            duration: const Duration(milliseconds: 350),
+            duration: _showSearchResults
+                ? const Duration(milliseconds: 350)
+                : Duration.zero,
             curve: Curves.easeInOutCubic,
             offset: _showSearchResults ? Offset.zero : const Offset(0, 1),
             child: IgnorePointer(
