@@ -178,8 +178,8 @@ class _HomeScreenState extends State<HomeScreen> {
 ✅ Good: the widget only talks to a repository; the token comes from build-time config ([§5](SECRETS_AND_CONFIGURATION.md)).
 
 ```dart
-// core/constants/app_config.dart
-const mapboxToken = String.fromEnvironment('MAPBOX_TOKEN');
+// core/config/env.dart
+const mapboxToken = String.fromEnvironment('MAPBOX_ACCESS_TOKEN');
 
 // data/repositories/place_search_repository.dart
 class PlaceSearchRepository {

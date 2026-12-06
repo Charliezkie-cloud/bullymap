@@ -2,11 +2,11 @@
 
 # Open Decisions [TBD]
 
-1. State management and router: confirm Riverpod + go_router. First check what `core/theme/theme_controller.dart` and `app/router.dart` already use; human code wins ([§0.7](HUMAN_CODE_PROTECTION.md), Rule 2).
-2. Navigation depth: Directions API + custom UI, or Mapbox Navigation SDK (higher cost, more native work)?
+1. State management: the app uses static controllers + `ValueNotifier` (no Riverpod/BLoC), and `go_router` is in use. Decide whether to keep that pattern or adopt a package; until then, match the existing pattern ([§2](TECH_STACK.md), [§0.7](HUMAN_CODE_PROTECTION.md) Rule 2).
+2. Navigation depth: the current implementation is Directions API + custom UI. Decide whether to move to the Mapbox Navigation SDK (higher cost, more native work).
 3. Backend: truly none? Any markers/user data stored server-side?
 4. Ads: does the legacy ads video feature carry over?
 5. Offline maps required?
 6. Localization languages.
-7. Minimum OS versions (Android minSdk, iOS target).
+7. Minimum OS versions: current targets are Android 7.0 (API 24) and iOS 15.0 ([§3](ENVIRONMENT_SETUP.md)); confirm they stay for release.
 8. Analytics/crash reporting (e.g. Crashlytics), and its privacy impact.

@@ -34,7 +34,7 @@ Read this fully before changing code. If this file conflicts with a direct user 
 - **Create new files** in appropriate locations (e.g. a new feature folder). New files must not collide with existing paths.
 - **Edit files you created in the current task.**
 - **Propose changes** as a unified diff or snippet in chat, for the human to apply.
-- Run **read-only commands**: `fvm dart analyze <path>`, `fvm flutter analyze`, `fvm flutter test`, `git status`, `git diff`, `git log`.
+- Run **read-only commands**: `dart analyze <path>`, `flutter analyze`, `flutter test`, `git status`, `git diff`, `git log`.
 
 ### 0.4 When a change to human code seems necessary
 
@@ -71,7 +71,7 @@ Code marked with any of these is **locked**, even if the user authorized broader
 - Write the simplest code that meets the request. Plain widgets and plain functions first.
 - No abstractions, interfaces, base classes, generics, factories, mixins, or design patterns until there is a second real use. Three similar lines beat a premature helper.
 - No speculative features, config flags, extension points, or "future-proofing". Build only what was asked.
-- No extra files, classes, or layers beyond what the feature needs. The folders marked *planned* in §4 are a guide, not a requirement: create a folder only when it has something to put in it.
+- No extra files, classes, or layers beyond what the feature needs. The folder layout in §4 is a guide, not a requirement: create a folder only when it has something to put in it.
 - No new dependencies (see §2).
 - If complexity is truly needed, justify it in one sentence in your reply before writing it.
 
@@ -119,16 +119,20 @@ This file is advisory; agents can ignore instructions. Back it with tooling:
 
 ## 1. Project Overview
 
-Bully Map is a geolocation/map app built with **Flutter** for **iOS and Android**. It is a ground-up rebuild of a previous native Kotlin (Android-only) app. **Do not port or copy code from the legacy Kotlin project**; use it only as a rough feature reference.
+Bully Map is a geolocation/navigation app built with **Flutter** for **iOS and Android**. It is a ground-up rebuild of a previous native Kotlin (Android-only) app. **Do not port or copy code from the legacy Kotlin project**; use it only as a rough feature reference.
 
-**Planned screens (MVP):**
+The product differentiator is the voice guidance: pre-recorded clips that bully the user, bundled in English (David, Yas) and Cebuano (Jam) packs. Map rendering, search, and routing use Mapbox; turn-by-turn guidance, rerouting, and voice playback are custom app code.
 
-| Screen | Purpose |
+**Screens and features in the codebase today:**
+
+| Feature | What it does |
 |---|---|
-| Intro | First-launch onboarding, permission explanation |
-| Home (Map) | Mapbox map, user location, markers, destination search |
-| Navigation | Route to a destination, turn guidance |
-| Settings | Preferences, permissions status, about/legal |
+| Intro (`features/intro`) | Entry route after the Mapbox token check. Placeholder content today; leads to Home. |
+| Home (`features/home`) | Full-screen Mapbox map: live location, recenter/compass, style picker, text and voice search, category chips, pin details, and an "advertise location" form saved to the local database. |
+| Navigation (`features/home`) | In-app driving mode on the Home map: Directions API route, route line, HUD with ETA, step tracking, off-route reroute, and voice prompts. Picture-in-picture HUD on Android. |
+| Profile (`features/profile`) | Local profile card and edit form (name, contact, address), stored on device. Loading, empty, and error states. |
+| Settings (`features/settings`) | Appearance (System/Light/Dark), voice language and character, About, and Feedback. Tagalog is listed but has no recorded lines yet. |
+| Error (`features/error`) | Missing-Mapbox-token screen and not-found screen. |
 
 **Maintainers:** Charles Henry M. Tinoy Jr. (lead), Zechariah Etcuban.
 **Client owns:** Mapbox account, Apple Developer account, Google Play Console account **[TBD: confirm]**.
@@ -137,18 +141,40 @@ Bully Map is a geolocation/map app built with **Flutter** for **iOS and Android*
 
 ## 2. Tech Stack
 
-| Concern | Choice | Notes |
+Versions are the constraints declared in `pubspec.yaml`; `pubspec.lock` has the resolved versions.
+
+| Concern | Package / choice | Used for |
 |---|---|---|
-| Framework | Flutter (stable channel) | Pin exact version via FVM, see §3 |
-| Language | Dart (null-safe, strict analysis) | |
-| Maps | `mapbox_maps_flutter` | Official Mapbox plugin |
-| Location | `geolocator` | Permissions via `permission_handler` only if needed |
-| Search/Geocoding | Mapbox Search/Geocoding HTTP API | Via `dio` or `http`, behind a repository **[TBD]** |
-| Routing | Mapbox Directions API | Turn-by-turn SDK is a separate decision **[TBD]** |
-| State management | `flutter_riverpod` | Proposed default **[TBD: confirm]** |
-| Routing (screens) | `go_router` | Proposed default **[TBD: confirm]** |
-| Local storage | `shared_preferences` (settings only) | No backend in MVP |
-| Backend | None | Keep it that way unless the maintainer says otherwise |
+| Framework | Flutter (stable) | iOS + Android from one codebase. Dart SDK `^3.13.7`; lock requires Flutter `>=3.47.0` |
+| Lints | `flutter_lints` `^6.0.0` (dev) | `analysis_options.yaml` |
+| Maps | `mapbox_maps_flutter` `^3.34.2` | Map render, camera, annotations, map styles |
+| Location | `geolocator` `^14.1.2` | Last-known/current position and the navigation position stream |
+| Permissions | `permission_handler` `^13.0.2` | Location and microphone permission flows |
+| HTTP | `http` `^1.6.0` | All Mapbox HTTP calls. There is no `dio` |
+| Place search | Mapbox Search Box API | `/search/searchbox/v1/*` via `LocationSearchService` |
+| Reverse geocoding | Mapbox Geocoding v6 | `/search/geocode/v6/reverse` via `GeocodeService` |
+| Routing | Mapbox Directions API v5 | Driving route and steps via `DirectionsService` |
+| Turn-by-turn | Custom code, no Navigation SDK | `NavigationController`, HUD widgets, recorded audio |
+| State management | No package | Static controller classes exposing `ValueNotifier`s |
+| Routing (screens) | `go_router` `^18.1.3` | `StatefulShellRoute` for Home/Profile/Settings, plus Intro and Error |
+| Local database | `drift` `^2.24.2`, `drift_flutter` `^0.2.4` | SQLite tables for custom locations and profile; schema v2 |
+| DB codegen | `drift_dev` `^2.24.2`, `build_runner` `^2.4.15` (dev) | `*.g.dart`, schema exports, migration tests |
+| Preferences | `shared_preferences` `^2.5.3` | Theme mode, voice language, voice id |
+| Voice input | `speech_to_text` `^7.5.0` | Voice search in the map search bar |
+| Audio playback | `audioplayers` `^6.8.1` | Pre-recorded navigation prompts |
+| SVG assets | `flutter_svg` `^2.3.2` | Pins, navigation puck, map-style previews |
+| IDs | `uuid` `^4.6.0` | Profile primary keys (UUID v7) |
+| Native bridge | `MethodChannel('bullymap/pip')` | Android picture-in-picture (`MainActivity.kt`) |
+| Backend | None | All data stays on the device |
+
+**Reality checks (do not assume otherwise):**
+
+- State is **not** Riverpod or BLoC. `ThemeController`, `MapController`, `MapStyleController`, `NavigationController`, and `VoicePreferences` are static classes with `ValueNotifier`s; screens subscribe with `ValueListenableBuilder`/`ListenableBuilder`. Match this pattern (§0.7, Rule 2).
+- HTTP is `http`, not `dio`. Mapbox API calls live in `data/services/` static methods; URLs and tokens never belong in widgets.
+- `go_router` is already in use, not a proposal.
+- `cupertino_icons`, `path`, and `path_provider` are declared but have no direct imports in `lib/` or `test/` today.
+- There is no analytics, ads SDK, authentication, or backend.
+- Recorded voices are bundled assets, not text-to-speech. See §4 for the asset layout.
 
 Rule: **do not add a dependency without stating why** in the PR/commit message. Prefer the Flutter SDK or an existing dependency first.
 
@@ -156,66 +182,140 @@ Rule: **do not add a dependency without stating why** in the PR/commit message. 
 
 ## 3. Environment Setup
 
+This project does not use FVM and has no `.fvmrc`. Use **Flutter 3.47.9 stable (Dart 3.13.7)**, the toolchain recorded in `README.md`; `pubspec.lock` enforces Dart `>=3.13.7` and Flutter `>=3.47.0`.
+
 ```bash
-# 1. Install FVM and pin Flutter (version recorded in .fvmrc)
-dart pub global activate fvm
-fvm install
-fvm flutter pub get
-
-# 2. Verify toolchains
-fvm flutter doctor -v
-
-# 3. Run (token passed at build time, see §5)
-fvm flutter run --dart-define-from-file=env/dev.json
+flutter --version                         # confirm the toolchain
+flutter pub get
+flutter doctor -v
+flutter run --dart-define-from-file=.env  # token, see §5
 ```
 
 Platform requirements:
 
-- **Android:** JDK 17, Android SDK, device or emulator with Google Play services. Check `minSdk` against the current `mapbox_maps_flutter` requirement before changing it.
-- **iOS:** macOS + Xcode, CocoaPods, a real device for reliable location testing. Check the minimum iOS deployment target against the current plugin requirement.
-- Never commit `.fvm/flutter_sdk`, `build/`, `Pods/`, `.gradle/`, `.idea/`, `.dart_tool/`.
+- **Android:** JDK 17, Android SDK, device or emulator with Google Play services. `compileSdk = 37`; `minSdk` uses the Flutter default (README lists Android 7.0 / API 24). Check the current `mapbox_maps_flutter` requirement before changing either. Picture-in-picture needs `android:supportsPictureInPicture="true"` (already in the manifest).
+- **iOS:** macOS + Xcode, CocoaPods for the plugin pods, deployment target 15.0. `Info.plist` already declares `NSLocationWhenInUseUsageDescription` and `NSMicrophoneUsageDescription` (used by voice search). Use a real device for reliable location testing.
+- Never commit `build/`, `Pods/`, `.gradle/`, `.idea/`, `.dart_tool/`, or `.env`.
 
 ---
 
 ## 4. Project Structure
 
-Feature-first layout. It matches the current project. Folders marked *(planned)* do not exist yet: create one only when its first file is needed (§0.7, Rule 1). Never move or rename existing folders or files (§0.2).
+Feature-first layout. Use this section as the lookup map: find the file here before searching the repository. Never move or rename existing folders or files (§0.2).
 
 ```
 lib/
-├── main.dart                         # entry point
+├── main.dart                            # startup: Mapbox token, restore prefs, runApp
 ├── app/
-│   ├── app.dart                      # root App widget
-│   ├── router.dart                   # router setup
-│   └── routes.dart                   # route names/paths
+│   ├── app.dart                         # MaterialApp.router, light/dark themes
+│   ├── router.dart                      # GoRouter, token gate, shell + routes
+│   └── routes.dart                      # route path constants
 ├── core/
+│   ├── config/env.dart                  # MAPBOX_ACCESS_TOKEN from --dart-define
+│   ├── constants/app_assets.dart        # bundled asset paths
+│   ├── services/
+│   │   ├── location_service.dart        # one-shot position + services check
+│   │   ├── pip_service.dart             # Android PiP MethodChannel bridge
+│   │   └── voice_preferences.dart       # voice language/character notifiers
 │   ├── theme/
-│   │   ├── app_theme.dart
+│   │   ├── app_theme.dart               # AppTheme.light / AppTheme.dark facade
 │   │   ├── light_theme.dart
 │   │   ├── dark_theme.dart
-│   │   └── theme_controller.dart
-│   ├── constants/                    # (planned) app constants, build-time config
-│   ├── services/                     # (planned) app-wide services, e.g. location_service.dart
-│   └── utils/                        # (planned) pure helper functions
+│   │   └── theme_controller.dart        # ValueNotifier<ThemeMode> + persistence
+│   └── utils/svg_utils.dart             # SVG -> PNG bytes for map annotations
+├── data/                                # data shared by more than one feature
+│   ├── datasources/local/
+│   │   ├── app_database.dart            # Drift DB, schema v2, migration, queries
+│   │   ├── app_database.g.dart          # GENERATED: never edit
+│   │   └── app_database.steps.dart      # GENERATED migrations: never edit
+│   ├── models/
+│   │   ├── custom_locations.dart        # CustomLocations Drift table
+│   │   ├── profiles.dart                # Profiles Drift table
+│   │   └── profile.dart                 # Profile domain model
+│   └── repositories/
+│       ├── custom_location_repository.dart
+│       ├── preferences_repository.dart  # shared_preferences keys
+│       └── profile_repository.dart
 ├── features/
-│   ├── intro/
+│   ├── error/presentation/screens/
+│   │   ├── no_mapbox_token_screen.dart
+│   │   └── not_found_screen.dart
+│   ├── home/                            # map, search, navigation, advertised places
+│   │   ├── controllers/
+│   │   │   ├── map_controller.dart          # camera, pins, style, location
+│   │   │   ├── map_style_controller.dart    # style options + persistence
+│   │   │   └── navigation_controller.dart   # route, steps, ETA, reroute, voice
+│   │   ├── data/
+│   │   │   ├── models/
+│   │   │   │   ├── location_suggestion.dart
+│   │   │   │   ├── navigation_route.dart
+│   │   │   │   ├── navigation_step.dart
+│   │   │   │   └── pinned_location.dart
+│   │   │   ├── repositories/map_style_repository.dart
+│   │   │   └── services/
+│   │   │       ├── directions_service.dart
+│   │   │       ├── geocode_service.dart
+│   │   │       ├── location_search_service.dart
+│   │   │       ├── navigation_voice_service.dart
+│   │   │       └── search_session.dart
 │   │   └── presentation/
 │   │       ├── screens/
-│   │       ├── widgets/              # (planned) widgets used only by this feature
-│   │       └── controllers/          # (planned) state/controllers for this feature
-│   ├── home/                         # Home (Map) screen, same layout as intro/
-│   ├── navigation/                   # same layout as intro/
-│   └── settings/                     # same layout as intro/
-├── widgets/                          # shared widgets used by 2+ features
-│   └── theme_switch.dart
-└── data/                             # (planned) shared models, repositories, datasources
-    ├── models/
-    ├── repositories/
-    └── datasources/
-test/                                 # mirrors lib/ structure
-integration_test/
-env/                                  # dev.json / prod.json templates (real tokens gitignored)
+│   │       │   ├── advertise_location_screen.dart
+│   │       │   └── home_screen.dart
+│   │       └── widgets/                     # map, search bar/sheets, chips, styles, HUD, FABs
+│   ├── intro/presentation/screens/intro_screen.dart
+│   ├── profile/presentation/
+│   │   ├── models/profile_view_data.dart
+│   │   ├── screens/
+│   │   │   ├── edit_profile_screen.dart
+│   │   │   └── profile_screen.dart
+│   │   └── widgets/                         # cards, avatar, state views, discard dialog
+│   └── settings/presentation/
+│       ├── screens/settings_screen.dart
+│       └── widgets/                         # about, feedback, card, theme tile, voice
+└── widgets/                                 # widgets shared by 2+ features
+    ├── app_bottom_navigation.dart
+    ├── main_navigation_scaffold.dart        # shell; hides nav during navigation
+    ├── navigation_floating_buttons.dart
+    └── theme_switch.dart
+
+assets/
+├── audio/
+│   ├── english/david/...                 # recorded maneuver prompts
+│   ├── english/yas/...
+│   └── cebuano/jam/...
+└── images/map/                           # pins, puck, style previews (SVG)
+
+test/                                     # mirrors lib/, plus test/drift migrations
+drift_schemas/app_database/               # exported Drift schema v1, v2
+android/, ios/                            # native projects (Android PiP in MainActivity.kt)
+docs/                                     # these docs + performance notes
 ```
+
+### Find it fast
+
+`...` in this table means `lib/features/home/`.
+
+| I need to change... | Start at |
+|---|---|
+| App startup, Mapbox token wiring | `lib/main.dart`, `lib/core/config/env.dart` |
+| Routes, bottom-nav shell, token gate | `lib/app/router.dart`, `lib/app/routes.dart`, `lib/widgets/main_navigation_scaffold.dart` |
+| Home screen layout, sheets, overlays | `lib/features/home/presentation/screens/home_screen.dart` and `.../presentation/widgets/` |
+| Map camera, pins, annotations, style reload | `lib/features/home/controllers/map_controller.dart`, `.../presentation/widgets/main_map.dart` |
+| Map style choices and persistence | `.../controllers/map_style_controller.dart`, `.../data/repositories/map_style_repository.dart` |
+| Search suggestions, place details, caching | `.../data/services/location_search_service.dart`, `.../data/services/search_session.dart` |
+| Reverse geocoding a pin | `.../data/services/geocode_service.dart` |
+| Fetching a driving route | `.../data/services/directions_service.dart`, `.../data/models/navigation_route.dart` |
+| Turn-by-turn, ETA, rerouting | `.../controllers/navigation_controller.dart`, `.../presentation/widgets/navigation_hud.dart` |
+| Voice prompt audio and voice choice | `.../data/services/navigation_voice_service.dart`, `lib/core/services/voice_preferences.dart`, `assets/audio/` |
+| Android picture-in-picture | `lib/core/services/pip_service.dart`, `android/app/src/main/kotlin/com/example/bullymap/MainActivity.kt` |
+| Profile read/write and edit form | `lib/features/profile/`, `lib/data/repositories/profile_repository.dart` |
+| Advertised/custom places | `lib/features/home/presentation/screens/advertise_location_screen.dart`, `lib/data/repositories/custom_location_repository.dart` |
+| DB schema, queries, migrations | `lib/data/datasources/local/app_database.dart`, `drift_schemas/`, `test/drift/` |
+| Theme colors and modes | `lib/core/theme/` |
+| Settings sections | `lib/features/settings/presentation/` |
+| Shared bottom nav, back buttons, theme switch | `lib/widgets/` |
+| Tests | `test/` mirrors `lib/`; DB tests in `test/drift/` |
 
 ### Where new code goes
 
@@ -224,22 +324,26 @@ env/                                  # dev.json / prod.json templates (real tok
 | New screen | `features/<feature>/presentation/screens/<name>_screen.dart` |
 | Widget used by one feature | `features/<feature>/presentation/widgets/` |
 | Widget used by 2+ features | `widgets/` |
-| Screen state / controller | `features/<feature>/presentation/controllers/` (app-wide theme state stays in `core/theme/`) |
-| Model | `data/models/` |
-| Repository | `data/repositories/` |
-| HTTP / SDK / storage access | `data/datasources/` (may live inside the repository while there is only one source) |
-| Location / permission logic | `core/services/` |
-| Constants, build-time config (Mapbox token) | `core/constants/` |
+| Feature controller / state | `features/<feature>/controllers/` (match the static controller + `ValueNotifier` pattern; app-wide theme state stays in `core/theme/`) |
+| Feature model | `features/<feature>/data/models/` |
+| Feature repository | `features/<feature>/data/repositories/` |
+| Mapbox / HTTP / SDK service | `features/<feature>/data/services/` (HTTP stays out of widgets) |
+| Shared model, repository, datasource | `data/models/`, `data/repositories/`, `data/datasources/` |
+| Location / permission / PiP / voice preferences | `core/services/` |
+| Build-time config (Mapbox token) | `core/config/` (`env.dart`) |
+| Constants | `core/constants/` |
 | Pure helper function | `core/utils/` |
 | New route | `app/routes.dart` + `app/router.dart` (existing human files: propose the snippet, do not edit, §0.5) |
+| New DB table/column | `data/models/` plus `data/datasources/local/app_database.dart` (migration), then regenerate (§6) |
 
 ### Dependency rules
 
-- Direction: `screens / widgets / controllers → data/repositories → data/datasources`. There is no `domain/` layer by default.
-- Widgets never call HTTP or SDKs directly; they go through a controller or repository.
-- Features do not import each other. Shared code goes in `widgets/`, `core/`, or `data/`.
-- There is no `shared/` folder. Shared widgets live in `widgets/`.
-- There is no authentication feature: the MVP has no accounts and no backend (§2).
+- Direction: `presentation → controllers → data/services, data/repositories → datasources`. Feature-specific data lives under that feature; only data used by 2+ features goes in `lib/data/`.
+- HTTP, JSON parsing, and tokens stay in `data/services/` and `core/config/`. Widgets call controllers, services, or repositories; they never build `Uri.https` or call `jsonDecode`.
+- Features do not import each other's folders. Existing seams to know about (do not copy them): `data/repositories/custom_location_repository.dart` imports `features/home/data/models/pinned_location.dart`, and `widgets/main_navigation_scaffold.dart` listens to `NavigationController`. Put new shared code in `lib/data`, `lib/core`, or `lib/widgets`.
+- There is no `domain/` layer and no `shared/` folder. There is no Riverpod/BLoC; follow the static-controller pattern in §2.
+- Generated files (`*.g.dart`, `*.steps.dart`, `GeneratedPluginRegistrant.*`) are never edited by hand.
+- There is no authentication or backend: the profile and advertised places stay on the device (§2).
 
 ---
 
@@ -249,7 +353,8 @@ The previous app stored its Mapbox token in a committed XML file. **Do not repea
 
 - **Public Mapbox token (`pk.`)** — injected at build time via `--dart-define-from-file`. Not hardcoded in Dart, XML, plist, or Gradle files.
 - **Secret Mapbox token (`sk.`)** — never in the repo, never in app code, never in the app bundle. If the build tooling needs it (check current Mapbox docs; recent SDK versions may not), keep it in the developer's local `~/.gradle/gradle.properties` (Android) and `~/.netrc` (iOS) only.
-- `env/*.json` real files are **gitignored**; commit only `env/dev.example.json` with placeholder values.
+- The token file is `.env` in the project root: `MAPBOX_ACCESS_TOKEN=pk...`. It is **gitignored** (`*.env` in `.gitignore`) and is never committed. Pass it with `--dart-define-from-file=.env` (see §3 and §6).
+- `Env.mapBoxAccessToken` in `core/config/env.dart` reads `String.fromEnvironment('MAPBOX_ACCESS_TOKEN')`. `main.dart` gives it to `MapboxOptions`; `app/router.dart` gates the routes on a non-empty `pk` value and shows `NoMapboxTokenScreen` otherwise.
 - Restrict the public token in the Mapbox dashboard (URL/bundle ID restrictions where supported) and keep scopes minimal.
 - If a secret is ever committed: treat it as leaked, rotate it, then clean history. Do not just delete the file.
 - Agents: never print, log, or paste token values into chat, commits, or issues.
@@ -259,26 +364,30 @@ The previous app stored its Mapbox token in a committed XML file. **Do not repea
 ## 6. Commands
 
 ```bash
-fvm flutter pub get
+flutter pub get
+
+# After changing Drift tables or the schema
+dart run build_runner build --delete-conflicting-outputs
 
 # Fast loop: after each edit, scope to the paths you changed
-fvm dart analyze <changed paths>          # e.g. lib/features/home/
+dart analyze <changed paths>              # e.g. lib/features/home/
 dart format <changed paths>
-fvm flutter test <test file>              # e.g. test/features/home/
+flutter test <test file>                  # e.g. test/features/home/
 
 # Full gates: before a PR, or when the task spans many folders
-fvm flutter analyze                       # must pass with zero issues
+flutter analyze                           # must pass with zero issues
 dart format --set-exit-if-changed .       # must pass
-fvm flutter test                          # unit + widget tests
-fvm flutter test integration_test         # on a device/emulator
-fvm flutter run --dart-define-from-file=env/dev.json
+flutter test                              # unit + widget tests
+flutter run --dart-define-from-file=.env
 
 # Release builds (never commit outputs)
-fvm flutter build appbundle --release --dart-define-from-file=env/prod.json
-fvm flutter build ipa --release --dart-define-from-file=env/prod.json
+flutter build appbundle --release --dart-define-from-file=.env
+flutter build ipa --release --dart-define-from-file=.env
 ```
 
-During the edit loop, analyze and format **only what you changed**: `fvm dart analyze <changed paths>` and `dart format <changed paths>`. Run full `fvm flutter analyze` and `dart format --set-exit-if-changed .` only before a PR or when the task spans many folders; scoped analysis misses breakage in files that import your changed file. Before declaring any task done, run the full gates. If you could not run something (no device, no macOS), **say so explicitly** instead of implying it passed.
+During the edit loop, analyze and format **only what you changed**: `dart analyze <changed paths>` and `dart format <changed paths>`. Run full `flutter analyze` and `dart format --set-exit-if-changed .` only before a PR or when the task spans many folders; scoped analysis misses breakage in files that import your changed file. Before declaring any task done, run the full gates.
+
+`flutter test` covers the unit and widget tests. There is no `integration_test/` directory yet; once one is added, `flutter test integration_test` needs a device or emulator. If you could not run something (no device, no macOS), **say so explicitly** instead of implying it passed.
 
 ---
 
@@ -422,7 +531,7 @@ core/services/location_service.dart                          -> class LocationSe
 Highest-risk area of the app (battery, privacy, cost, platform differences).
 
 - **Cost control:** Mapbox bills per map load, API request, and monitored user. Do not add polling, per-keystroke search without **debounce (≥300 ms)**, or repeated route requests. Cache results where safe. Any new Mapbox product (Search, Directions, Navigation) must be flagged to the maintainer before use because it changes the bill.
-- **Permissions:** request location *in context* (after the Intro screen explains why), handle all states: granted, denied, denied-forever, services off, and iOS "approximate location".
+- **Permissions:** request location *in context* and explain why before the system prompt; handle all states: granted, denied, denied-forever, services off, and iOS "approximate location".
 - **Background location is out of scope** unless explicitly requested. Do not add background modes or `ACCESS_BACKGROUND_LOCATION` without approval (store-review and privacy impact).
 - **Battery:** stop location streams when the screen is not visible; choose accuracy/distance-filter deliberately.
 - **Platform parity:** test every map/location change on both Android and iOS. Do not assume behavior is identical.
@@ -439,7 +548,7 @@ Native config touchpoints (edit carefully, keep both in sync):
 
 - **Unit tests:** controllers, repositories, mappers (mock the network and location service).
 - **Widget tests:** each screen's key states (loading, success, error, permission denied).
-- **Integration tests:** Intro → permission → map → search → navigation happy path.
+- **Integration tests:** not present yet (`integration_test/` does not exist). When added, cover Intro → permission → map → search → navigation happy path.
 - Map rendering itself is not unit-testable; where logic needs testing without the SDK, isolate the Mapbox calls behind a small wrapper. Do not add the wrapper by default (§0.7, Rule 1).
 - Bug fix = add a regression test when feasible.
 
@@ -491,13 +600,13 @@ Native config touchpoints (edit carefully, keep both in sync):
 
 ## 13. Open Decisions [TBD]
 
-1. State management and router: confirm Riverpod + go_router. First check what `core/theme/theme_controller.dart` and `app/router.dart` already use; human code wins (§0.7, Rule 2).
-2. Navigation depth: Directions API + custom UI, or Mapbox Navigation SDK (higher cost, more native work)?
+1. State management: the app uses static controllers + `ValueNotifier` (no Riverpod/BLoC), and `go_router` is in use. Decide whether to keep that pattern or adopt a package; until then, match the existing pattern (§2, §0.7 Rule 2).
+2. Navigation depth: the current implementation is Directions API + custom UI. Decide whether to move to the Mapbox Navigation SDK (higher cost, more native work).
 3. Backend: truly none? Any markers/user data stored server-side?
 4. Ads: does the legacy ads video feature carry over?
 5. Offline maps required?
 6. Localization languages.
-7. Minimum OS versions (Android minSdk, iOS target).
+7. Minimum OS versions: current targets are Android 7.0 (API 24) and iOS 15.0 (§3); confirm they stay for release.
 8. Analytics/crash reporting (e.g. Crashlytics), and its privacy impact.
 
 ---
@@ -680,8 +789,8 @@ class _HomeScreenState extends State<HomeScreen> {
 ✅ Good: the widget only talks to a repository; the token comes from build-time config (§5).
 
 ```dart
-// core/constants/app_config.dart
-const mapboxToken = String.fromEnvironment('MAPBOX_TOKEN');
+// core/config/env.dart
+const mapboxToken = String.fromEnvironment('MAPBOX_ACCESS_TOKEN');
 
 // data/repositories/place_search_repository.dart
 class PlaceSearchRepository {

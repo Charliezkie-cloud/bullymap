@@ -27,7 +27,7 @@
 - **Create new files** in appropriate locations (e.g. a new feature folder). New files must not collide with existing paths.
 - **Edit files you created in the current task.**
 - **Propose changes** as a unified diff or snippet in chat, for the human to apply.
-- Run **read-only commands**: `flutter analyze`, `flutter test`, `git status`, `git diff`, `git log`.
+- Run **read-only commands**: `dart analyze <path>`, `flutter analyze`, `flutter test`, `git status`, `git diff`, `git log`.
 
 ## 0.4 When a change to human code seems necessary
 
@@ -64,7 +64,7 @@ Code marked with any of these is **locked**, even if the user authorized broader
 - Write the simplest code that meets the request. Plain widgets and plain functions first.
 - No abstractions, interfaces, base classes, generics, factories, mixins, or design patterns until there is a second real use. Three similar lines beat a premature helper.
 - No speculative features, config flags, extension points, or "future-proofing". Build only what was asked.
-- No extra files, classes, or layers beyond what the feature needs. The folders marked *planned* in [§4](PROJECT_STRUCTURE.md) are a guide, not a requirement: create a folder only when it has something to put in it.
+- No extra files, classes, or layers beyond what the feature needs. The folder layout in [§4](PROJECT_STRUCTURE.md) is a guide, not a requirement: create a folder only when it has something to put in it.
 - No new dependencies (see [§2](TECH_STACK.md)).
 - If complexity is truly needed, justify it in one sentence in your reply before writing it.
 

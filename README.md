@@ -49,7 +49,7 @@ This project is client work. The source code is closed.
 | Android | Yes |
 | iOS | Yes |
 
-Minimum versions: TODO (Android API level, iOS version).
+Minimum versions: Android 7.0 (API level 24) and iOS 15.0.
 
 ## Tech Stack
 
@@ -60,16 +60,24 @@ Minimum versions: TODO (Android API level, iOS version).
 | Maps and Navigation | Mapbox SDK |
 | Target Platforms | iOS, Android |
 
-Voice delivery method (pre-recorded audio or text-to-speech), additional libraries, and backend services: TODO.
+Voices are pre-recorded audio clips bundled with the app, not text-to-speech. Other libraries: go_router, geolocator, permission_handler, drift (local SQLite), and shared_preferences. Backend: none; app data stays on the device.
 
 ## Project Structure
 
 ```
-TODO: add the real folder layout, for example:
 lib/
-android/
-ios/
+  app/          App shell, router, and route names
+  core/         Config, theme, constants, services, and helpers
+  data/         Local SQLite database, models, and repositories
+  features/     home/, intro/, profile/, settings/, and error/
+  widgets/      Widgets shared by more than one screen
 assets/
+  audio/        Recorded voice lines
+  images/       Map and UI images
+android/        Android project
+ios/            iOS project
+test/           Unit and widget tests
+docs/           Setup, commands, and performance notes
 pubspec.yaml
 ```
 
@@ -79,7 +87,7 @@ Access to this repository is restricted to the client and authorized developers.
 
 ### Prerequisites
 
-- Flutter SDK (version: TODO)
+- Flutter SDK 3.47.9 (stable channel, Dart 3.13.7)
 - Android Studio with the Android SDK, for Android builds
 - Xcode, for iOS builds (macOS only)
 - A Mapbox account with a valid access token
@@ -92,24 +100,24 @@ Access to this repository is restricted to the client and authorized developers.
    flutter pub get
    ```
 3. Add your Mapbox tokens (see [Configuration](#configuration)).
-4. Run the app:
+4. Run the app with the local token file:
    ```bash
-   flutter run
+   flutter run --dart-define-from-file=.env
    ```
 
 ## Configuration
 
 The app needs Mapbox access tokens to load maps and run navigation. Do not commit tokens to the repository.
 
-Token setup method: TODO (local env file or platform config). Keep that file in `.gitignore`.
+Create a `.env` file in the project root containing `MAPBOX_ACCESS_TOKEN=pk.your_token_here`, then pass it at run and build time with `--dart-define-from-file=.env`. The file is gitignored; never commit it. Use only the public `pk.` token in the app.
 
 ## Content Notice
 
-The navigation voices are intentionally rude and are meant as humor. The app is not meant to insult or harm anyone for real. Content rating and language: TODO (confirm with the client, for example if the voices use profanity).
+The navigation voices are intentionally rude and are meant as humor. The app is not meant to insult or harm anyone for real. Content rating: the voices contain occasional mild profanity, so expect a Teen (12+) rating; confirm the final rating through the App Store and Google Play questionnaires.
 
 ## Project Status
 
-Status: TODO (in development, in testing, or released).
+Status: In development.
 
 ## License
 

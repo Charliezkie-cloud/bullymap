@@ -2,43 +2,121 @@
 
 # Project Structure
 
-Feature-first layout. It matches the current project. Folders marked *(planned)* do not exist yet: create one only when its first file is needed ([§0.7](HUMAN_CODE_PROTECTION.md), Rule 1). Never move or rename existing folders or files ([§0.2](HUMAN_CODE_PROTECTION.md)).
+Feature-first layout. Use this section as the lookup map: find the file here before searching the repository. Never move or rename existing folders or files ([§0.2](HUMAN_CODE_PROTECTION.md)).
 
 ```
 lib/
-├── main.dart                         # entry point
+├── main.dart                            # startup: Mapbox token, restore prefs, runApp
 ├── app/
-│   ├── app.dart                      # root App widget
-│   ├── router.dart                   # router setup
-│   └── routes.dart                   # route names/paths
+│   ├── app.dart                         # MaterialApp.router, light/dark themes
+│   ├── router.dart                      # GoRouter, token gate, shell + routes
+│   └── routes.dart                      # route path constants
 ├── core/
+│   ├── config/env.dart                  # MAPBOX_ACCESS_TOKEN from --dart-define
+│   ├── constants/app_assets.dart        # bundled asset paths
+│   ├── services/
+│   │   ├── location_service.dart        # one-shot position + services check
+│   │   ├── pip_service.dart             # Android PiP MethodChannel bridge
+│   │   └── voice_preferences.dart       # voice language/character notifiers
 │   ├── theme/
-│   │   ├── app_theme.dart
+│   │   ├── app_theme.dart               # AppTheme.light / AppTheme.dark facade
 │   │   ├── light_theme.dart
 │   │   ├── dark_theme.dart
-│   │   └── theme_controller.dart
-│   ├── constants/                    # (planned) app constants, build-time config
-│   ├── services/                     # (planned) app-wide services, e.g. location_service.dart
-│   └── utils/                        # (planned) pure helper functions
+│   │   └── theme_controller.dart        # ValueNotifier<ThemeMode> + persistence
+│   └── utils/svg_utils.dart             # SVG -> PNG bytes for map annotations
+├── data/                                # data shared by more than one feature
+│   ├── datasources/local/
+│   │   ├── app_database.dart            # Drift DB, schema v2, migration, queries
+│   │   ├── app_database.g.dart          # GENERATED: never edit
+│   │   └── app_database.steps.dart      # GENERATED migrations: never edit
+│   ├── models/
+│   │   ├── custom_locations.dart        # CustomLocations Drift table
+│   │   ├── profiles.dart                # Profiles Drift table
+│   │   └── profile.dart                 # Profile domain model
+│   └── repositories/
+│       ├── custom_location_repository.dart
+│       ├── preferences_repository.dart  # shared_preferences keys
+│       └── profile_repository.dart
 ├── features/
-│   ├── intro/
+│   ├── error/presentation/screens/
+│   │   ├── no_mapbox_token_screen.dart
+│   │   └── not_found_screen.dart
+│   ├── home/                            # map, search, navigation, advertised places
+│   │   ├── controllers/
+│   │   │   ├── map_controller.dart          # camera, pins, style, location
+│   │   │   ├── map_style_controller.dart    # style options + persistence
+│   │   │   └── navigation_controller.dart   # route, steps, ETA, reroute, voice
+│   │   ├── data/
+│   │   │   ├── models/
+│   │   │   │   ├── location_suggestion.dart
+│   │   │   │   ├── navigation_route.dart
+│   │   │   │   ├── navigation_step.dart
+│   │   │   │   └── pinned_location.dart
+│   │   │   ├── repositories/map_style_repository.dart
+│   │   │   └── services/
+│   │   │       ├── directions_service.dart
+│   │   │       ├── geocode_service.dart
+│   │   │       ├── location_search_service.dart
+│   │   │       ├── navigation_voice_service.dart
+│   │   │       └── search_session.dart
 │   │   └── presentation/
 │   │       ├── screens/
-│   │       ├── widgets/              # (planned) widgets used only by this feature
-│   │       └── controllers/          # (planned) state/controllers for this feature
-│   ├── home/                         # Home (Map) screen, same layout as intro/
-│   ├── navigation/                   # same layout as intro/
-│   └── settings/                     # same layout as intro/
-├── widgets/                          # shared widgets used by 2+ features
-│   └── theme_switch.dart
-└── data/                             # (planned) shared models, repositories, datasources
-    ├── models/
-    ├── repositories/
-    └── datasources/
-test/                                 # mirrors lib/ structure
-integration_test/
-env/                                  # dev.json / prod.json templates (real tokens gitignored)
+│   │       │   ├── advertise_location_screen.dart
+│   │       │   └── home_screen.dart
+│   │       └── widgets/                     # map, search bar/sheets, chips, styles, HUD, FABs
+│   ├── intro/presentation/screens/intro_screen.dart
+│   ├── profile/presentation/
+│   │   ├── models/profile_view_data.dart
+│   │   ├── screens/
+│   │   │   ├── edit_profile_screen.dart
+│   │   │   └── profile_screen.dart
+│   │   └── widgets/                         # cards, avatar, state views, discard dialog
+│   └── settings/presentation/
+│       ├── screens/settings_screen.dart
+│       └── widgets/                         # about, feedback, card, theme tile, voice
+└── widgets/                                 # widgets shared by 2+ features
+    ├── app_bottom_navigation.dart
+    ├── main_navigation_scaffold.dart        # shell; hides nav during navigation
+    ├── navigation_floating_buttons.dart
+    └── theme_switch.dart
+
+assets/
+├── audio/
+│   ├── english/david/...                 # recorded maneuver prompts
+│   ├── english/yas/...
+│   └── cebuano/jam/...
+└── images/map/                           # pins, puck, style previews (SVG)
+
+test/                                     # mirrors lib/, plus test/drift migrations
+drift_schemas/app_database/               # exported Drift schema v1, v2
+android/, ios/                            # native projects (Android PiP in MainActivity.kt)
+docs/                                     # these docs + performance notes
 ```
+
+## Find it fast
+
+`...` in this table means `lib/features/home/`.
+
+| I need to change... | Start at |
+|---|---|
+| App startup, Mapbox token wiring | `lib/main.dart`, `lib/core/config/env.dart` |
+| Routes, bottom-nav shell, token gate | `lib/app/router.dart`, `lib/app/routes.dart`, `lib/widgets/main_navigation_scaffold.dart` |
+| Home screen layout, sheets, overlays | `lib/features/home/presentation/screens/home_screen.dart` and `.../presentation/widgets/` |
+| Map camera, pins, annotations, style reload | `lib/features/home/controllers/map_controller.dart`, `.../presentation/widgets/main_map.dart` |
+| Map style choices and persistence | `.../controllers/map_style_controller.dart`, `.../data/repositories/map_style_repository.dart` |
+| Search suggestions, place details, caching | `.../data/services/location_search_service.dart`, `.../data/services/search_session.dart` |
+| Reverse geocoding a pin | `.../data/services/geocode_service.dart` |
+| Fetching a driving route | `.../data/services/directions_service.dart`, `.../data/models/navigation_route.dart` |
+| Turn-by-turn, ETA, rerouting | `.../controllers/navigation_controller.dart`, `.../presentation/widgets/navigation_hud.dart` |
+| Voice prompt audio and voice choice | `.../data/services/navigation_voice_service.dart`, `lib/core/services/voice_preferences.dart`, `assets/audio/` |
+| Android picture-in-picture | `lib/core/services/pip_service.dart`, `android/app/src/main/kotlin/com/example/bullymap/MainActivity.kt` |
+| Profile read/write and edit form | `lib/features/profile/`, `lib/data/repositories/profile_repository.dart` |
+| Advertised/custom places | `lib/features/home/presentation/screens/advertise_location_screen.dart`, `lib/data/repositories/custom_location_repository.dart` |
+| DB schema, queries, migrations | `lib/data/datasources/local/app_database.dart`, `drift_schemas/`, `test/drift/` |
+| Theme colors and modes | `lib/core/theme/` |
+| Settings sections | `lib/features/settings/presentation/` |
+| Shared bottom nav, back buttons, theme switch | `lib/widgets/` |
+| Tests | `test/` mirrors `lib/`; DB tests in `test/drift/` |
 
 ## Where new code goes
 
@@ -47,19 +125,23 @@ env/                                  # dev.json / prod.json templates (real tok
 | New screen | `features/<feature>/presentation/screens/<name>_screen.dart` |
 | Widget used by one feature | `features/<feature>/presentation/widgets/` |
 | Widget used by 2+ features | `widgets/` |
-| Screen state / controller | `features/<feature>/presentation/controllers/` (app-wide theme state stays in `core/theme/`) |
-| Model | `data/models/` |
-| Repository | `data/repositories/` |
-| HTTP / SDK / storage access | `data/datasources/` (may live inside the repository while there is only one source) |
-| Location / permission logic | `core/services/` |
-| Constants, build-time config (Mapbox token) | `core/constants/` |
+| Feature controller / state | `features/<feature>/controllers/` (match the static controller + `ValueNotifier` pattern; app-wide theme state stays in `core/theme/`) |
+| Feature model | `features/<feature>/data/models/` |
+| Feature repository | `features/<feature>/data/repositories/` |
+| Mapbox / HTTP / SDK service | `features/<feature>/data/services/` (HTTP stays out of widgets) |
+| Shared model, repository, datasource | `data/models/`, `data/repositories/`, `data/datasources/` |
+| Location / permission / PiP / voice preferences | `core/services/` |
+| Build-time config (Mapbox token) | `core/config/` (`env.dart`) |
+| Constants | `core/constants/` |
 | Pure helper function | `core/utils/` |
 | New route | `app/routes.dart` + `app/router.dart` (existing human files: propose the snippet, do not edit, [§0.5](HUMAN_CODE_PROTECTION.md)) |
+| New DB table/column | `data/models/` plus `data/datasources/local/app_database.dart` (migration), then regenerate ([§6](COMMANDS.md)) |
 
 ## Dependency rules
 
-- Direction: `screens / widgets / controllers → data/repositories → data/datasources`. There is no `domain/` layer by default.
-- Widgets never call HTTP or SDKs directly; they go through a controller or repository.
-- Features do not import each other. Shared code goes in `widgets/`, `core/`, or `data/`.
-- There is no `shared/` folder. Shared widgets live in `widgets/`.
-- There is no authentication feature: the MVP has no accounts and no backend ([§2](TECH_STACK.md)).
+- Direction: `presentation → controllers → data/services, data/repositories → datasources`. Feature-specific data lives under that feature; only data used by 2+ features goes in `lib/data/`.
+- HTTP, JSON parsing, and tokens stay in `data/services/` and `core/config/`. Widgets call controllers, services, or repositories; they never build `Uri.https` or call `jsonDecode`.
+- Features do not import each other's folders. Existing seams to know about (do not copy them): `data/repositories/custom_location_repository.dart` imports `features/home/data/models/pinned_location.dart`, and `widgets/main_navigation_scaffold.dart` listens to `NavigationController`. Put new shared code in `lib/data`, `lib/core`, or `lib/widgets`.
+- There is no `domain/` layer and no `shared/` folder. There is no Riverpod/BLoC; follow the static-controller pattern in [§2](TECH_STACK.md).
+- Generated files (`*.g.dart`, `*.steps.dart`, `GeneratedPluginRegistrant.*`) are never edited by hand.
+- There is no authentication or backend: the profile and advertised places stay on the device ([§2](TECH_STACK.md)).
