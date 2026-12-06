@@ -14,7 +14,6 @@ final bool _hasMapboxToken =
 
 final GoRouter appRouter = GoRouter(
   initialLocation: _hasMapboxToken ? Routes.intro : NoMapboxTokenScreen.routeName,
-  debugLogDiagnostics: true,
   routes: _hasMapboxToken
       ? [
           StatefulShellRoute.indexedStack(

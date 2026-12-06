@@ -52,6 +52,10 @@ const _searchSnapSizes = <double>[
 const _sheetSnapDuration = Duration(milliseconds: 250);
 const _sheetSlideDuration = Duration(milliseconds: 350);
 
+// The top column already sits inside the safe area; 1.2x its height clears the
+// status bar so no sliver of the search bar stays visible while navigating.
+const _topOverlayHideOffset = Offset(0, -1.2);
+
 class HomeScreen extends StatefulWidget {
   final String title;
   
@@ -69,10 +73,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<LocationSuggestion> _searchResults = [];
   List<PinnedLocation> _categoryPlaces = [];
   PinnedLocation? _selectedLocation;
-  double _mapBearing = 0;
+
+  // The compass is the only widget that needs the live bearing, so a notifier
+  // keeps the camera listener from rebuilding the whole screen per frame.
+  final ValueNotifier<double> _mapBearing = ValueNotifier(0);
   bool _isLoadingLocation = false;
   bool _wasKeyboardVisible = false;
-  bool _showCompass = false;
   bool _isLoadingPlace = false;
   bool _showLocationSheet = false;
   bool _showSearchResults = false;
@@ -297,19 +303,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
   }
 
-  Future<void> _onCameraChanged(CameraChangedEventData data,) async {
-    final map = MapController.map.value;
-
-    if (map == null) return;
-    final cameraState = await map.getCameraState();
-
-    if (!mounted) return;
-    final bearing = cameraState.bearing;
-
-    setState(() {
-      _mapBearing = bearing;
-      _showCompass = bearing.abs() > 0.5;
-    });
+  // Runs on every camera change, so it stays allocation-free and never calls
+  // setState. The event already carries the camera state.
+  void _onCameraChanged(CameraChangedEventData data) {
+    _mapBearing.value = data.cameraState.bearing.toDouble();
   }
 
   void _onPipModeChanged() {
@@ -679,6 +676,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _mapBearing.dispose();
     _searchSheetController.removeListener(_onSearchSheetChanged);
     _locationSheetController.removeListener(_onLocationSheetChanged);
     _searchSheetController.dispose();
@@ -721,65 +719,95 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
 
           if (!isInPipMode) SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 12, left: 16, right: 16),
-                  child: MapSearchBar(
-                    onSuggestionSelected: _onSearchResultTapped,
-                    onSearchResults: _onSearchResults,
-                    onSearchFocusChanged: _onSearchFocusChanged,
-                    isSheetOpen: _showSearchResults || _showLocationSheet,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ValueListenableBuilder<bool>(
+                valueListenable: NavigationController.isNavigating,
+                child: RepaintBoundary(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12, left: 16, right: 16),
+                        child: MapSearchBar(
+                          onSuggestionSelected: _onSearchResultTapped,
+                          onSearchResults: _onSearchResults,
+                          onSearchFocusChanged: _onSearchFocusChanged,
+                          isSheetOpen: _showSearchResults || _showLocationSheet,
+                        ),
+                      ),
+                      RepaintBoundary(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 250),
+                          child: (!_isSearchFocused && !_showLocationSheet)
+                              ? Column(
+                                  key: const ValueKey('chips_visible'),
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const SizedBox(height: 8),
+                                    MapCategoryChips(
+                                      selectedCategory: _selectedCategory,
+                                      onCategorySelected: _onCategorySelected,
+                                      onCategoryUnselected: _onCategoryUnselected,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 16),
+                                      child: Align(
+                                        alignment: Alignment.centerRight,
+                                        child: MapStyleButton(onPressed: _onMapStylePressed),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : const SizedBox.shrink(key: ValueKey('chips_hidden')),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 250),
-                  child: (!_isSearchFocused && !_showLocationSheet && !NavigationController.isNavigating.value)
-                      ? Column(
-                          key: const ValueKey('chips_visible'),
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const SizedBox(height: 8),
-                            MapCategoryChips(
-                              selectedCategory: _selectedCategory,
-                              onCategorySelected: _onCategorySelected,
-                              onCategoryUnselected: _onCategoryUnselected,
-                            ),
-                            const SizedBox(height: 8),
-                            Padding(
-                              padding: const EdgeInsets.only(right: 16),
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: MapStyleButton(onPressed: _onMapStylePressed),
-                              ),
-                            ),
-                          ],
-                        )
-                      : const SizedBox.shrink(key: ValueKey('chips_hidden')),
-                ),
-              ],
+                builder: (context, isNavigating, child) {
+                  return AnimatedSlide(
+                    duration: _sheetSlideDuration,
+                    curve: Curves.easeInOutCubic,
+                    offset: isNavigating ? _topOverlayHideOffset : Offset.zero,
+                    child: IgnorePointer(ignoring: isNavigating, child: child),
+                  );
+                },
+              ),
             ),
           ),
 
           if (!isInPipMode) Positioned(
             right: 16,
             bottom: keyboardHeight + 16,
-            child:  AnimatedSlide(
-              duration: const Duration(milliseconds: 350),
-              curve: Curves.easeInOutCubic,
-              offset: _showLocationSheet || _showSearchResults || NavigationController.isNavigating.value ? const Offset(1.5, 0) : Offset.zero,
-              child: IgnorePointer(
-                ignoring: _showLocationSheet || _showSearchResults,
-                child: MapActionButtons(
-                  onCompassPressed: _onCompassPressed,
-                  onRecenterPressed: _onRecenter,
-                  mapBearing: _mapBearing,
-                  showCompass: _showCompass,
-                  isLoadingLocation: _isLoadingLocation,
+            child: ValueListenableBuilder<bool>(
+              valueListenable: NavigationController.isNavigating,
+              child: RepaintBoundary(
+                child: ValueListenableBuilder<double>(
+                  valueListenable: _mapBearing,
+                  builder: (context, bearing, _) => MapActionButtons(
+                    onCompassPressed: _onCompassPressed,
+                    onRecenterPressed: _onRecenter,
+                    mapBearing: bearing,
+                    showCompass: bearing.abs() > 0.5,
+                    isLoadingLocation: _isLoadingLocation,
+                  ),
                 ),
               ),
+              builder: (context, isNavigating, child) {
+                final isHidden = isNavigating ||
+                    _showLocationSheet ||
+                    _showSearchResults;
+
+                return AnimatedSlide(
+                  duration: _sheetSlideDuration,
+                  curve: Curves.easeInOutCubic,
+                  offset: isHidden ? const Offset(1.5, 0) : Offset.zero,
+                  child: IgnorePointer(ignoring: isHidden, child: child),
+                );
+              },
             ),
           ),
 

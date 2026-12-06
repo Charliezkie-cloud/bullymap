@@ -1,6 +1,5 @@
 import 'package:bullymap/core/theme/theme_controller.dart';
 import 'package:bullymap/features/home/controllers/map_controller.dart';
-import 'package:bullymap/features/home/controllers/map_style_controller.dart';
 import 'package:bullymap/features/home/controllers/navigation_controller.dart';
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
 import 'package:flutter/foundation.dart';
@@ -36,6 +35,7 @@ class _MainMapState extends State<MainMap> with WidgetsBindingObserver {
   // States
   Brightness? _platformBrightness;
   bool _themeUpdateScheduled = false;
+  late final String _initialStyleUri = MapController.resolveStyleUri();
 
   // Methods
   // Coalesces the platform-brightness and MediaQuery signals into one style
@@ -59,6 +59,7 @@ class _MainMapState extends State<MainMap> with WidgetsBindingObserver {
     map.compass.updateSettings(CompassSettings(enabled: false));
     map.addInteraction(LongTapInteraction.onMap(_onMapLongPressed));
 
+    MapController.markStyleLoaded(_initialStyleUri);
     MapController.updateMapTheme();
     _requestLocationPermission();
   }
@@ -144,11 +145,16 @@ class _MainMapState extends State<MainMap> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return MapWidget(
-      styleUri: MapStyleController.selectedStyleUri.value ?? MapboxStyles.STANDARD,
+      styleUri: _initialStyleUri,
       // The default SurfaceView surface can stay above the Flutter UI after the
       // app resumes, covering the active shell branch. A TextureView keeps the
       // map inside the Flutter view hierarchy so it hides with its branch.
       textureView: true,
+      // HC, the plugin default, copies the whole view through a virtual display
+      // every frame. TLHC keeps the map in the Flutter layer tree for the same
+      // reason as textureView above, without that copy.
+      // ignore: experimental_member_use
+      androidHostingMode: AndroidPlatformViewHostingMode.TLHC_VD,
       viewport: CameraViewportState(zoom: 11, pitch: 0, bearing: 0),
       viewportController: _viewportController,
       onMapCreated: _onMapCreated,

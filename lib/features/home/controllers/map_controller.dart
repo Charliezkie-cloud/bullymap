@@ -39,7 +39,9 @@ class MapController {
   static String? _currentStyleUri;
 
   // Methods
-  static void updateMapTheme() {
+  // The style the map should show. Resolved from the theme when the user has
+  // not picked one, so a map can be created with the right style upfront.
+  static String resolveStyleUri() {
     final themeMode = ThemeController.themeMode.value;
     final isDarkPlatformBrightness =
         themeMode == ThemeMode.system &&
@@ -47,11 +49,19 @@ class MapController {
             Brightness.dark;
     final isDark = themeMode == .dark || isDarkPlatformBrightness;
 
-    final nextStyle =
-        MapStyleController.selectedStyleUri.value ??
+    return MapStyleController.selectedStyleUri.value ??
         (isDark ? MapboxStyles.DARK : MapboxStyles.STANDARD);
+  }
+
+  // The style the map was created with, so updateMapTheme does not reload it.
+  static void markStyleLoaded(String styleUri) => _currentStyleUri = styleUri;
+
+  static void updateMapTheme() {
     final currentMap = map.value;
-    if (currentMap == null || nextStyle == _currentStyleUri) return;
+    if (currentMap == null) return;
+
+    final nextStyle = resolveStyleUri();
+    if (nextStyle == _currentStyleUri) return;
 
     _currentStyleUri = nextStyle;
     currentMap.loadStyleURI(nextStyle);
