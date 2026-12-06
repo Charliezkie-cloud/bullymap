@@ -1,4 +1,4 @@
-package com.example.bullymap
+package com.charlzk.bullymap
 
 import android.app.PictureInPictureParams
 import android.content.pm.PackageManager
