@@ -75,18 +75,26 @@ flutter:
 
   # To add assets to your application, add an assets section, like this:
   assets:
+    # Map Images
     - assets/images/map/
+
+    # English David Voices
     - assets/audio/english/david/comments/
     - assets/audio/english/david/destination_arrived/
     - assets/audio/english/david/turn_left/
     - assets/audio/english/david/turn_right/
     - assets/audio/english/david/warning/
     - assets/audio/english/david/wrong_turns/
+
+    # English Yas Voices
     - assets/audio/english/yas/comments/
     - assets/audio/english/yas/destination_arrived/
     - assets/audio/english/yas/just_got_in_car/
+    - assets/audio/english/yas/turn_left/
     - assets/audio/english/yas/turn_right/
     - assets/audio/english/yas/wrong_turns/
+
+    # Cebuano Jam Voices
     - assets/audio/cebuano/jam/comments/
     - assets/audio/cebuano/jam/turn-left/
     - assets/audio/cebuano/jam/turn-right/

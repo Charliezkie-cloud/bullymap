@@ -18,6 +18,7 @@ class NavigationVoiceService {
     },
     'yas': {
       'turn-right': 'assets/audio/english/yas/turn_right/',
+      'turn-left': 'assets/audio/english/yas/turn_left/',
       'arrive': 'assets/audio/english/yas/destination_arrived/',
       'wrong-turn': 'assets/audio/english/yas/wrong_turns/',
       'comments': 'assets/audio/english/yas/comments/',
