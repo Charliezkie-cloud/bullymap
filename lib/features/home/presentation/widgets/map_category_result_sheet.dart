@@ -1,5 +1,45 @@
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
+import 'package:bullymap/features/home/presentation/widgets/skeleton_views.dart';
 import 'package:flutter/material.dart';
+
+const _skeletonLocations = <PinnedLocation>[
+  PinnedLocation(
+    name: 'Skeleton Bakery',
+    address: '123 Skeleton Street, Skeleton City',
+    latitude: 10.3157,
+    longitude: 123.8854,
+  ),
+  PinnedLocation(
+    name: 'Skeleton Eatery',
+    address: '45 Skeleton Avenue, Skeleton City',
+    latitude: 10.3157,
+    longitude: 123.8854,
+  ),
+  PinnedLocation(
+    name: 'Skeleton Grocery',
+    address: '8 Skeleton Road, Skeleton City',
+    latitude: 10.3157,
+    longitude: 123.8854,
+  ),
+  PinnedLocation(
+    name: 'Skeleton Repair Shop',
+    address: '210 Skeleton Boulevard, Skeleton City',
+    latitude: 10.3157,
+    longitude: 123.8854,
+  ),
+  PinnedLocation(
+    name: 'Skeleton Salon',
+    address: '77 Skeleton Lane, Skeleton City',
+    latitude: 10.3157,
+    longitude: 123.8854,
+  ),
+  PinnedLocation(
+    name: 'Skeleton Lodging',
+    address: '19 Skeleton Drive, Skeleton City',
+    latitude: 10.3157,
+    longitude: 123.8854,
+  ),
+];
 
 class MapCategoryResultSheet extends StatelessWidget {
   // Constants
@@ -102,7 +142,15 @@ class MapCategoryResultSheet extends StatelessWidget {
 
   Widget _buildBody() {
     if (isLoading) {
-      return _buildScrollableMessage(const CircularProgressIndicator());
+      return DelayedSkeleton(
+        child: AppSkeleton(
+          child: _CategoryLocationList(
+            locations: _skeletonLocations,
+            scrollController: scrollController,
+            onSelected: onSelected,
+          ),
+        ),
+      );
     }
 
     final error = errorMessage;
@@ -135,6 +183,46 @@ class MapCategoryResultSheet extends StatelessWidget {
       );
     }
 
+    return _CategoryLocationList(
+      locations: locations,
+      scrollController: scrollController,
+      onSelected: onSelected,
+    );
+  }
+
+  // The message states need a scrollable wired to the sheet's controller,
+  // otherwise their drag gestures cannot resize the DraggableScrollableSheet.
+  Widget _buildScrollableMessage(Widget child) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          controller: scrollController,
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(child: child),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _CategoryLocationList extends StatelessWidget {
+  // Constants
+  final List<PinnedLocation> locations;
+  final ScrollController scrollController;
+  final ValueChanged<PinnedLocation> onSelected;
+
+  const _CategoryLocationList({
+    required this.locations,
+    required this.scrollController,
+    required this.onSelected,
+  });
+
+  // Widget methods
+  @override
+  Widget build(BuildContext context) {
     return ListView.separated(
       controller: scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
@@ -167,23 +255,6 @@ class MapCategoryResultSheet extends StatelessWidget {
           ),
           isThreeLine: phone != null && phone.trim().isNotEmpty,
           onTap: () => onSelected(location),
-        );
-      },
-    );
-  }
-
-  // The message states need a scrollable wired to the sheet's controller,
-  // otherwise their drag gestures cannot resize the DraggableScrollableSheet.
-  Widget _buildScrollableMessage(Widget child) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SingleChildScrollView(
-          controller: scrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Center(child: child),
-          ),
         );
       },
     );

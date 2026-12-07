@@ -1,5 +1,39 @@
 import 'package:bullymap/features/home/data/models/location_suggestion.dart';
+import 'package:bullymap/features/home/presentation/widgets/skeleton_views.dart';
 import 'package:flutter/material.dart';
+
+const _skeletonSuggestions = <LocationSuggestion>[
+  LocationSuggestion(
+    mapboxId: 'skeleton-1',
+    name: 'Skeleton Coffee Shop',
+    placeFormatted: '123 Skeleton Street, Skeleton City',
+  ),
+  LocationSuggestion(
+    mapboxId: 'skeleton-2',
+    name: 'Skeleton Restaurant',
+    placeFormatted: '45 Skeleton Avenue, Skeleton City',
+  ),
+  LocationSuggestion(
+    mapboxId: 'skeleton-3',
+    name: 'Skeleton Pharmacy',
+    placeFormatted: '8 Skeleton Road, Skeleton City',
+  ),
+  LocationSuggestion(
+    mapboxId: 'skeleton-4',
+    name: 'Skeleton Market',
+    placeFormatted: '210 Skeleton Boulevard, Skeleton City',
+  ),
+  LocationSuggestion(
+    mapboxId: 'skeleton-5',
+    name: 'Skeleton Hardware',
+    placeFormatted: '77 Skeleton Lane, Skeleton City',
+  ),
+  LocationSuggestion(
+    mapboxId: 'skeleton-6',
+    name: 'Skeleton Hotel',
+    placeFormatted: '19 Skeleton Drive, Skeleton City',
+  ),
+];
 
 class MapSearchResultSheet extends StatelessWidget {
   // Constants
@@ -86,7 +120,14 @@ class MapSearchResultSheet extends StatelessWidget {
 
               Expanded(
                 child: isLoading
-                    ? const Center(child: CircularProgressIndicator())
+                    ? DelayedSkeleton(
+                        child: AppSkeleton(
+                          child: _SearchResultList(
+                            suggestions: _skeletonSuggestions,
+                            scrollController: scrollController,
+                          ),
+                        ),
+                      )
                     : _SearchResultList(
                         suggestions: suggestions,
                         scrollController: scrollController,
