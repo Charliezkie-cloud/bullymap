@@ -1,5 +1,19 @@
+import 'package:bullymap/features/profile/presentation/models/profile_view_data.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_card_shell.dart';
+import 'package:bullymap/features/profile/presentation/widgets/profile_details_card.dart';
+import 'package:bullymap/features/profile/presentation/widgets/profile_identity_card.dart';
+import 'package:bullymap/widgets/skeleton_views.dart';
 import 'package:flutter/material.dart';
+
+final _skeletonProfile = ProfileViewData(
+  firstName: 'Skeleton',
+  middleName: 'M.',
+  lastName: 'Profile',
+  email: 'skeleton@example.com',
+  phone: '+63 917 000 0000',
+  birthDate: DateTime(1990, 1, 5),
+  location: 'Skeleton City',
+);
 
 class ProfileHeaderSkeleton extends StatelessWidget {
   const ProfileHeaderSkeleton({super.key});
@@ -9,40 +23,18 @@ class ProfileHeaderSkeleton extends StatelessWidget {
     return Semantics(
       label: 'Loading profile',
       container: true,
-      child: const ExcludeSemantics(
-        child: ProfileCardShell(
-          child: Column(
-            children: [
-              _Bone(width: 72, height: 72, radius: 36),
-              SizedBox(height: 12),
-              _Bone(width: 140, height: 20),
-              SizedBox(height: 8),
-              _Bone(width: 200, height: 14),
-              SizedBox(height: 20),
-              _Bone(width: 160, height: 48, radius: 24),
-            ],
+      child: ExcludeSemantics(
+        child: DelayedSkeleton(
+          child: AppSkeleton(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ProfileIdentityCard(profile: _skeletonProfile),
+                ProfileDetailsCard(profile: _skeletonProfile),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Bone extends StatelessWidget {
-  const _Bone({required this.width, required this.height, this.radius = 8});
-
-  final double width;
-  final double height;
-  final double radius;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(radius),
       ),
     );
   }
