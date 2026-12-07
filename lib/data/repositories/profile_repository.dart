@@ -1,4 +1,5 @@
 import 'package:bullymap/data/datasources/local/app_database.dart';
+import 'package:bullymap/data/datasources/local/profile_dao.dart';
 import 'package:bullymap/data/models/profile.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
@@ -14,17 +15,17 @@ class ProfileDataException implements Exception {
 }
 
 class ProfileRepository {
-  ProfileRepository({AppDatabase? database})
-    : _database = database ?? AppDatabase.instance;
+  ProfileRepository(this._dao);
+
+  final ProfileDao _dao;
 
   static ProfileRepository? _instance;
-  static ProfileRepository get instance => _instance ??= ProfileRepository();
-
-  final AppDatabase _database;
+  static ProfileRepository get instance =>
+      _instance ??= ProfileRepository(AppDatabase.instance.profileDao);
 
   Future<Profile?> getProfile() async {
     try {
-      final row = await _database.getProfile();
+      final row = await _dao.getLatest();
       return row?.toProfile();
     } catch (error) {
       debugPrint('Profile load error: $error');
@@ -51,9 +52,9 @@ class ProfileRepository {
 
     try {
       if (profile.id == null) {
-        await _database.insertProfile(companion);
+        await _dao.insert(companion);
       } else {
-        await _database.updateProfile(id, companion);
+        await _dao.updateById(id, companion);
       }
     } catch (error) {
       if ('$error'.contains('UNIQUE constraint failed: profiles.email')) {

@@ -9,7 +9,7 @@ void main() {
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
-    repository = CustomLocationRepository(database: db);
+    repository = CustomLocationRepository(db.customLocationDao);
   });
 
   tearDown(() => db.close());

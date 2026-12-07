@@ -11,7 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _DelayedRepository extends ProfileRepository {
-  _DelayedRepository(AppDatabase database) : super(database: database);
+  _DelayedRepository(AppDatabase database) : super(database.profileDao);
 
   final completer = Completer<Profile?>();
 
@@ -20,7 +20,7 @@ class _DelayedRepository extends ProfileRepository {
 }
 
 class _FlakyRepository extends ProfileRepository {
-  _FlakyRepository(AppDatabase database) : super(database: database);
+  _FlakyRepository(AppDatabase database) : super(database.profileDao);
 
   int loads = 0;
 
@@ -40,7 +40,7 @@ void main() {
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
-    repository = ProfileRepository(database: db);
+    repository = ProfileRepository(db.profileDao);
   });
 
   tearDown(() => db.close());

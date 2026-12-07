@@ -1,19 +1,19 @@
 import 'package:bullymap/data/datasources/local/app_database.dart';
+import 'package:bullymap/data/datasources/local/custom_location_dao.dart';
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
 import 'package:drift/drift.dart';
 
 class CustomLocationRepository {
-  final AppDatabase _database;
+  CustomLocationRepository(this._dao);
+
+  final CustomLocationDao _dao;
 
   static CustomLocationRepository? _instance;
-  static CustomLocationRepository get instance =>
-      _instance ??= CustomLocationRepository();
-
-  CustomLocationRepository({AppDatabase? database})
-      : _database = database ?? AppDatabase.instance;
+  static CustomLocationRepository get instance => _instance ??=
+      CustomLocationRepository(AppDatabase.instance.customLocationDao);
 
   Future<List<PinnedLocation>> getLocationsByCategory(String category) async {
-    final results = await _database.getLocationsByCategory(category.trim());
+    final results = await _dao.getByCategory(category.trim());
     return results
         .map(
           (loc) => PinnedLocation(
@@ -36,7 +36,7 @@ class CustomLocationRepository {
     String? address,
     String? phone,
   }) {
-    return _database.insertLocation(
+    return _dao.insert(
       CustomLocationsCompanion.insert(
         name: name.trim(),
         category: category.trim(),

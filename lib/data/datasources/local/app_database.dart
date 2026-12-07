@@ -1,4 +1,6 @@
 import 'package:bullymap/data/datasources/local/app_database.steps.dart';
+import 'package:bullymap/data/datasources/local/custom_location_dao.dart';
+import 'package:bullymap/data/datasources/local/profile_dao.dart';
 import 'package:bullymap/data/models/custom_locations.dart';
 import 'package:bullymap/data/models/profiles.dart';
 import 'package:drift/drift.dart';
@@ -7,7 +9,10 @@ import 'package:uuid/uuid.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [CustomLocations, Profiles])
+@DriftDatabase(
+  tables: [CustomLocations, Profiles],
+  daos: [CustomLocationDao, ProfileDao],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
@@ -33,32 +38,5 @@ class AppDatabase extends _$AppDatabase {
 
   static QueryExecutor _openConnection() {
     return driftDatabase(name: 'bullymap_db');
-  }
-
-  Future<List<CustomLocation>> getLocationsByCategory(String category) {
-    return (select(customLocations)..where((tbl) => tbl.category.equals(category))).get();
-  }
-
-  Future<List<CustomLocation>> getAllLocations() {
-    return select(customLocations).get();
-  }
-
-  Future<int> insertLocation(CustomLocationsCompanion location) {
-    return into(customLocations).insert(location);
-  }
-
-  Future<ProfileRow?> getProfile() {
-    return (select(profiles)
-          ..orderBy([(tbl) => OrderingTerm.desc(tbl.updatedAt)])
-          ..limit(1))
-        .getSingleOrNull();
-  }
-
-  Future<int> insertProfile(ProfilesCompanion profile) {
-    return into(profiles).insert(profile);
-  }
-
-  Future<int> updateProfile(String id, ProfilesCompanion profile) {
-    return (update(profiles)..where((tbl) => tbl.id.equals(id))).write(profile);
   }
 }

@@ -1233,6 +1233,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_profiles_email',
     'CREATE UNIQUE INDEX idx_profiles_email ON profiles (email)',
   );
+  late final CustomLocationDao customLocationDao = CustomLocationDao(
+    this as AppDatabase,
+  );
+  late final ProfileDao profileDao = ProfileDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();

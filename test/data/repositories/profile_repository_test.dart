@@ -12,7 +12,7 @@ void main() {
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
-    repository = ProfileRepository(database: db);
+    repository = ProfileRepository(db.profileDao);
   });
 
   tearDown(() => db.close());
@@ -107,7 +107,7 @@ void main() {
   });
 
   test('returns the most recently updated profile', () async {
-    await db.insertProfile(
+    await db.profileDao.insert(
       ProfilesCompanion.insert(
         firstName: 'Old',
         lastName: 'Profile',
@@ -115,7 +115,7 @@ void main() {
         updatedAt: Value(DateTime(2024, 1, 1)),
       ),
     );
-    await db.insertProfile(
+    await db.profileDao.insert(
       ProfilesCompanion.insert(
         firstName: 'New',
         lastName: 'Profile',
