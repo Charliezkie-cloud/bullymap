@@ -89,7 +89,7 @@ flutter:
     # English Yas Voices
     - assets/audio/english/yas/comments/
     - assets/audio/english/yas/destination_arrived/
-    - assets/audio/english/yas/just_got_in_car/
+    - assets/audio/english/yas/warning/
     - assets/audio/english/yas/turn_left/
     - assets/audio/english/yas/turn_right/
     - assets/audio/english/yas/wrong_turns/
@@ -99,10 +99,17 @@ flutter:
     - assets/audio/cebuano/jam/turn-left/
     - assets/audio/cebuano/jam/turn-right/
     - assets/audio/cebuano/jam/go-straight/
-    - assets/audio/cebuano/jam/turn-command/
     - assets/audio/cebuano/jam/wrong-turn/
     - assets/audio/cebuano/jam/arrive/
     - assets/audio/cebuano/jam/voice-intro/
+    - assets/audio/cebuano/jam/warning/
+
+    # Tagalog Amari Voices
+    - assets/audio/tagalog/amari/comments/
+    - assets/audio/tagalog/amari/go-straight/
+    - assets/audio/tagalog/amari/turn-left/
+    - assets/audio/tagalog/amari/turn-right/
+    - assets/audio/tagalog/amari/warning/
   #   - images/a_dot_burr.jpeg
   #   - images/a_dot_ham.jpeg
 

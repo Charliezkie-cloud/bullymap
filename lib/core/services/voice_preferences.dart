@@ -17,13 +17,14 @@ class VoicePreferences {
   static const defaultLanguage = VoiceLanguage.english;
   static const defaultVoiceId = 'david';
 
-  // Tagalog has no recorded lines yet, so it lists no characters.
   static const Map<VoiceLanguage, List<VoiceCharacter>> _characters = {
     VoiceLanguage.english: [
       VoiceCharacter(id: 'david', name: 'David (Male)'),
       VoiceCharacter(id: 'yas', name: 'Yas (Female)'),
     ],
-    VoiceLanguage.tagalog: <VoiceCharacter>[],
+    VoiceLanguage.tagalog: [
+      VoiceCharacter(id: 'amari', name: 'Amari (Female)'),
+    ],
     VoiceLanguage.cebuano: [
       VoiceCharacter(id: 'jam', name: 'Jam (Female)')
     ],

@@ -24,14 +24,17 @@ void main() {
     expect(VoicePreferences.voiceId.value, 'david');
   });
 
-  test('choosing Tagalog keeps the active voice and lists no characters', () {
+  test('choosing Tagalog selects Amari', () {
     VoicePreferences.selectVoice('david');
 
     VoicePreferences.selectLanguage(VoiceLanguage.tagalog);
 
     expect(VoicePreferences.language.value, VoiceLanguage.tagalog);
-    expect(VoicePreferences.voiceId.value, 'david');
-    expect(VoicePreferences.charactersFor(VoiceLanguage.tagalog), isEmpty);
+    expect(VoicePreferences.voiceId.value, 'amari');
+    expect(
+      VoicePreferences.charactersFor(VoiceLanguage.tagalog).single.name,
+      'Amari (Female)',
+    );
   });
 
   test('selecting a voice persists it', () async {

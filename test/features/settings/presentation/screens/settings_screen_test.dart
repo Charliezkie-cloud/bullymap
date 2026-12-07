@@ -63,7 +63,7 @@ void main() {
     expect(find.text('Yas (Female)'), findsOneWidget);
   });
 
-  testWidgets('choosing Tagalog lists no characters and keeps the voice', (
+  testWidgets('choosing Tagalog shows the Tagalog voice character', (
     tester,
   ) async {
     await pumpSettings(tester);
@@ -74,7 +74,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(VoicePreferences.language.value, VoiceLanguage.tagalog);
-    expect(VoicePreferences.voiceId.value, 'jam');
+    expect(VoicePreferences.voiceId.value, 'amari');
+    expect(find.text('Amari (Female)'), findsOneWidget);
     expect(find.text('Jam (Female)'), findsNothing);
   });
 

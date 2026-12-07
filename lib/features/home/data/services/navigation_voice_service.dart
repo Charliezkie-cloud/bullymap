@@ -15,6 +15,7 @@ class NavigationVoiceService {
       'arrive': 'assets/audio/english/david/destination_arrived/',
       'wrong-turn': 'assets/audio/english/david/wrong_turns/',
       'comments': 'assets/audio/english/david/comments/',
+      'warning': 'assets/audio/english/david/warning/',
     },
     'yas': {
       'turn-right': 'assets/audio/english/yas/turn_right/',
@@ -22,6 +23,7 @@ class NavigationVoiceService {
       'arrive': 'assets/audio/english/yas/destination_arrived/',
       'wrong-turn': 'assets/audio/english/yas/wrong_turns/',
       'comments': 'assets/audio/english/yas/comments/',
+      'warning': 'assets/audio/english/yas/warning/',
     },
     'jam': {
       'turn-right': 'assets/audio/cebuano/jam/turn-right/',
@@ -30,6 +32,14 @@ class NavigationVoiceService {
       'arrive': 'assets/audio/cebuano/jam/arrive/',
       'wrong-turn': 'assets/audio/cebuano/jam/wrong-turn/',
       'comments': 'assets/audio/cebuano/jam/comments/',
+      'warning': 'assets/audio/cebuano/jam/warning/',
+    },
+    'amari': {
+      'turn-right': 'assets/audio/tagalog/amari/turn-right/',
+      'turn-left': 'assets/audio/tagalog/amari/turn-left/',
+      'go-straight': 'assets/audio/tagalog/amari/go-straight/',
+      'comments': 'assets/audio/tagalog/amari/comments/',
+      'warning': 'assets/audio/tagalog/amari/warning/',
     },
   };
 
@@ -108,6 +118,14 @@ class NavigationVoiceService {
 
   static Future<String?> pickCommentaryAsset() async {
     final folder = _voiceFolders[_voice]?['comments'];
+    if (folder == null) return null;
+
+    final assets = await _assetsIn(folder);
+    return _pickUnrepeated(folder, assets);
+  }
+
+  static Future<String?> pickWarningAsset() async {
+    final folder = _voiceFolders[_voice]?['warning'];
     if (folder == null) return null;
 
     final assets = await _assetsIn(folder);
