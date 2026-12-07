@@ -1,3 +1,4 @@
+import 'package:bullymap/features/settings/presentation/screens/open_source_licenses_screen.dart';
 import 'package:flutter/material.dart';
 
 class AboutSection extends StatelessWidget {
@@ -28,10 +29,10 @@ class AboutSection extends StatelessWidget {
           leading: const Icon(Icons.description_outlined),
           title: const Text('Open source licenses'),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => showLicensePage(
-            context: context,
-            applicationName: _appName,
-            applicationVersion: _appVersion,
+          onTap: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (context) => const OpenSourceLicensesScreen(),
+            ),
           ),
         ),
       ],
