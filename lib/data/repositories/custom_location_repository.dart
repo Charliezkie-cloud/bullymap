@@ -22,6 +22,9 @@ class CustomLocationRepository {
             latitude: loc.latitude,
             longitude: loc.longitude,
             phone: loc.phone,
+            email: loc.email,
+            logoUrl: loc.logoUrl,
+            isCustomLocation: true,
           ),
         )
         .toList();

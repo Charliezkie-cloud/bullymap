@@ -4,6 +4,9 @@ class PinnedLocation {
   final double latitude;
   final double longitude;
   final String? phone;
+  final String? email;
+  final String? logoUrl;
+  final bool isCustomLocation;
 
   const PinnedLocation({
     required this.name,
@@ -11,6 +14,9 @@ class PinnedLocation {
     required this.latitude,
     required this.longitude,
     this.phone,
+    this.email,
+    this.logoUrl,
+    this.isCustomLocation = false,
   });
 
   // Factory methods

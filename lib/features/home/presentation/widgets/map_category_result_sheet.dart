@@ -209,6 +209,58 @@ class MapCategoryResultSheet extends StatelessWidget {
   }
 }
 
+class _LocationLogo extends StatelessWidget {
+  // Constants
+  final String? logoUrl;
+
+  static const double _size = 40;
+  static const double _radius = 8;
+
+  const _LocationLogo({required this.logoUrl});
+
+  // Widget methods
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final url = logoUrl?.trim() ?? '';
+    final parsed = Uri.tryParse(url);
+    final canLoad =
+        url.isNotEmpty &&
+        parsed != null &&
+        (parsed.scheme == 'http' || parsed.scheme == 'https') &&
+        parsed.host.isNotEmpty;
+
+    if (!canLoad) {
+      return const SizedBox.square(
+        dimension: _size,
+        child: Center(child: Icon(Icons.place_outlined)),
+      );
+    }
+
+    return SizedBox.square(
+      dimension: _size,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(_radius),
+        child: ColoredBox(
+          color: colors.surfaceContainerHighest,
+          child: Image.network(
+            url,
+            fit: BoxFit.contain,
+            cacheWidth: (_size * MediaQuery.devicePixelRatioOf(context))
+                .round(),
+            excludeFromSemantics: true,
+            loadingBuilder: (context, child, progress) => progress == null
+                ? child
+                : const Center(child: Icon(Icons.place_outlined)),
+            errorBuilder: (context, error, stackTrace) =>
+                const Center(child: Icon(Icons.place_outlined)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _CategoryLocationList extends StatelessWidget {
   // Constants
   final List<PinnedLocation> locations;
@@ -245,7 +297,7 @@ class _CategoryLocationList extends StatelessWidget {
 
         return ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-          leading: const Icon(Icons.place_outlined),
+          leading: _LocationLogo(logoUrl: location.logoUrl),
           title: Text(
             location.name,
             maxLines: 1,

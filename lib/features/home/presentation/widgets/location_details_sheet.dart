@@ -1,4 +1,5 @@
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
+import 'package:bullymap/features/home/presentation/widgets/location_logo.dart';
 import 'package:bullymap/widgets/skeleton_views.dart';
 import 'package:flutter/material.dart';
 
@@ -7,14 +8,22 @@ const _skeletonLocation = PinnedLocation(
   address: '123 Skeleton Street, Skeleton City',
   latitude: 10.3157,
   longitude: 123.8854,
+  phone: '09171234567',
+  email: 'skeleton@example.com',
+  isCustomLocation: true,
 );
 
 void _ignoreStartNavigation(PinnedLocation location) {}
+
+void _ignoreLocationAction(PinnedLocation location) {}
 
 class LocationDetailsSheet extends StatelessWidget {
   // Constants
   final PinnedLocation? location;
   final ValueChanged<PinnedLocation> onStartNavigation;
+  final ValueChanged<PinnedLocation>? onCall;
+  final ValueChanged<PinnedLocation>? onCopyEmail;
+  final ValueChanged<PinnedLocation>? onShare;
   final VoidCallback onClose;
   final ScrollController scrollController;
   final bool isLoading;
@@ -26,6 +35,9 @@ class LocationDetailsSheet extends StatelessWidget {
     required this.onClose,
     required this.onStartNavigation,
     required this.scrollController,
+    this.onCall,
+    this.onCopyEmail,
+    this.onShare,
   });
 
   // Widget methods
@@ -83,6 +95,9 @@ class LocationDetailsSheet extends StatelessWidget {
                     child: _LocationDetailsContent(
                       location: _skeletonLocation,
                       onStartNavigation: _ignoreStartNavigation,
+                      onCall: _ignoreLocationAction,
+                      onCopyEmail: _ignoreLocationAction,
+                      onShare: _ignoreLocationAction,
                     ),
                   ),
                 )
@@ -92,6 +107,9 @@ class LocationDetailsSheet extends StatelessWidget {
                 _LocationDetailsContent(
                   location: selectedLocation,
                   onStartNavigation: onStartNavigation,
+                  onCall: onCall,
+                  onCopyEmail: onCopyEmail,
+                  onShare: onShare,
                 ),
             ],
           ),
@@ -105,10 +123,16 @@ class _LocationDetailsContent extends StatelessWidget {
   // Constants
   final PinnedLocation location;
   final ValueChanged<PinnedLocation> onStartNavigation;
+  final ValueChanged<PinnedLocation>? onCall;
+  final ValueChanged<PinnedLocation>? onCopyEmail;
+  final ValueChanged<PinnedLocation>? onShare;
 
   const _LocationDetailsContent({
     required this.location,
     required this.onStartNavigation,
+    this.onCall,
+    this.onCopyEmail,
+    this.onShare,
   });
 
   // Widget methods
@@ -116,10 +140,14 @@ class _LocationDetailsContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final phone = location.phone;
+    final email = location.email?.trim() ?? '';
+    final phone = location.phone?.trim() ?? '';
+    final call = onCall;
+    final copyEmail = onCopyEmail;
+    final share = onShare;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final titleAndAddress = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           location.name,
@@ -127,15 +155,80 @@ class _LocationDetailsContent extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-
         Text(
           location.address,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: colors.onSurfaceVariant,
           ),
         ),
+      ],
+    );
 
-        if (phone != null && phone.trim().isNotEmpty) ...[
+    final actionShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+    );
+
+    final actions = <Widget>[
+      FilledButton.icon(
+        onPressed: () => onStartNavigation(location),
+        icon: const Icon(Icons.navigation),
+        label: const Text('Start navigation'),
+        style: FilledButton.styleFrom(shape: actionShape),
+      ),
+      if (phone.isNotEmpty && call != null)
+        OutlinedButton.icon(
+          onPressed: () => call(location),
+          icon: const Icon(Icons.call_outlined),
+          label: const Text('Phone'),
+          style: OutlinedButton.styleFrom(shape: actionShape),
+        ),
+      if (email.isNotEmpty && copyEmail != null)
+        OutlinedButton.icon(
+          onPressed: () => copyEmail(location),
+          icon: const Icon(Icons.mail_outline),
+          label: const Text('Copy email'),
+          style: OutlinedButton.styleFrom(shape: actionShape),
+        ),
+      if (share != null)
+        OutlinedButton.icon(
+          onPressed: () => share(location),
+          icon: const Icon(Icons.share_outlined),
+          label: const Text('Share'),
+          style: OutlinedButton.styleFrom(shape: actionShape),
+        ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (location.isCustomLocation)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 64,
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: LocationLogo(
+                    logoUrl: location.logoUrl,
+                    size: 56,
+                    borderRadius: 12,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: titleAndAddress),
+            ],
+          )
+        else
+          titleAndAddress,
+
+        if (email.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          _CoordinateRow(label: 'Email', value: email),
+        ],
+
+        if (phone.isNotEmpty) ...[
           const SizedBox(height: 8),
           _CoordinateRow(label: 'Phone', value: phone),
         ],
@@ -159,16 +252,12 @@ class _LocationDetailsContent extends StatelessWidget {
         const SizedBox(height: 24),
 
         SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            onPressed: () => onStartNavigation(location),
-            icon: const Icon(Icons.navigation),
-            label: const Text('Start navigation'),
-            style: FilledButton.styleFrom(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
+          height: 44,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: actions.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, index) => actions[index],
           ),
         ),
       ],

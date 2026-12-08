@@ -19,8 +19,11 @@ import 'package:bullymap/features/home/presentation/widgets/map_style_sheet.dart
 import 'package:bullymap/features/home/presentation/widgets/navigation_hud.dart';
 import 'package:bullymap/features/home/presentation/widgets/navigation_pip_hud.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 // Sheet snap points as a fraction of the screen height. The peek shows the
 // sheet title only, half centers it, full covers the map but leaves the
@@ -151,6 +154,65 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     MapController.clearCategoryPins();
     NavigationController.startNavigation(location);
+  }
+
+  Future<void> _onCall(PinnedLocation location) async {
+    final phone = location.phone?.trim() ?? '';
+    if (phone.isEmpty) return;
+
+    var launched = false;
+    try {
+      launched = await launchUrl(Uri(scheme: 'tel', path: phone));
+    } catch (error) {
+      debugPrint('Phone launch failed: $error');
+    }
+
+    if (!mounted || launched) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Could not open the phone app.')),
+    );
+  }
+
+  Future<void> _onCopyEmail(PinnedLocation location) async {
+    final email = location.email?.trim() ?? '';
+    if (email.isEmpty) return;
+
+    await Clipboard.setData(ClipboardData(text: email));
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Email address copied')));
+  }
+
+  Future<void> _onShare(PinnedLocation location) async {
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
+
+    final text =
+        '${location.name}\n'
+        '${location.address}\n'
+        'Latitude: ${location.latitude.toStringAsFixed(6)}\n'
+        'Longitude: ${location.longitude.toStringAsFixed(6)}';
+
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          text: text,
+          subject: location.name,
+          sharePositionOrigin: origin,
+        ),
+      );
+    } catch (error) {
+      debugPrint('Share failed: $error');
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not share this location.')),
+      );
+    }
   }
 
   // Arrival and exit both bring the map back to the pinned destination. The
@@ -897,6 +959,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       scrollController: scrollController,
                       onClose: _onCloseLocationSheet,
                       onStartNavigation: _onStartNavigation,
+                      onCall: _onCall,
+                      onCopyEmail: _onCopyEmail,
+                      onShare: _onShare,
                     );
                   },
                 ),
