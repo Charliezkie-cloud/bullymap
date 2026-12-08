@@ -1,3 +1,4 @@
+import 'package:bullymap/features/home/controllers/map_controller.dart';
 import 'package:bullymap/features/home/controllers/navigation_controller.dart';
 import 'package:bullymap/features/home/data/models/navigation_route.dart';
 import 'package:bullymap/features/home/data/models/navigation_step.dart';
@@ -62,8 +63,11 @@ class _NavigationHudState extends State<NavigationHud>
 
   Future<void> _onNavigateAgain() async {
     await NavigationController.stopNavigation();
-    if (!mounted) return;
-    MapSearchBar.focusSearchField();
+
+    // Home reopens the destination sheet when navigation stops; focusing the
+    // search field closes it before the old destination pin is dropped.
+    if (mounted) MapSearchBar.focusSearchField();
+    await MapController.clearPin();
   }
 
   // Widget methods

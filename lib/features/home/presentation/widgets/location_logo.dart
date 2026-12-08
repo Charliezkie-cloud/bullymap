@@ -41,7 +41,7 @@ class LocationLogo extends StatelessWidget {
           color: colors.surfaceContainerHighest,
           child: Image.network(
             url,
-            fit: BoxFit.contain,
+            fit: BoxFit.cover,
             cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
             excludeFromSemantics: true,
             loadingBuilder: (context, child, progress) => progress == null

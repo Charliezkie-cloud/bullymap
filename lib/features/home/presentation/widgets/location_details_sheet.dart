@@ -142,6 +142,7 @@ class _LocationDetailsContent extends StatelessWidget {
     final colors = theme.colorScheme;
     final email = location.email?.trim() ?? '';
     final phone = location.phone?.trim() ?? '';
+    final hasLogo = location.logoUrl?.trim().isNotEmpty ?? false;
     final call = onCall;
     final copyEmail = onCopyEmail;
     final share = onShare;
@@ -201,7 +202,7 @@ class _LocationDetailsContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (location.isCustomLocation)
+        if (location.isCustomLocation && hasLogo)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

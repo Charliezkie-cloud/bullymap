@@ -130,7 +130,6 @@ class _MapStyleCard extends StatelessWidget {
             Container(
               width: 96,
               height: 96,
-              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 color: colors.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(16),
@@ -139,7 +138,12 @@ class _MapStyleCard extends StatelessWidget {
                   width: 2,
                 ),
               ),
-              child: SvgPicture.asset(option.previewAsset, fit: BoxFit.cover),
+              child: ClipRRect(
+                // Inner radius: the 2px border insets the image by 2, so
+                // clipping at 16 let the image paint over the border corners.
+                borderRadius: BorderRadius.circular(14),
+                child: SvgPicture.asset(option.previewAsset, fit: BoxFit.cover),
+              ),
             ),
             const SizedBox(height: 6),
             Text(
