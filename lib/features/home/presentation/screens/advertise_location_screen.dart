@@ -14,16 +14,20 @@ class AdvertiseLocationValues {
     required this.category,
     required this.latitude,
     required this.longitude,
+    required this.email,
     this.address,
     this.phone,
+    this.logoUrl,
   });
 
   final String name;
   final String category;
   final double latitude;
   final double longitude;
+  final String email;
   final String? address;
   final String? phone;
+  final String? logoUrl;
 }
 
 class AdvertiseLocationScreen extends StatefulWidget {
@@ -46,10 +50,14 @@ class AdvertiseLocationScreen extends StatefulWidget {
 }
 
 class _AdvertiseLocationScreenState extends State<AdvertiseLocationScreen> {
+  static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _address = TextEditingController();
   final _phone = TextEditingController();
+  final _email = TextEditingController();
+  final _logoUrl = TextEditingController();
 
   late final List<String> _categories;
   late String _category;
@@ -148,8 +156,10 @@ class _AdvertiseLocationScreenState extends State<AdvertiseLocationScreen> {
           category: _category,
           latitude: location.latitude,
           longitude: location.longitude,
+          email: _email.text.trim(),
           address: _clean(_address.text),
           phone: _clean(_phone.text),
+          logoUrl: _clean(_logoUrl.text),
         ),
       );
       if (!mounted) return;
@@ -179,6 +189,8 @@ class _AdvertiseLocationScreenState extends State<AdvertiseLocationScreen> {
     _name.dispose();
     _address.dispose();
     _phone.dispose();
+    _email.dispose();
+    _logoUrl.dispose();
     super.dispose();
   }
 
@@ -242,6 +254,29 @@ class _AdvertiseLocationScreenState extends State<AdvertiseLocationScreen> {
               ),
               const SizedBox(height: 16),
               TextFormField(
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autocorrect: false,
+                inputFormatters: [LengthLimitingTextInputFormatter(254)],
+                decoration: const InputDecoration(
+                  labelText: 'Email address',
+                  hintText: 'business@example.com',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  final email = value?.trim() ?? '';
+                  if (email.isEmpty) {
+                    return 'Enter your email address';
+                  }
+                  if (!_emailPattern.hasMatch(email)) {
+                    return 'Enter a valid email address';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
                 controller: _address,
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
@@ -255,10 +290,23 @@ class _AdvertiseLocationScreenState extends State<AdvertiseLocationScreen> {
               TextFormField(
                 controller: _phone,
                 keyboardType: TextInputType.phone,
-                textInputAction: TextInputAction.done,
+                textInputAction: TextInputAction.next,
                 inputFormatters: [LengthLimitingTextInputFormatter(30)],
                 decoration: const InputDecoration(
                   labelText: 'Phone (optional)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _logoUrl,
+                keyboardType: TextInputType.url,
+                textInputAction: TextInputAction.done,
+                autocorrect: false,
+                inputFormatters: [LengthLimitingTextInputFormatter(500)],
+                decoration: const InputDecoration(
+                  labelText: 'Logo URL (optional)',
+                  hintText: 'https://example.com/logo.png',
                   border: OutlineInputBorder(),
                 ),
               ),

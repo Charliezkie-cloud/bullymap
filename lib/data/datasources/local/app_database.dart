@@ -16,12 +16,14 @@ part 'app_database.g.dart';
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
+  static String databaseName = "bullymap_db";
+
   static AppDatabase? _instance;
 
   static AppDatabase get instance => _instance ??= AppDatabase();
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration {
@@ -32,11 +34,29 @@ class AppDatabase extends _$AppDatabase {
           await m.createTable(schema.profiles);
           await m.createIndex(schema.idxProfilesEmail);
         },
+        from2To3: (m, schema) async {
+          // Rows saved before v3 have no owner email, and the new column is
+          // NOT NULL: backfill a placeholder so no advertised location is lost.
+          await m.alterTable(
+            // TableMigration is drift's supported way to add a NOT NULL column
+            // to a populated table; the class is still marked experimental.
+            // ignore: experimental_member_use
+            TableMigration(
+              schema.customLocations,
+              newColumns: [schema.customLocations.email],
+              columnTransformer: {
+                schema.customLocations.email: const Constant(
+                  'unknown@example.com',
+                ),
+              },
+            ),
+          );
+        },
       ),
     );
   }
 
   static QueryExecutor _openConnection() {
-    return driftDatabase(name: 'bullymap_db');
+    return driftDatabase(name: databaseName);
   }
 }

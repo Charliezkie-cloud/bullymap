@@ -9,5 +9,5 @@ class CustomLocations extends Table {
   TextColumn get logoUrl => text().nullable()();
   TextColumn get address => text().nullable()();
   TextColumn get phone => text().nullable()();
-  BoolColumn get isInvestor => boolean().withDefault(const Constant(true))();
+  TextColumn get email => text().withLength(min: 3, max: 254)();
 }

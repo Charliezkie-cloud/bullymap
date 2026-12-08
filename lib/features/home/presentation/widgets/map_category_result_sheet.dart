@@ -187,6 +187,7 @@ class MapCategoryResultSheet extends StatelessWidget {
       locations: locations,
       scrollController: scrollController,
       onSelected: onSelected,
+      onAdvertise: onAdvertise,
     );
   }
 
@@ -213,24 +214,33 @@ class _CategoryLocationList extends StatelessWidget {
   final List<PinnedLocation> locations;
   final ScrollController scrollController;
   final ValueChanged<PinnedLocation> onSelected;
+  final VoidCallback? onAdvertise;
 
   const _CategoryLocationList({
     required this.locations,
     required this.scrollController,
     required this.onSelected,
+    this.onAdvertise,
   });
 
   // Widget methods
   @override
   Widget build(BuildContext context) {
+    final advertise = onAdvertise;
+    final leadingItemCount = advertise == null ? 0 : 1;
+
     return ListView.separated(
       controller: scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
-      itemCount: locations.length,
+      itemCount: locations.length + leadingItemCount,
       padding: EdgeInsets.zero,
       separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (context, index) {
-        final location = locations[index];
+        if (advertise != null && index == 0) {
+          return _AdvertiseTile(onPressed: advertise);
+        }
+
+        final location = locations[index - leadingItemCount];
         final phone = location.phone;
 
         return ListTile(
@@ -257,6 +267,29 @@ class _CategoryLocationList extends StatelessWidget {
           onTap: () => onSelected(location),
         );
       },
+    );
+  }
+}
+
+class _AdvertiseTile extends StatelessWidget {
+  // Constants
+  final VoidCallback onPressed;
+
+  const _AdvertiseTile({required this.onPressed});
+
+  // Widget methods
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      tileColor: colors.surfaceContainerHighest,
+      leading: Icon(Icons.add_business_outlined, color: colors.primary),
+      title: const Text('Want to advertise your location?'),
+      subtitle: const Text('Always open for location advertisement.'),
+      trailing: Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
+      onTap: onPressed,
     );
   }
 }

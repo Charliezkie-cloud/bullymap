@@ -63,9 +63,17 @@ void main() {
     );
     await tester.enterText(
       find.byType(TextFormField).at(1),
+      '  owner@mango.test  ',
+    );
+    await tester.enterText(
+      find.byType(TextFormField).at(2),
       '  123 Mango Ave  ',
     );
-    await tester.enterText(find.byType(TextFormField).at(2), '  09171234567  ');
+    await tester.enterText(find.byType(TextFormField).at(3), '  09171234567  ');
+    await tester.enterText(
+      find.byType(TextFormField).at(4),
+      '  https://mango.test/logo.png  ',
+    );
 
     await tester.tap(find.text('Submit location'));
     await tester.pumpAndSettle();
@@ -77,6 +85,8 @@ void main() {
     expect(submitted!.longitude, 123.8854);
     expect(submitted!.address, '123 Mango Ave');
     expect(submitted!.phone, '09171234567');
+    expect(submitted!.email, 'owner@mango.test');
+    expect(submitted!.logoUrl, 'https://mango.test/logo.png');
     expect(result(), isTrue);
   });
 
@@ -99,6 +109,35 @@ void main() {
     expect(submitted, isFalse);
   });
 
+  testWidgets('requires a valid email address before submitting', (
+    tester,
+  ) async {
+    useTallSurface(tester);
+    var submitted = false;
+
+    await pumpScreen(
+      tester,
+      AdvertiseLocationScreen(
+        captureLocation: () async => (latitude: 10.3157, longitude: 123.8854),
+        onSubmit: (_) async => submitted = true,
+      ),
+    );
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Mango Eatery');
+    await tester.tap(find.text('Submit location'));
+    await tester.pump();
+
+    expect(find.text('Enter your email address'), findsOneWidget);
+    expect(submitted, isFalse);
+
+    await tester.enterText(find.byType(TextFormField).at(1), 'not-an-email');
+    await tester.tap(find.text('Submit location'));
+    await tester.pump();
+
+    expect(find.text('Enter a valid email address'), findsOneWidget);
+    expect(submitted, isFalse);
+  });
+
   testWidgets('keeps the form open when saving fails', (tester) async {
     useTallSurface(tester);
 
@@ -111,6 +150,10 @@ void main() {
     );
 
     await tester.enterText(find.byType(TextFormField).at(0), 'Mango Eatery');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'owner@mango.test',
+    );
     await tester.tap(find.text('Submit location'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));

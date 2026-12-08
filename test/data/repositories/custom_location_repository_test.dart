@@ -20,6 +20,7 @@ void main() {
       category: '  Restaurants  ',
       latitude: 10.3157,
       longitude: 123.8854,
+      email: '  owner@mango.test  ',
       address: '  123 Mango Ave  ',
       phone: '  09171234567  ',
     );
@@ -42,12 +43,14 @@ void main() {
         category: 'Restaurants',
         latitude: 10.3157,
         longitude: 123.8854,
+        email: 'mango@example.com',
       );
       await repository.insertCustomLocation(
         name: 'Mango Hotel',
         category: 'Hotels',
         latitude: 10.3160,
         longitude: 123.8860,
+        email: 'hotel@example.com',
       );
 
       final restaurants = await repository.getLocationsByCategory(
@@ -68,6 +71,7 @@ void main() {
         category: 'Restaurants',
         latitude: 10.3157,
         longitude: 123.8854,
+        email: 'mango@example.com',
         address: '   ',
         phone: '',
       );

@@ -95,20 +95,18 @@ class $CustomLocationsTable extends CustomLocations
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _isInvestorMeta = const VerificationMeta(
-    'isInvestor',
-  );
+  static const VerificationMeta _emailMeta = const VerificationMeta('email');
   @override
-  late final GeneratedColumn<bool> isInvestor = GeneratedColumn<bool>(
-    'is_investor',
+  late final GeneratedColumn<String> email = GeneratedColumn<String>(
+    'email',
     aliasedName,
     false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_investor" IN (0, 1))',
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 3,
+      maxTextLength: 254,
     ),
-    defaultValue: const Constant(true),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -120,7 +118,7 @@ class $CustomLocationsTable extends CustomLocations
     logoUrl,
     address,
     phone,
-    isInvestor,
+    email,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -187,11 +185,13 @@ class $CustomLocationsTable extends CustomLocations
         phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta),
       );
     }
-    if (data.containsKey('is_investor')) {
+    if (data.containsKey('email')) {
       context.handle(
-        _isInvestorMeta,
-        isInvestor.isAcceptableOrUnknown(data['is_investor']!, _isInvestorMeta),
+        _emailMeta,
+        email.isAcceptableOrUnknown(data['email']!, _emailMeta),
       );
+    } else if (isInserting) {
+      context.missing(_emailMeta);
     }
     return context;
   }
@@ -234,9 +234,9 @@ class $CustomLocationsTable extends CustomLocations
         DriftSqlType.string,
         data['${effectivePrefix}phone'],
       ),
-      isInvestor: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_investor'],
+      email: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}email'],
       )!,
     );
   }
@@ -256,7 +256,7 @@ class CustomLocation extends DataClass implements Insertable<CustomLocation> {
   final String? logoUrl;
   final String? address;
   final String? phone;
-  final bool isInvestor;
+  final String email;
   const CustomLocation({
     required this.id,
     required this.name,
@@ -266,7 +266,7 @@ class CustomLocation extends DataClass implements Insertable<CustomLocation> {
     this.logoUrl,
     this.address,
     this.phone,
-    required this.isInvestor,
+    required this.email,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -285,7 +285,7 @@ class CustomLocation extends DataClass implements Insertable<CustomLocation> {
     if (!nullToAbsent || phone != null) {
       map['phone'] = Variable<String>(phone);
     }
-    map['is_investor'] = Variable<bool>(isInvestor);
+    map['email'] = Variable<String>(email);
     return map;
   }
 
@@ -305,7 +305,7 @@ class CustomLocation extends DataClass implements Insertable<CustomLocation> {
       phone: phone == null && nullToAbsent
           ? const Value.absent()
           : Value(phone),
-      isInvestor: Value(isInvestor),
+      email: Value(email),
     );
   }
 
@@ -323,7 +323,7 @@ class CustomLocation extends DataClass implements Insertable<CustomLocation> {
       logoUrl: serializer.fromJson<String?>(json['logoUrl']),
       address: serializer.fromJson<String?>(json['address']),
       phone: serializer.fromJson<String?>(json['phone']),
-      isInvestor: serializer.fromJson<bool>(json['isInvestor']),
+      email: serializer.fromJson<String>(json['email']),
     );
   }
   @override
@@ -338,7 +338,7 @@ class CustomLocation extends DataClass implements Insertable<CustomLocation> {
       'logoUrl': serializer.toJson<String?>(logoUrl),
       'address': serializer.toJson<String?>(address),
       'phone': serializer.toJson<String?>(phone),
-      'isInvestor': serializer.toJson<bool>(isInvestor),
+      'email': serializer.toJson<String>(email),
     };
   }
 
@@ -351,7 +351,7 @@ class CustomLocation extends DataClass implements Insertable<CustomLocation> {
     Value<String?> logoUrl = const Value.absent(),
     Value<String?> address = const Value.absent(),
     Value<String?> phone = const Value.absent(),
-    bool? isInvestor,
+    String? email,
   }) => CustomLocation(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -361,7 +361,7 @@ class CustomLocation extends DataClass implements Insertable<CustomLocation> {
     logoUrl: logoUrl.present ? logoUrl.value : this.logoUrl,
     address: address.present ? address.value : this.address,
     phone: phone.present ? phone.value : this.phone,
-    isInvestor: isInvestor ?? this.isInvestor,
+    email: email ?? this.email,
   );
   CustomLocation copyWithCompanion(CustomLocationsCompanion data) {
     return CustomLocation(
@@ -373,9 +373,7 @@ class CustomLocation extends DataClass implements Insertable<CustomLocation> {
       logoUrl: data.logoUrl.present ? data.logoUrl.value : this.logoUrl,
       address: data.address.present ? data.address.value : this.address,
       phone: data.phone.present ? data.phone.value : this.phone,
-      isInvestor: data.isInvestor.present
-          ? data.isInvestor.value
-          : this.isInvestor,
+      email: data.email.present ? data.email.value : this.email,
     );
   }
 
@@ -390,7 +388,7 @@ class CustomLocation extends DataClass implements Insertable<CustomLocation> {
           ..write('logoUrl: $logoUrl, ')
           ..write('address: $address, ')
           ..write('phone: $phone, ')
-          ..write('isInvestor: $isInvestor')
+          ..write('email: $email')
           ..write(')'))
         .toString();
   }
@@ -405,7 +403,7 @@ class CustomLocation extends DataClass implements Insertable<CustomLocation> {
     logoUrl,
     address,
     phone,
-    isInvestor,
+    email,
   );
   @override
   bool operator ==(Object other) =>
@@ -419,7 +417,7 @@ class CustomLocation extends DataClass implements Insertable<CustomLocation> {
           other.logoUrl == this.logoUrl &&
           other.address == this.address &&
           other.phone == this.phone &&
-          other.isInvestor == this.isInvestor);
+          other.email == this.email);
 }
 
 class CustomLocationsCompanion extends UpdateCompanion<CustomLocation> {
@@ -431,7 +429,7 @@ class CustomLocationsCompanion extends UpdateCompanion<CustomLocation> {
   final Value<String?> logoUrl;
   final Value<String?> address;
   final Value<String?> phone;
-  final Value<bool> isInvestor;
+  final Value<String> email;
   const CustomLocationsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -441,7 +439,7 @@ class CustomLocationsCompanion extends UpdateCompanion<CustomLocation> {
     this.logoUrl = const Value.absent(),
     this.address = const Value.absent(),
     this.phone = const Value.absent(),
-    this.isInvestor = const Value.absent(),
+    this.email = const Value.absent(),
   });
   CustomLocationsCompanion.insert({
     this.id = const Value.absent(),
@@ -452,11 +450,12 @@ class CustomLocationsCompanion extends UpdateCompanion<CustomLocation> {
     this.logoUrl = const Value.absent(),
     this.address = const Value.absent(),
     this.phone = const Value.absent(),
-    this.isInvestor = const Value.absent(),
+    required String email,
   }) : name = Value(name),
        category = Value(category),
        latitude = Value(latitude),
-       longitude = Value(longitude);
+       longitude = Value(longitude),
+       email = Value(email);
   static Insertable<CustomLocation> custom({
     Expression<int>? id,
     Expression<String>? name,
@@ -466,7 +465,7 @@ class CustomLocationsCompanion extends UpdateCompanion<CustomLocation> {
     Expression<String>? logoUrl,
     Expression<String>? address,
     Expression<String>? phone,
-    Expression<bool>? isInvestor,
+    Expression<String>? email,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -477,7 +476,7 @@ class CustomLocationsCompanion extends UpdateCompanion<CustomLocation> {
       if (logoUrl != null) 'logo_url': logoUrl,
       if (address != null) 'address': address,
       if (phone != null) 'phone': phone,
-      if (isInvestor != null) 'is_investor': isInvestor,
+      if (email != null) 'email': email,
     });
   }
 
@@ -490,7 +489,7 @@ class CustomLocationsCompanion extends UpdateCompanion<CustomLocation> {
     Value<String?>? logoUrl,
     Value<String?>? address,
     Value<String?>? phone,
-    Value<bool>? isInvestor,
+    Value<String>? email,
   }) {
     return CustomLocationsCompanion(
       id: id ?? this.id,
@@ -501,7 +500,7 @@ class CustomLocationsCompanion extends UpdateCompanion<CustomLocation> {
       logoUrl: logoUrl ?? this.logoUrl,
       address: address ?? this.address,
       phone: phone ?? this.phone,
-      isInvestor: isInvestor ?? this.isInvestor,
+      email: email ?? this.email,
     );
   }
 
@@ -532,8 +531,8 @@ class CustomLocationsCompanion extends UpdateCompanion<CustomLocation> {
     if (phone.present) {
       map['phone'] = Variable<String>(phone.value);
     }
-    if (isInvestor.present) {
-      map['is_investor'] = Variable<bool>(isInvestor.value);
+    if (email.present) {
+      map['email'] = Variable<String>(email.value);
     }
     return map;
   }
@@ -549,7 +548,7 @@ class CustomLocationsCompanion extends UpdateCompanion<CustomLocation> {
           ..write('logoUrl: $logoUrl, ')
           ..write('address: $address, ')
           ..write('phone: $phone, ')
-          ..write('isInvestor: $isInvestor')
+          ..write('email: $email')
           ..write(')'))
         .toString();
   }
@@ -1261,7 +1260,7 @@ typedef $$CustomLocationsTableCreateCompanionBuilder =
       Value<String?> logoUrl,
       Value<String?> address,
       Value<String?> phone,
-      Value<bool> isInvestor,
+      required String email,
     });
 typedef $$CustomLocationsTableUpdateCompanionBuilder =
     CustomLocationsCompanion Function({
@@ -1273,7 +1272,7 @@ typedef $$CustomLocationsTableUpdateCompanionBuilder =
       Value<String?> logoUrl,
       Value<String?> address,
       Value<String?> phone,
-      Value<bool> isInvestor,
+      Value<String> email,
     });
 
 class $$CustomLocationsTableFilterComposer
@@ -1325,8 +1324,8 @@ class $$CustomLocationsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<bool> get isInvestor => $composableBuilder(
-    column: $table.isInvestor,
+  ColumnFilters<String> get email => $composableBuilder(
+    column: $table.email,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -1380,8 +1379,8 @@ class $$CustomLocationsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<bool> get isInvestor => $composableBuilder(
-    column: $table.isInvestor,
+  ColumnOrderings<String> get email => $composableBuilder(
+    column: $table.email,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -1419,10 +1418,8 @@ class $$CustomLocationsTableAnnotationComposer
   GeneratedColumn<String> get phone =>
       $composableBuilder(column: $table.phone, builder: (column) => column);
 
-  GeneratedColumn<bool> get isInvestor => $composableBuilder(
-    column: $table.isInvestor,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get email =>
+      $composableBuilder(column: $table.email, builder: (column) => column);
 }
 
 class $$CustomLocationsTableTableManager
@@ -1470,7 +1467,7 @@ class $$CustomLocationsTableTableManager
                 Value<String?> logoUrl = const Value.absent(),
                 Value<String?> address = const Value.absent(),
                 Value<String?> phone = const Value.absent(),
-                Value<bool> isInvestor = const Value.absent(),
+                Value<String> email = const Value.absent(),
               }) => CustomLocationsCompanion(
                 id: id,
                 name: name,
@@ -1480,7 +1477,7 @@ class $$CustomLocationsTableTableManager
                 logoUrl: logoUrl,
                 address: address,
                 phone: phone,
-                isInvestor: isInvestor,
+                email: email,
               ),
           createCompanionCallback:
               ({
@@ -1492,7 +1489,7 @@ class $$CustomLocationsTableTableManager
                 Value<String?> logoUrl = const Value.absent(),
                 Value<String?> address = const Value.absent(),
                 Value<String?> phone = const Value.absent(),
-                Value<bool> isInvestor = const Value.absent(),
+                required String email,
               }) => CustomLocationsCompanion.insert(
                 id: id,
                 name: name,
@@ -1502,7 +1499,7 @@ class $$CustomLocationsTableTableManager
                 logoUrl: logoUrl,
                 address: address,
                 phone: phone,
-                isInvestor: isInvestor,
+                email: email,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

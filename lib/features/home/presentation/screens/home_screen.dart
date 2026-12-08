@@ -496,8 +496,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       category: values.category,
       latitude: values.latitude,
       longitude: values.longitude,
+      email: values.email,
       address: values.address,
       phone: values.phone,
+      logoUrl: values.logoUrl,
     );
   }
 
