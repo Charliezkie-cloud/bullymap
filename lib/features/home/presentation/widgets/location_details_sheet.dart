@@ -27,6 +27,9 @@ class LocationDetailsSheet extends StatelessWidget {
   final VoidCallback onClose;
   final ScrollController scrollController;
   final bool isLoading;
+  final bool isFavorite;
+  final bool isFavoriteLoading;
+  final VoidCallback? onToggleFavorite;
 
   const LocationDetailsSheet({
     super.key,
@@ -38,6 +41,9 @@ class LocationDetailsSheet extends StatelessWidget {
     this.onCall,
     this.onCopyEmail,
     this.onShare,
+    this.isFavorite = false,
+    this.isFavoriteLoading = false,
+    this.onToggleFavorite,
   });
 
   // Widget methods
@@ -79,11 +85,34 @@ class LocationDetailsSheet extends StatelessWidget {
 
               Align(
                 alignment: Alignment.centerRight,
-                child: IconButton(
-                  onPressed: onClose,
-                  icon: const Icon(Icons.close),
-                  tooltip: 'Close',
-                  visualDensity: VisualDensity.compact,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!isLoading &&
+                        selectedLocation != null &&
+                        onToggleFavorite != null)
+                      IconButton(
+                        onPressed: isFavoriteLoading
+                            ? null
+                            : onToggleFavorite,
+                        icon: Icon(
+                          isFavorite
+                              ? Icons.star_rounded
+                              : Icons.star_border_rounded,
+                        ),
+                        color: isFavorite ? colors.primary : null,
+                        tooltip: isFavorite
+                            ? 'Remove from favorites'
+                            : 'Add to favorites',
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    IconButton(
+                      onPressed: onClose,
+                      icon: const Icon(Icons.close),
+                      tooltip: 'Close',
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
                 ),
               ),
 

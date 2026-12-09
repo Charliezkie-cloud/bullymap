@@ -1,7 +1,11 @@
 import 'package:bullymap/data/datasources/local/app_database.steps.dart';
 import 'package:bullymap/data/datasources/local/custom_location_dao.dart';
+import 'package:bullymap/data/datasources/local/favorite_dao.dart';
+import 'package:bullymap/data/datasources/local/history_dao.dart';
 import 'package:bullymap/data/datasources/local/profile_dao.dart';
 import 'package:bullymap/data/models/custom_locations.dart';
+import 'package:bullymap/data/models/favorites.dart';
+import 'package:bullymap/data/models/history.dart';
 import 'package:bullymap/data/models/profiles.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
@@ -10,8 +14,8 @@ import 'package:uuid/uuid.dart';
 part 'app_database.g.dart';
 
 @DriftDatabase(
-  tables: [CustomLocations, Profiles],
-  daos: [CustomLocationDao, ProfileDao],
+  tables: [CustomLocations, Profiles, History, Favorites],
+  daos: [CustomLocationDao, ProfileDao, HistoryDao, FavoriteDao],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
@@ -23,7 +27,7 @@ class AppDatabase extends _$AppDatabase {
   static AppDatabase get instance => _instance ??= AppDatabase();
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration {
@@ -51,6 +55,14 @@ class AppDatabase extends _$AppDatabase {
               },
             ),
           );
+        },
+        from3To4: (m, schema) async {
+          await m.createTable(schema.history);
+          await m.createTable(schema.favorites);
+          await m.createIndex(schema.idxHistoryPlace);
+          await m.createIndex(schema.idxHistoryLastVisited);
+          await m.createIndex(schema.idxFavoritesPlace);
+          await m.createIndex(schema.idxFavoritesCreated);
         },
       ),
     );

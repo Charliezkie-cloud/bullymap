@@ -1,16 +1,27 @@
+import 'dart:async';
+
+import 'package:bullymap/data/models/saved_place.dart';
 import 'package:bullymap/data/repositories/profile_repository.dart';
+import 'package:bullymap/data/repositories/saved_place_repository.dart';
 import 'package:bullymap/features/profile/presentation/models/profile_view_data.dart';
 import 'package:bullymap/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_details_card.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_identity_card.dart';
+import 'package:bullymap/features/profile/presentation/widgets/profile_places_card.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_state_views.dart';
 import 'package:flutter/material.dart';
 
 class ProfileScreen extends StatefulWidget {
   final String title;
   final ProfileRepository? repository;
+  final SavedPlaceRepository? placesRepository;
 
-  const ProfileScreen({super.key, required this.title, this.repository});
+  const ProfileScreen({
+    super.key,
+    required this.title,
+    this.repository,
+    this.placesRepository,
+  });
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -18,12 +29,21 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   late final ProfileRepository _repository;
+  late final SavedPlaceRepository _placesRepository;
+  StreamSubscription<List<SavedPlace>>? _favoritesSub;
+  StreamSubscription<List<SavedPlace>>? _historySub;
+  List<SavedPlace>? _favorites;
+  List<SavedPlace>? _history;
+  String? _placesError;
   ProfileViewState _state = const ProfileLoading();
 
   @override
   void initState() {
     super.initState();
     _repository = widget.repository ?? ProfileRepository.instance;
+    _placesRepository =
+        widget.placesRepository ?? SavedPlaceRepository.instance;
+    _watchPlaces();
     _load();
   }
 
@@ -54,6 +74,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  void _watchPlaces() {
+    _favoritesSub?.cancel();
+    _historySub?.cancel();
+
+    _favoritesSub = _placesRepository.watchFavorites().listen(
+      (places) {
+        if (!mounted) return;
+        setState(() => _favorites = places);
+      },
+      onError: (Object error) {
+        debugPrint('Favorites load failed: $error');
+        if (!mounted) return;
+        setState(() => _placesError = "Couldn't load your places.");
+      },
+    );
+
+    _historySub = _placesRepository.watchHistory().listen(
+      (places) {
+        if (!mounted) return;
+        setState(() => _history = places);
+      },
+      onError: (Object error) {
+        debugPrint('History load failed: $error');
+        if (!mounted) return;
+        setState(() => _placesError = "Couldn't load your places.");
+      },
+    );
+  }
+
+  void _retryPlaces() {
+    setState(() {
+      _favorites = null;
+      _history = null;
+      _placesError = null;
+    });
+    _watchPlaces();
+  }
+
   Future<void> _openEditor([ProfileViewData? initial]) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -73,6 +131,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } on ProfileDataException catch (error) {
       throw ProfileSaveException(error.message);
     }
+  }
+
+  @override
+  void dispose() {
+    _favoritesSub?.cancel();
+    _historySub?.cancel();
+    super.dispose();
   }
 
   @override
@@ -97,10 +162,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
               duration: const Duration(milliseconds: 200),
               child: _buildBody(),
             ),
+            _buildPlacesCard(),
           ],
         ),
       ),
     );
+  }
+
+  Widget _buildPlacesCard() {
+    if (_state is! ProfileLoaded) return const SizedBox.shrink();
+
+    final errorMessage = _placesError;
+    if (errorMessage != null) {
+      return ProfilePlacesCard(
+        errorMessage: errorMessage,
+        onRetry: _retryPlaces,
+      );
+    }
+
+    final favorites = _favorites;
+    final history = _history;
+    if (favorites == null || history == null) {
+      return const ProfilePlacesCardSkeleton();
+    }
+
+    return ProfilePlacesCard(favorites: favorites, history: history);
   }
 
   Widget _buildBody() {

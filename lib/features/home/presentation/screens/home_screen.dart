@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:bullymap/core/services/pip_service.dart';
 import 'package:bullymap/data/repositories/custom_location_repository.dart';
+import 'package:bullymap/data/repositories/profile_repository.dart';
+import 'package:bullymap/data/repositories/saved_place_repository.dart';
 import 'package:bullymap/features/home/controllers/map_controller.dart';
 import 'package:bullymap/features/home/controllers/map_style_controller.dart';
 import 'package:bullymap/features/home/controllers/navigation_controller.dart';
@@ -90,6 +94,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String? _selectedCategory;
   String? _categoryErrorMessage;
   bool _isSearchFocused = false;
+  bool _hasLocalProfile = false;
+  bool _isSelectedFavorite = false;
+  bool _isFavoriteLoading = false;
 
   final DraggableScrollableController _searchSheetController = DraggableScrollableController();
   final DraggableScrollableController _locationSheetController = DraggableScrollableController();
@@ -136,9 +143,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _showLocationSheet = true;
       _isLoadingPlace = false;
       _showSearchResults = false;
+      _isSelectedFavorite = false;
+      _isFavoriteLoading = false;
     });
 
     _restoreLocationSheet();
+    unawaited(_refreshPlaceState(location));
   }
 
   void _onStartNavigation(PinnedLocation location) {
@@ -259,9 +269,110 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _showSearchResults = false;
       _isLoadingPlace = false;
       _isLocationSheetFromSearch = false;
+      _isSelectedFavorite = false;
+      _isFavoriteLoading = false;
     });
 
     _restoreLocationSheet();
+    unawaited(_refreshPlaceState(destination));
+  }
+
+  Future<void> _refreshPlaceState(PinnedLocation location) async {
+    bool hasProfile;
+    try {
+      hasProfile = await ProfileRepository.instance.getProfile() != null;
+    } catch (error) {
+      debugPrint('Profile check failed: $error');
+      hasProfile = false;
+    }
+
+    if (!mounted || _selectedLocation != location) return;
+
+    setState(() {
+      _hasLocalProfile = hasProfile;
+      _isSelectedFavorite = false;
+    });
+
+    if (!hasProfile) return;
+
+    unawaited(_recordVisit(location));
+
+    try {
+      final isFavorite = await SavedPlaceRepository.instance.isFavorite(
+        latitude: location.latitude,
+        longitude: location.longitude,
+      );
+      if (!mounted || _selectedLocation != location) return;
+      setState(() => _isSelectedFavorite = isFavorite);
+    } catch (error) {
+      debugPrint('Favorite status load failed: $error');
+    }
+  }
+
+  Future<void> _recordVisit(PinnedLocation location) async {
+    try {
+      await SavedPlaceRepository.instance.recordVisit(
+        name: location.name,
+        latitude: location.latitude,
+        longitude: location.longitude,
+        address: location.address,
+        phone: location.phone,
+        email: location.email,
+        logoUrl: location.logoUrl,
+        isCustomLocation: location.isCustomLocation,
+      );
+    } catch (error) {
+      debugPrint('History save failed: $error');
+    }
+  }
+
+  Future<void> _onToggleFavorite(PinnedLocation location) async {
+    if (_isFavoriteLoading) return;
+
+    setState(() => _isFavoriteLoading = true);
+
+    try {
+      final isFavorite = await SavedPlaceRepository.instance.toggleFavorite(
+        name: location.name,
+        latitude: location.latitude,
+        longitude: location.longitude,
+        address: location.address,
+        phone: location.phone,
+        email: location.email,
+        logoUrl: location.logoUrl,
+        isCustomLocation: location.isCustomLocation,
+      );
+
+      if (!mounted) return;
+
+      if (isFavorite == null) {
+        setState(() {
+          _hasLocalProfile = false;
+          _isSelectedFavorite = false;
+        });
+        _showSnackBar('Set up your profile to save favorites.');
+        return;
+      }
+
+      setState(() => _isSelectedFavorite = isFavorite);
+      _showSnackBar(
+        isFavorite ? 'Added to favorites' : 'Removed from favorites',
+      );
+    } catch (error) {
+      debugPrint('Favorite update failed: $error');
+      if (!mounted) return;
+      _showSnackBar("Couldn't update favorites. Please try again.");
+    } finally {
+      if (mounted) {
+        setState(() => _isFavoriteLoading = false);
+      }
+    }
+  }
+
+  void _showSnackBar(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _showLocationPermissionDialog() {
@@ -953,8 +1064,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   snapSizes: _locationSnapSizes,
                   snapAnimationDuration: _sheetSnapDuration,
                   builder: (context, scrollController) {
+                    final selectedLocation = _selectedLocation;
+
                     return LocationDetailsSheet(
-                      location: _selectedLocation,
+                      location: selectedLocation,
                       isLoading: _isLoadingPlace,
                       scrollController: scrollController,
                       onClose: _onCloseLocationSheet,
@@ -962,6 +1075,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       onCall: _onCall,
                       onCopyEmail: _onCopyEmail,
                       onShare: _onShare,
+                      isFavorite: _isSelectedFavorite,
+                      isFavoriteLoading: _isFavoriteLoading,
+                      onToggleFavorite:
+                          selectedLocation == null || !_hasLocalProfile
+                          ? null
+                          : () => _onToggleFavorite(selectedLocation),
                     );
                   },
                 ),

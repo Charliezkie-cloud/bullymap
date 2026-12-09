@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:bullymap/core/theme/dark_theme.dart';
 import 'package:bullymap/data/datasources/local/app_database.dart';
 import 'package:bullymap/data/models/profile.dart';
+import 'package:bullymap/data/models/saved_place.dart';
 import 'package:bullymap/data/repositories/profile_repository.dart';
+import 'package:bullymap/data/repositories/saved_place_repository.dart';
 import 'package:bullymap/features/profile/presentation/screens/profile_screen.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_state_views.dart';
 import 'package:drift/native.dart';
@@ -34,13 +36,36 @@ class _FlakyRepository extends ProfileRepository {
   }
 }
 
+class _FakePlacesRepository extends SavedPlaceRepository {
+  _FakePlacesRepository(
+    AppDatabase database, {
+    this.favorites = const [],
+    this.history = const [],
+  }) : super(database.profileDao, database.historyDao, database.favoriteDao);
+
+  final List<SavedPlace> favorites;
+  final List<SavedPlace> history;
+
+  @override
+  Stream<List<SavedPlace>> watchFavorites({int limit = 5}) {
+    return Stream.value(favorites);
+  }
+
+  @override
+  Stream<List<SavedPlace>> watchHistory({int limit = 5}) {
+    return Stream.value(history);
+  }
+}
+
 void main() {
   late AppDatabase db;
   late ProfileRepository repository;
+  late SavedPlaceRepository placesRepository;
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
     repository = ProfileRepository(db.profileDao);
+    placesRepository = _FakePlacesRepository(db);
   });
 
   tearDown(() => db.close());
@@ -48,6 +73,7 @@ void main() {
   Future<void> pumpProfile(
     WidgetTester tester, {
     ProfileRepository? overrideRepository,
+    SavedPlaceRepository? overridePlacesRepository,
     ThemeData? theme,
   }) async {
     await tester.binding.setSurfaceSize(const Size(800, 1600));
@@ -59,6 +85,7 @@ void main() {
         home: ProfileScreen(
           title: 'Profile',
           repository: overrideRepository ?? repository,
+          placesRepository: overridePlacesRepository ?? placesRepository,
         ),
       ),
     );
@@ -95,6 +122,48 @@ void main() {
     expect(find.text('Set up profile'), findsOneWidget);
   });
 
+  testWidgets('hides the places card and explains why until setup', (
+    tester,
+  ) async {
+    await pumpProfile(tester);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Set up your profile to unlock location history and favorites.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Places'), findsNothing);
+    expect(find.text('Favorites'), findsNothing);
+  });
+
+  testWidgets('hides the places card while the profile is loading', (
+    tester,
+  ) async {
+    final delayed = _DelayedRepository(db);
+    await pumpProfile(tester, overrideRepository: delayed);
+
+    expect(find.byType(ProfileHeaderSkeleton), findsOneWidget);
+    expect(find.text('Places'), findsNothing);
+
+    delayed.completer.complete(null);
+    await tester.pumpAndSettle();
+
+    expect(find.text('No profile yet'), findsOneWidget);
+  });
+
+  testWidgets('hides the places card when the profile fails to load', (
+    tester,
+  ) async {
+    final flaky = _FlakyRepository(db);
+    await pumpProfile(tester, overrideRepository: flaky);
+    await tester.pumpAndSettle();
+
+    expect(find.text("Couldn't load your profile"), findsOneWidget);
+    expect(find.text('Places'), findsNothing);
+  });
+
   testWidgets('shows the skeleton while loading', (tester) async {
     final delayed = _DelayedRepository(db);
     await pumpProfile(tester, overrideRepository: delayed);
@@ -121,6 +190,45 @@ void main() {
     expect(find.text('Jan 5, 1990'), findsOneWidget);
     expect(find.text('Cebu City'), findsOneWidget);
     expect(find.text('Edit Profile'), findsOneWidget);
+  });
+
+  testWidgets('shows favorites and history for a stored profile', (
+    tester,
+  ) async {
+    await seedProfile();
+
+    final places = _FakePlacesRepository(
+      db,
+      favorites: [
+        SavedPlace(
+          id: 'favorite-1',
+          name: 'Mango Eatery',
+          address: '123 Mango Avenue',
+          latitude: 10.3157,
+          longitude: 123.8854,
+          timestamp: DateTime(2026, 12, 8),
+        ),
+      ],
+      history: [
+        SavedPlace(
+          id: 'history-1',
+          name: 'Skeleton Market',
+          address: '8 Skeleton Road',
+          latitude: 10.3200,
+          longitude: 123.8900,
+          timestamp: DateTime(2026, 12, 8),
+        ),
+      ],
+    );
+
+    await pumpProfile(tester, overridePlacesRepository: places);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Places'), findsOneWidget);
+    expect(find.text('Favorites'), findsOneWidget);
+    expect(find.text('Recent history'), findsOneWidget);
+    expect(find.text('Mango Eatery'), findsOneWidget);
+    expect(find.text('Skeleton Market'), findsOneWidget);
   });
 
   testWidgets('hides the details card when optional fields are empty', (
