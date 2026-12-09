@@ -9,11 +9,11 @@ class FavoriteDao extends DatabaseAccessor<AppDatabase>
     with _$FavoriteDaoMixin {
   FavoriteDao(super.db);
 
-  Stream<List<FavoriteRow>> watchAll({int limit = 5}) {
-    return (select(favorites)
-          ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)])
-          ..limit(limit))
-        .watch();
+  Stream<List<FavoriteRow>> watchAll({int? limit = 5}) {
+    final query = select(favorites)
+      ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]);
+    if (limit != null) query.limit(limit);
+    return query.watch();
   }
 
   Future<FavoriteRow?> findByCoordinates(double latitude, double longitude) {

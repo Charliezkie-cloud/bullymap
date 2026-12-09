@@ -8,11 +8,11 @@ part 'history_dao.g.dart';
 class HistoryDao extends DatabaseAccessor<AppDatabase> with _$HistoryDaoMixin {
   HistoryDao(super.db);
 
-  Stream<List<HistoryRow>> watchRecent({int limit = 5}) {
-    return (select(history)
-          ..orderBy([(tbl) => OrderingTerm.desc(tbl.lastVisitedAt)])
-          ..limit(limit))
-        .watch();
+  Stream<List<HistoryRow>> watchRecent({int? limit = 5}) {
+    final query = select(history)
+      ..orderBy([(tbl) => OrderingTerm.desc(tbl.lastVisitedAt)]);
+    if (limit != null) query.limit(limit);
+    return query.watch();
   }
 
   Future<HistoryRow?> findByCoordinates(double latitude, double longitude) {

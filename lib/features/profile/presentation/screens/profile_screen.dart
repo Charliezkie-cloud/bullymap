@@ -4,7 +4,9 @@ import 'package:bullymap/data/models/saved_place.dart';
 import 'package:bullymap/data/repositories/profile_repository.dart';
 import 'package:bullymap/data/repositories/saved_place_repository.dart';
 import 'package:bullymap/features/profile/presentation/models/profile_view_data.dart';
+import 'package:bullymap/features/profile/presentation/place_navigation.dart';
 import 'package:bullymap/features/profile/presentation/screens/edit_profile_screen.dart';
+import 'package:bullymap/features/profile/presentation/screens/places_screen.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_details_card.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_identity_card.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_places_card.dart';
@@ -112,6 +114,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _watchPlaces();
   }
 
+  void _openAllPlaces() {
+    Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (context) => const PlacesScreen()));
+  }
+
   Future<void> _openEditor([ProfileViewData? initial]) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -186,7 +194,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return const ProfilePlacesCardSkeleton();
     }
 
-    return ProfilePlacesCard(favorites: favorites, history: history);
+    return ProfilePlacesCard(
+      favorites: favorites,
+      history: history,
+      onPlaceTap: (place) => openPlaceOnMap(context, place),
+      onViewAll: _openAllPlaces,
+    );
   }
 
   Widget _buildBody() {

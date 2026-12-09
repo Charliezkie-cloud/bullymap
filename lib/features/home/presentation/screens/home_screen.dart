@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:bullymap/core/services/pip_service.dart';
+import 'package:bullymap/core/services/place_pin_bridge.dart';
+import 'package:bullymap/data/models/saved_place.dart';
 import 'package:bullymap/data/repositories/custom_location_repository.dart';
 import 'package:bullymap/data/repositories/profile_repository.dart';
 import 'package:bullymap/data/repositories/saved_place_repository.dart';
@@ -618,6 +620,43 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _onMapPinned(pinnedLocation);
   }
 
+  void _onPlacePinRequested() {
+    final request = PlacePinBridge.take();
+    if (request == null || !mounted) return;
+
+    unawaited(_openSavedPlace(request.place));
+  }
+
+  // Reuses the search-selection flow so a place opened from the profile lists
+  // gets the same pin, camera move, visit record and details sheet as one
+  // picked on the map.
+  Future<void> _openSavedPlace(SavedPlace place) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    if (_selectedCategory != null) _onCategoryUnselected();
+
+    final location = PinnedLocation(
+      name: place.name,
+      address: place.address ?? '',
+      latitude: place.latitude,
+      longitude: place.longitude,
+      phone: place.phone,
+      email: place.email,
+      logoUrl: place.logoUrl,
+      isCustomLocation: place.isCustomLocation,
+    );
+
+    final pinnedLocation = await _onLocationSelected(location);
+    if (!mounted || pinnedLocation == null) return;
+
+    setState(() {
+      _isLocationSheetFromSearch = false;
+      _isLoadingPlace = false;
+    });
+
+    _onMapPinned(pinnedLocation);
+  }
+
   Future<void> _onAdvertisePressed() async {
     final category = _selectedCategory;
     final shouldContinue = await showDialog<bool>(
@@ -776,6 +815,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     PipService.isInPipMode.addListener(_onPipModeChanged);
+    PlacePinBridge.pending.addListener(_onPlacePinRequested);
+    // A request can arrive before this screen is mounted, e.g. when the map
+    // tab is created by the same navigation that opened the place.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _onPlacePinRequested(),
+    );
     NavigationController.isNavigating.addListener(_onNavigationStopped);
     NavigationController.hasArrived.addListener(_onNavigationArrived);
     _searchSheetController.addListener(_onSearchSheetChanged);
@@ -857,6 +902,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _searchSheetController.dispose();
     _locationSheetController.dispose();
     PipService.isInPipMode.removeListener(_onPipModeChanged);
+    PlacePinBridge.pending.removeListener(_onPlacePinRequested);
     NavigationController.isNavigating.removeListener(_onNavigationStopped);
     NavigationController.hasArrived.removeListener(_onNavigationArrived);
     WidgetsBinding.instance.removeObserver(this);

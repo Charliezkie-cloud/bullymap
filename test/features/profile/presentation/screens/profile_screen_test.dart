@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bullymap/core/services/place_pin_bridge.dart';
 import 'package:bullymap/core/theme/dark_theme.dart';
 import 'package:bullymap/data/datasources/local/app_database.dart';
 import 'package:bullymap/data/models/profile.dart';
@@ -11,6 +12,7 @@ import 'package:bullymap/features/profile/presentation/widgets/profile_state_vie
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 class _DelayedRepository extends ProfileRepository {
   _DelayedRepository(AppDatabase database) : super(database.profileDao);
@@ -47,12 +49,12 @@ class _FakePlacesRepository extends SavedPlaceRepository {
   final List<SavedPlace> history;
 
   @override
-  Stream<List<SavedPlace>> watchFavorites({int limit = 5}) {
+  Stream<List<SavedPlace>> watchFavorites({int? limit = 5}) {
     return Stream.value(favorites);
   }
 
   @override
-  Stream<List<SavedPlace>> watchHistory({int limit = 5}) {
+  Stream<List<SavedPlace>> watchHistory({int? limit = 5}) {
     return Stream.value(history);
   }
 }
@@ -229,6 +231,55 @@ void main() {
     expect(find.text('Recent history'), findsOneWidget);
     expect(find.text('Mango Eatery'), findsOneWidget);
     expect(find.text('Skeleton Market'), findsOneWidget);
+  });
+
+  testWidgets('tapping a place opens home with that place pending', (
+    tester,
+  ) async {
+    await seedProfile();
+
+    final places = _FakePlacesRepository(
+      db,
+      favorites: [
+        SavedPlace(
+          id: 'favorite-1',
+          name: 'Mango Eatery',
+          address: '123 Mango Avenue',
+          latitude: 10.3157,
+          longitude: 123.8854,
+          timestamp: DateTime(2026, 12, 8),
+        ),
+      ],
+    );
+
+    final router = GoRouter(
+      initialLocation: '/profile',
+      routes: [
+        GoRoute(path: '/', builder: (context, state) => const Text('home')),
+        GoRoute(
+          path: '/profile',
+          builder: (context, state) => ProfileScreen(
+            title: 'Profile',
+            repository: repository,
+            placesRepository: places,
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    addTearDown(() => PlacePinBridge.pending.value = null);
+
+    await tester.binding.setSurfaceSize(const Size(800, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Mango Eatery'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('home'), findsOneWidget);
+    expect(PlacePinBridge.pending.value?.place.id, 'favorite-1');
   });
 
   testWidgets('hides the details card when optional fields are empty', (

@@ -34,6 +34,7 @@ class MapController {
   static Cancelable? _categoryTapCancelable;
   static final Map<String, PinnedLocation> _categoryLocationMap = {};
   static int _geocodingRequestId = 0;
+  static int _styleLoadId = 0;
   static bool _hasCenteredOnUser = false;
   static bool _recenterToggle = false;
   static String? _currentStyleUri;
@@ -71,10 +72,23 @@ class MapController {
     final currentMap = map.value;
     if (currentMap == null) return;
 
-    _pinManager ??= await currentMap.annotations.createPointAnnotationManager();
+    final loadId = ++_styleLoadId;
+
+    // A style load drops every annotation and leaves the managers created for
+    // the previous style unable to delete them, so start over with new ones.
+    _categoryTapCancelable?.cancel();
+    _categoryTapCancelable = null;
+    _categoryLocationMap.clear();
+    _pin = null;
+    _pinManager = null;
+    _categoryPinManager = null;
+
+    final manager = await currentMap.annotations.createPointAnnotationManager();
+    if (loadId != _styleLoadId) return;
+    _pinManager = manager;
 
     final point = pinnedPoint.value;
-    if (point != null && _pin == null) {
+    if (point != null) {
       await _renderPin(point);
     }
   }
@@ -130,12 +144,17 @@ class MapController {
     final manager = _pinManager;
     final pin = _pin;
 
-    if (manager != null && pin != null) {
-      await manager.delete(pin);
-    }
-
     _pin = null;
     pinnedPoint.value = null;
+
+    if (manager == null || pin == null) return;
+
+    try {
+      await manager.delete(pin);
+    } catch (error) {
+      // A style load already dropped the annotation.
+      debugPrint('Pin clear failed: $error');
+    }
   }
 
   static Future<PermissionStatus> requestLocationPermission() async {
@@ -198,19 +217,33 @@ class MapController {
     final manager = _pinManager;
 
     if (manager == null) return;
-    if (_pin != null) {
-      await manager.delete(_pin!);
-      _pin = null;
+
+    final previousPin = _pin;
+    _pin = null;
+
+    if (previousPin != null) {
+      try {
+        await manager.delete(previousPin);
+      } catch (error) {
+        // A style load already dropped the annotation.
+        debugPrint('Pin delete failed: $error');
+      }
     }
 
-    _pin = await manager.create(
-      PointAnnotationOptions(
-        geometry: point,
-        image: await _pinImage,
-        iconSize: 0.5,
-        iconAnchor: IconAnchor.BOTTOM,
-      ),
-    );
+    try {
+      _pin = await manager.create(
+        PointAnnotationOptions(
+          geometry: point,
+          image: await _pinImage,
+          iconSize: 0.5,
+          iconAnchor: IconAnchor.BOTTOM,
+        ),
+      );
+    } catch (error) {
+      // pinnedPoint keeps the location, so the pin is rebuilt on the next
+      // style load instead of blocking the caller.
+      debugPrint('Pin create failed: $error');
+    }
   }
 
   static Future<void> goToCurrentLocation({
@@ -333,6 +366,7 @@ class MapController {
     _pin = null;
     _currentStyleUri = null;
     _geocodingRequestId++;
+    _styleLoadId++;
     _hasCenteredOnUser = false;
     _recenterToggle = false;
   }

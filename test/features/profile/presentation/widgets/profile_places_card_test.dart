@@ -117,4 +117,44 @@ void main() {
     expect(find.byType(ProfilePlacesCard), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('tapping a place reports it', (tester) async {
+    SavedPlace? tapped;
+
+    await tester.pumpWidget(
+      wrap(
+        ProfilePlacesCard(
+          favorites: [place('favorite-1', 'Mango Eatery')],
+          onPlaceTap: (value) => tapped = value,
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Mango Eatery'));
+
+    expect(tapped?.id, 'favorite-1');
+  });
+
+  testWidgets('view all triggers the callback', (tester) async {
+    var viewed = false;
+
+    await tester.pumpWidget(
+      wrap(
+        ProfilePlacesCard(
+          history: [place('history-1', 'Skeleton Market')],
+          onViewAll: () => viewed = true,
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('View all'));
+
+    expect(viewed, isTrue);
+  });
+
+  testWidgets('hides view all when there are no places', (tester) async {
+    await tester.pumpWidget(wrap(ProfilePlacesCard(onViewAll: () {})));
+
+    expect(find.text('View all'), findsNothing);
+  });
 }

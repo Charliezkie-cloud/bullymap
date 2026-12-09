@@ -1,5 +1,5 @@
 import 'package:bullymap/data/models/saved_place.dart';
-import 'package:bullymap/features/profile/presentation/models/profile_view_data.dart';
+import 'package:bullymap/features/profile/presentation/widgets/saved_place_tile.dart';
 import 'package:bullymap/widgets/skeleton_views.dart';
 import 'package:flutter/material.dart';
 
@@ -56,17 +56,23 @@ class ProfilePlacesCard extends StatelessWidget {
     this.history = const [],
     this.errorMessage,
     this.onRetry,
+    this.onPlaceTap,
+    this.onViewAll,
   });
 
   final List<SavedPlace> favorites;
   final List<SavedPlace> history;
   final String? errorMessage;
   final VoidCallback? onRetry;
+  final ValueChanged<SavedPlace>? onPlaceTap;
+  final VoidCallback? onViewAll;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final errorMessage = this.errorMessage;
+    final onViewAll = this.onViewAll;
+    final hasPlaces = favorites.isNotEmpty || history.isNotEmpty;
 
     return Padding(
       padding: const EdgeInsets.only(top: 24),
@@ -95,6 +101,7 @@ class ProfilePlacesCard extends StatelessWidget {
                         icon: Icons.star_rounded,
                         places: favorites,
                         emptyMessage: 'No favorite places yet.',
+                        onPlaceTap: onPlaceTap,
                       ),
                       const Divider(height: 1),
                       _PlacesSection(
@@ -103,7 +110,12 @@ class ProfilePlacesCard extends StatelessWidget {
                         places: history,
                         emptyMessage: 'No recent places yet.',
                         showTimestamp: true,
+                        onPlaceTap: onPlaceTap,
                       ),
+                      if (onViewAll != null && hasPlaces) ...[
+                        const Divider(height: 1),
+                        _ViewAllRow(onPressed: onViewAll),
+                      ],
                     ],
                   ),
           ),
@@ -142,6 +154,7 @@ class _PlacesSection extends StatelessWidget {
     required this.places,
     required this.emptyMessage,
     this.showTimestamp = false,
+    this.onPlaceTap,
   });
 
   final String title;
@@ -149,11 +162,13 @@ class _PlacesSection extends StatelessWidget {
   final List<SavedPlace> places;
   final String emptyMessage;
   final bool showTimestamp;
+  final ValueChanged<SavedPlace>? onPlaceTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final onPlaceTap = this.onPlaceTap;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,50 +200,40 @@ class _PlacesSection extends StatelessWidget {
           )
         else
           ...places.map(
-            (place) => _PlaceTile(place: place, showTimestamp: showTimestamp),
+            (place) => SavedPlaceTile(
+              place: place,
+              showTimestamp: showTimestamp,
+              onTap: onPlaceTap == null ? null : () => onPlaceTap(place),
+            ),
           ),
       ],
     );
   }
 }
 
-class _PlaceTile extends StatelessWidget {
-  const _PlaceTile({required this.place, required this.showTimestamp});
+class _ViewAllRow extends StatelessWidget {
+  const _ViewAllRow({required this.onPressed});
 
-  final SavedPlace place;
-  final bool showTimestamp;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final address = place.address?.trim() ?? '';
+    final colors = theme.colorScheme;
 
     return ListTile(
+      onTap: onPressed,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       dense: true,
-      title: Text(place.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: address.isEmpty
-          ? null
-          : Text(address, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: showTimestamp
-          ? Text(
-              _formatWhen(place.timestamp),
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            )
-          : null,
+      title: Text(
+        'View all',
+        style: theme.textTheme.titleSmall?.copyWith(
+          color: colors.primary,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      trailing: Icon(Icons.chevron_right, color: colors.primary),
     );
-  }
-
-  String _formatWhen(DateTime timestamp) {
-    final today = DateUtils.dateOnly(DateTime.now());
-    final day = DateUtils.dateOnly(timestamp);
-    final difference = today.difference(day).inDays;
-
-    if (difference == 0) return 'Today';
-    if (difference == 1) return 'Yesterday';
-    return ProfileViewData.formatDate(timestamp);
   }
 }
 

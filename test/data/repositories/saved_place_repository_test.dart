@@ -141,6 +141,25 @@ void main() {
     expect(history.last.name, 'Place 1');
   });
 
+  test('returns every history row when the limit is null', () async {
+    await seedProfile();
+    for (var index = 0; index < 6; index++) {
+      await db.historyDao.recordVisit(
+        HistoryCompanion.insert(
+          name: 'Place $index',
+          latitude: index.toDouble(),
+          longitude: index.toDouble(),
+          lastVisitedAt: Value(DateTime(2026, 1, index + 1)),
+          updatedAt: Value(DateTime(2026, 1, index + 1)),
+        ),
+      );
+    }
+
+    final history = await repository.watchHistory(limit: null).first;
+
+    expect(history, hasLength(6));
+  });
+
   test('adds and removes a favorite by coordinates', () async {
     await seedProfile();
     const latitude = 10.3157;
@@ -198,6 +217,25 @@ void main() {
     expect(favorites, hasLength(5));
     expect(favorites.first.name, 'Place 5');
     expect(favorites.last.name, 'Place 1');
+  });
+
+  test('returns every favorite row when the limit is null', () async {
+    await seedProfile();
+    for (var index = 0; index < 6; index++) {
+      await db.favoriteDao.insert(
+        FavoritesCompanion.insert(
+          name: 'Place $index',
+          latitude: index.toDouble(),
+          longitude: index.toDouble(),
+          createdAt: Value(DateTime(2026, 1, index + 1)),
+          updatedAt: Value(DateTime(2026, 1, index + 1)),
+        ),
+      );
+    }
+
+    final favorites = await repository.watchFavorites(limit: null).first;
+
+    expect(favorites, hasLength(6));
   });
 
   test('maps history and favorite timestamps to SavedPlace', () async {

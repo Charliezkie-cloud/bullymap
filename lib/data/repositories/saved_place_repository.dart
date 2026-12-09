@@ -21,13 +21,13 @@ class SavedPlaceRepository {
         AppDatabase.instance.favoriteDao,
       );
 
-  Stream<List<SavedPlace>> watchHistory({int limit = 5}) {
+  Stream<List<SavedPlace>> watchHistory({int? limit = 5}) {
     return _historyDao
         .watchRecent(limit: limit)
         .map((rows) => rows.map((row) => row.toSavedPlace()).toList());
   }
 
-  Stream<List<SavedPlace>> watchFavorites({int limit = 5}) {
+  Stream<List<SavedPlace>> watchFavorites({int? limit = 5}) {
     return _favoriteDao
         .watchAll(limit: limit)
         .map((rows) => rows.map((row) => row.toSavedPlace()).toList());
@@ -116,6 +116,10 @@ extension HistoryRowMapper on HistoryRow {
       latitude: latitude,
       longitude: longitude,
       timestamp: lastVisitedAt,
+      phone: phone,
+      email: email,
+      logoUrl: logoUrl,
+      isCustomLocation: isCustomLocation,
     );
   }
 }
@@ -129,6 +133,10 @@ extension FavoriteRowMapper on FavoriteRow {
       latitude: latitude,
       longitude: longitude,
       timestamp: createdAt,
+      phone: phone,
+      email: email,
+      logoUrl: logoUrl,
+      isCustomLocation: isCustomLocation,
     );
   }
 }
