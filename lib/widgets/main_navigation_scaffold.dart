@@ -15,9 +15,15 @@ class MainNavigationScaffold extends StatelessWidget {
 
   // Methods
   void _onDestinationSelected(int index) {
+    // Re-tapping the active tab should only pop its stack. Going to the
+    // branch's initial location rebuilds it instead, which reloads the Home
+    // map and leaves MapController without a map, so recenter stops working.
+    final branch = navigationShell.route.branches[index];
     navigationShell.goBranch(
       index,
-      initialLocation: index == navigationShell.currentIndex,
+      initialLocation:
+          index == navigationShell.currentIndex &&
+          (branch.navigatorKey.currentState?.canPop() ?? false),
     );
   }
 
