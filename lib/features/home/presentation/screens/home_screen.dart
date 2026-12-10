@@ -542,6 +542,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await _loadCategoryLocations();
   }
 
+  Future<void> _onLocalCategoryPlaceSelected(
+    MapCategory category,
+    PinnedLocation place,
+  ) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    setState(() {
+      _selectedCategory = category.label;
+      _showSearchResults = false;
+      _showCategoryResults = true;
+      _showLocationSheet = false;
+      _isLoadingPlace = true;
+      _categoryErrorMessage = null;
+      _categoryPlaces = [];
+      _isLocationSheetFromSearch = true;
+    });
+
+    await _loadCategoryLocations();
+    if (!mounted) return;
+
+    await _onCategoryLocationTapped(place);
+  }
+
   Future<void> _loadCategoryLocations() async {
     final category = _selectedCategory;
     if (category == null) return;
@@ -955,6 +978,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           onSuggestionSelected: _onSearchResultTapped,
                           onSearchResults: _onSearchResults,
                           onSearchFocusChanged: _onSearchFocusChanged,
+                          onCategorySearchSubmitted: _onCategorySelected,
+                          onLocalSuggestionSelected:
+                              _onLocalCategoryPlaceSelected,
                           isSheetOpen: _showSearchResults || _showLocationSheet,
                         ),
                       ),
