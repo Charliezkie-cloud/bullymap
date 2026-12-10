@@ -120,6 +120,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ).push<void>(MaterialPageRoute(builder: (context) => const PlacesScreen()));
   }
 
+  Future<void> _removeFavorite(SavedPlace place) async {
+    try {
+      await _placesRepository.removeFavorite(place.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Removed from favorites')));
+    } catch (error) {
+      debugPrint('Favorite removal failed: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Couldn't remove this favorite. Please try again."),
+        ),
+      );
+    }
+  }
+
   Future<void> _openEditor([ProfileViewData? initial]) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -198,6 +216,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       favorites: favorites,
       history: history,
       onPlaceTap: (place) => openPlaceOnMap(context, place),
+      onRemoveFavorite: _removeFavorite,
       onViewAll: _openAllPlaces,
     );
   }

@@ -57,6 +57,7 @@ class ProfilePlacesCard extends StatelessWidget {
     this.errorMessage,
     this.onRetry,
     this.onPlaceTap,
+    this.onRemoveFavorite,
     this.onViewAll,
   });
 
@@ -65,6 +66,7 @@ class ProfilePlacesCard extends StatelessWidget {
   final String? errorMessage;
   final VoidCallback? onRetry;
   final ValueChanged<SavedPlace>? onPlaceTap;
+  final ValueChanged<SavedPlace>? onRemoveFavorite;
   final VoidCallback? onViewAll;
 
   @override
@@ -102,6 +104,7 @@ class ProfilePlacesCard extends StatelessWidget {
                         places: favorites,
                         emptyMessage: 'No favorite places yet.',
                         onPlaceTap: onPlaceTap,
+                        onRemove: onRemoveFavorite,
                       ),
                       const Divider(height: 1),
                       _PlacesSection(
@@ -155,6 +158,7 @@ class _PlacesSection extends StatelessWidget {
     required this.emptyMessage,
     this.showTimestamp = false,
     this.onPlaceTap,
+    this.onRemove,
   });
 
   final String title;
@@ -163,12 +167,14 @@ class _PlacesSection extends StatelessWidget {
   final String emptyMessage;
   final bool showTimestamp;
   final ValueChanged<SavedPlace>? onPlaceTap;
+  final ValueChanged<SavedPlace>? onRemove;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final onPlaceTap = this.onPlaceTap;
+    final onRemove = this.onRemove;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,6 +210,7 @@ class _PlacesSection extends StatelessWidget {
               place: place,
               showTimestamp: showTimestamp,
               onTap: onPlaceTap == null ? null : () => onPlaceTap(place),
+              onRemove: onRemove == null ? null : () => onRemove(place),
             ),
           ),
       ],

@@ -71,6 +71,8 @@ class SavedPlaceRepository {
     return row != null;
   }
 
+  Future<void> removeFavorite(String id) => _favoriteDao.deleteById(id);
+
   Future<bool?> toggleFavorite({
     required String name,
     required double latitude,

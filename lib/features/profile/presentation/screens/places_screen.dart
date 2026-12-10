@@ -93,6 +93,24 @@ class _PlacesScreenState extends State<PlacesScreen> {
     Navigator.of(context).pop();
   }
 
+  Future<void> _removeFavorite(SavedPlace place) async {
+    try {
+      await _repository.removeFavorite(place.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Removed from favorites')));
+    } catch (error) {
+      debugPrint('Favorite removal failed: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Couldn't remove this favorite. Please try again."),
+        ),
+      );
+    }
+  }
+
   @override
   void dispose() {
     _favoritesSub?.cancel();
@@ -140,6 +158,7 @@ class _PlacesScreenState extends State<PlacesScreen> {
           emptyMessage: 'No favorite places yet.',
           emptyIcon: Icons.star_border_rounded,
           onPlaceTap: _openPlace,
+          onRemoveFavorite: _removeFavorite,
         ),
         _PlacesPage(
           key: const PageStorageKey('history'),
@@ -163,6 +182,7 @@ class _PlacesPage extends StatefulWidget {
     required this.emptyMessage,
     required this.emptyIcon,
     required this.onPlaceTap,
+    this.onRemoveFavorite,
     this.showTimestamp = false,
   });
 
@@ -171,6 +191,7 @@ class _PlacesPage extends StatefulWidget {
   final String emptyMessage;
   final IconData emptyIcon;
   final ValueChanged<SavedPlace> onPlaceTap;
+  final ValueChanged<SavedPlace>? onRemoveFavorite;
   final bool showTimestamp;
 
   @override
@@ -229,10 +250,14 @@ class _PlacesPageState extends State<_PlacesPage>
                 const Divider(height: 1, indent: 16, endIndent: 16),
             itemBuilder: (context, index) {
               final place = places[index];
+              final onRemoveFavorite = widget.onRemoveFavorite;
               return SavedPlaceTile(
                 place: place,
                 showTimestamp: widget.showTimestamp,
                 onTap: () => widget.onPlaceTap(place),
+                onRemove: onRemoveFavorite == null
+                    ? null
+                    : () => onRemoveFavorite(place),
               );
             },
           ),

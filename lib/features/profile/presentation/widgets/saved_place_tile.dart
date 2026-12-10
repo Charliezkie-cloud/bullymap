@@ -8,16 +8,35 @@ class SavedPlaceTile extends StatelessWidget {
     required this.place,
     this.showTimestamp = false,
     this.onTap,
+    this.onRemove,
   });
 
   final SavedPlace place;
   final bool showTimestamp;
   final VoidCallback? onTap;
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final address = place.address?.trim() ?? '';
+    final onRemove = this.onRemove;
+
+    Widget? trailing;
+    if (onRemove != null) {
+      trailing = IconButton(
+        onPressed: onRemove,
+        tooltip: 'Remove from favorites',
+        icon: const Icon(Icons.delete_outline),
+      );
+    } else if (showTimestamp) {
+      trailing = Text(
+        _formatWhen(place.timestamp),
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      );
+    }
 
     return ListTile(
       onTap: onTap,
@@ -27,14 +46,7 @@ class SavedPlaceTile extends StatelessWidget {
       subtitle: address.isEmpty
           ? null
           : Text(address, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: showTimestamp
-          ? Text(
-              _formatWhen(place.timestamp),
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            )
-          : null,
+      trailing: trailing,
     );
   }
 
