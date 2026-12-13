@@ -9,7 +9,7 @@ import 'package:bullymap/features/home/data/services/navigation_voice_service.da
 import 'package:bullymap/features/home/data/models/navigation_route.dart';
 import 'package:bullymap/features/home/data/models/navigation_step.dart';
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart' as geo;
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 

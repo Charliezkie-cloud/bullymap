@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:bullymap/data/repositories/preferences_repository.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ThemeController {
   static final ValueNotifier<ThemeMode> themeMode = ValueNotifier(.system);

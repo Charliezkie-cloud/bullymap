@@ -24,7 +24,7 @@ import 'package:bullymap/features/home/presentation/widgets/map_style_button.dar
 import 'package:bullymap/features/home/presentation/widgets/map_style_sheet.dart';
 import 'package:bullymap/features/home/presentation/widgets/navigation_hud.dart';
 import 'package:bullymap/features/home/presentation/widgets/navigation_pip_hud.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';

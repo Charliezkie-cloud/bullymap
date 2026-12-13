@@ -1,5 +1,5 @@
 import 'package:bullymap/features/settings/presentation/screens/open_source_licenses_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AboutSection extends StatelessWidget {
   // Constants

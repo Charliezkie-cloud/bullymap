@@ -1,7 +1,7 @@
 import 'package:bullymap/data/models/saved_place.dart';
 import 'package:bullymap/features/profile/presentation/widgets/saved_place_tile.dart';
 import 'package:bullymap/widgets/skeleton_views.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 final _skeletonFavorites = <SavedPlace>[
   SavedPlace(

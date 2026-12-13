@@ -1,6 +1,6 @@
 import 'package:bullymap/features/profile/presentation/models/profile_view_data.dart';
 import 'package:bullymap/features/profile/presentation/screens/edit_profile_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _app(Widget home) => MaterialApp(home: home);

@@ -1,5 +1,5 @@
 import 'package:bullymap/features/home/presentation/widgets/map_category_chips.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

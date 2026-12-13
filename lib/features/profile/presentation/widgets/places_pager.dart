@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Numbered page selector. Renders nothing while the list owns a single page.
 class PlacesPager extends StatelessWidget {

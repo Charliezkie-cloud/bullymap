@@ -6,7 +6,7 @@ import 'package:bullymap/features/profile/presentation/place_navigation.dart';
 import 'package:bullymap/features/profile/presentation/widgets/places_pager.dart';
 import 'package:bullymap/features/profile/presentation/widgets/saved_place_tile.dart';
 import 'package:bullymap/widgets/skeleton_views.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _placesPageSize = 15;
 

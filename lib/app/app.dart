@@ -2,7 +2,7 @@ import 'package:bullymap/app/router.dart';
 import 'package:bullymap/core/theme/dark_theme.dart';
 import 'package:bullymap/core/theme/light_theme.dart';
 import 'package:bullymap/core/theme/theme_controller.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MainApp extends StatelessWidget {
   const MainApp({ super.key });

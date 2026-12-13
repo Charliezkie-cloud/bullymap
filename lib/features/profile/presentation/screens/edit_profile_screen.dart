@@ -1,6 +1,6 @@
 import 'package:bullymap/features/profile/presentation/models/profile_view_data.dart';
 import 'package:bullymap/features/profile/presentation/widgets/discard_changes_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ProfileSaveException implements Exception {
   const ProfileSaveException(this.message);

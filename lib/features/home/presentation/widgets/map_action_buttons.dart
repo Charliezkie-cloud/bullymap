@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:bullymap/features/home/presentation/widgets/map_fab.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MapActionButtons extends StatefulWidget {
   final VoidCallback onCompassPressed;

@@ -3,7 +3,7 @@ import 'package:bullymap/features/settings/presentation/widgets/feedback_section
 import 'package:bullymap/features/settings/presentation/widgets/settings_card.dart';
 import 'package:bullymap/features/settings/presentation/widgets/theme_setting_tile.dart';
 import 'package:bullymap/features/settings/presentation/widgets/voice_setting_section.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SettingsScreen extends StatelessWidget {
   // Constants

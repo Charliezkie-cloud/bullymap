@@ -1,5 +1,5 @@
 import 'package:bullymap/features/profile/presentation/models/profile_view_data.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ProfileDetailsCard extends StatelessWidget {
   const ProfileDetailsCard({super.key, required this.profile});

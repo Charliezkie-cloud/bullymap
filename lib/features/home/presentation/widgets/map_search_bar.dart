@@ -7,7 +7,7 @@ import 'package:bullymap/features/home/data/services/location_search_service.dar
 import 'package:bullymap/features/home/data/models/location_suggestion.dart';
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
 import 'package:bullymap/features/home/presentation/widgets/map_category_chips.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';

@@ -3,7 +3,7 @@ import 'package:bullymap/features/profile/presentation/widgets/profile_card_shel
 import 'package:bullymap/features/profile/presentation/widgets/profile_details_card.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_identity_card.dart';
 import 'package:bullymap/widgets/skeleton_views.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 final _skeletonProfile = ProfileViewData(
   firstName: 'Skeleton',

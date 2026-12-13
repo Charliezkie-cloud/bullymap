@@ -1,6 +1,6 @@
 import 'package:bullymap/features/home/data/models/location_suggestion.dart';
 import 'package:bullymap/widgets/skeleton_views.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _skeletonSuggestions = <LocationSuggestion>[
   LocationSuggestion(

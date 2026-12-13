@@ -1,7 +1,7 @@
 import 'package:bullymap/features/profile/presentation/models/profile_view_data.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_card_shell.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_initials_avatar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ProfileIdentityCard extends StatelessWidget {
   const ProfileIdentityCard({super.key, required this.profile, this.onEdit});

@@ -5,7 +5,7 @@ import 'package:bullymap/data/repositories/saved_place_repository.dart';
 import 'package:bullymap/features/profile/presentation/screens/places_screen.dart';
 import 'package:bullymap/features/profile/presentation/widgets/places_pager.dart';
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 

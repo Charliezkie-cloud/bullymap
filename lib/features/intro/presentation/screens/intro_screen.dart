@@ -1,6 +1,6 @@
 import 'package:bullymap/app/routes.dart';
 import 'package:bullymap/widgets/navigation_floating_buttons.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class IntroScreen extends StatefulWidget {
   final String title;

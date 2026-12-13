@@ -1,5 +1,5 @@
 import 'package:bullymap/core/services/voice_preferences.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class VoiceSettingSection extends StatelessWidget {
   // Constants

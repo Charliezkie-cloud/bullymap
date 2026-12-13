@@ -1,7 +1,7 @@
 import 'package:bullymap/features/profile/presentation/widgets/profile_details_card.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_identity_card.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_state_views.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 

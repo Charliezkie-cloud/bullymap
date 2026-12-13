@@ -1,6 +1,6 @@
 import 'package:bullymap/features/home/controllers/navigation_controller.dart';
 import 'package:bullymap/features/home/data/models/navigation_step.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class NavigationPipHud extends StatelessWidget {
   const NavigationPipHud({super.key});

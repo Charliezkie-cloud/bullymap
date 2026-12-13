@@ -1,6 +1,6 @@
 import 'package:bullymap/core/services/location_service.dart';
 import 'package:bullymap/features/home/presentation/widgets/map_category_chips.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 

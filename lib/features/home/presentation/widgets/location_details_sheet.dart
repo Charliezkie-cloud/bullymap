@@ -1,7 +1,7 @@
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
 import 'package:bullymap/features/home/presentation/widgets/location_logo.dart';
 import 'package:bullymap/widgets/skeleton_views.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _skeletonLocation = PinnedLocation(
   name: 'Skeleton Place',

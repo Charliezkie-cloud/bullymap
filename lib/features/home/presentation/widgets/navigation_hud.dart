@@ -4,7 +4,7 @@ import 'package:bullymap/features/home/data/models/navigation_route.dart';
 import 'package:bullymap/features/home/data/models/navigation_step.dart';
 import 'package:bullymap/features/home/data/services/navigation_voice_service.dart';
 import 'package:bullymap/features/home/presentation/widgets/map_search_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class NavigationHud extends StatefulWidget {
   const NavigationHud({ super.key });

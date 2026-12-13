@@ -11,7 +11,7 @@ import 'package:bullymap/features/profile/presentation/widgets/profile_details_c
 import 'package:bullymap/features/profile/presentation/widgets/profile_identity_card.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_places_card.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_state_views.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ProfileScreen extends StatefulWidget {
   final String title;

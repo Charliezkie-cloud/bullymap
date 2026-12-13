@@ -1,6 +1,6 @@
 import 'package:bullymap/data/models/saved_place.dart';
 import 'package:bullymap/features/profile/presentation/models/profile_view_data.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SavedPlaceTile extends StatelessWidget {
   const SavedPlaceTile({

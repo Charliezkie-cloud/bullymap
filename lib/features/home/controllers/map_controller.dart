@@ -7,7 +7,7 @@ import 'package:bullymap/core/utils/svg_utils.dart';
 import 'package:bullymap/features/home/controllers/map_style_controller.dart';
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
 import 'package:bullymap/features/home/data/services/geocode_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
 
