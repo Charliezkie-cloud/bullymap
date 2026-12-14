@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bullymap/core/services/location_service.dart';
 import 'package:bullymap/core/services/pip_service.dart';
 import 'package:bullymap/core/services/place_pin_bridge.dart';
 import 'package:bullymap/data/models/saved_place.dart';
@@ -14,6 +15,7 @@ import 'package:bullymap/features/home/data/models/location_suggestion.dart';
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
 import 'package:bullymap/features/home/presentation/screens/advertise_location_screen.dart';
 import 'package:bullymap/features/home/presentation/widgets/location_details_sheet.dart';
+import 'package:bullymap/features/home/presentation/widgets/location_service_dialog.dart';
 import 'package:bullymap/features/home/presentation/widgets/main_map.dart';
 import 'package:bullymap/features/home/presentation/widgets/map_action_buttons.dart';
 import 'package:bullymap/features/home/presentation/widgets/map_category_chips.dart';
@@ -99,6 +101,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _hasLocalProfile = false;
   bool _isSelectedFavorite = false;
   bool _isFavoriteLoading = false;
+  bool _isLocationServiceDialogOpen = false;
 
   final DraggableScrollableController _searchSheetController = DraggableScrollableController();
   final DraggableScrollableController _locationSheetController = DraggableScrollableController();
@@ -375,6 +378,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _onLocationServiceChanged() {
+    if (!mounted || LocationService.isServiceEnabled.value) return;
+
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (!mounted || LocationService.isServiceEnabled.value) return;
+
+        unawaited(_showLocationServiceDialog());
+      })
+      ..scheduleFrame();
+  }
+
+  Future<void> _showLocationServiceDialog() async {
+    if (_isLocationServiceDialogOpen) return;
+
+    _isLocationServiceDialogOpen = true;
+    await showLocationServiceDialog(context);
+    _isLocationServiceDialogOpen = false;
   }
 
   void _showLocationPermissionDialog() {
@@ -846,6 +869,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
     NavigationController.isNavigating.addListener(_onNavigationStopped);
     NavigationController.hasArrived.addListener(_onNavigationArrived);
+    LocationService.isServiceEnabled.addListener(_onLocationServiceChanged);
+    unawaited(LocationService.watchServiceStatus());
     _searchSheetController.addListener(_onSearchSheetChanged);
     _locationSheetController.addListener(_onLocationSheetChanged);
   }
@@ -928,8 +953,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     PlacePinBridge.pending.removeListener(_onPlacePinRequested);
     NavigationController.isNavigating.removeListener(_onNavigationStopped);
     NavigationController.hasArrived.removeListener(_onNavigationArrived);
+    LocationService.isServiceEnabled.removeListener(_onLocationServiceChanged);
+    unawaited(LocationService.stopWatchingServiceStatus());
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(LocationService.refreshServiceStatus());
+    }
   }
 
   @override
