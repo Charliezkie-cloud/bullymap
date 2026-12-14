@@ -8,6 +8,7 @@ Versions are the constraints declared in `pubspec.yaml`; `pubspec.lock` has the 
 |---|---|---|
 | Framework | Flutter (stable) | iOS + Android from one codebase. Dart SDK `^3.13.7`; lock requires Flutter `>=3.47.0` |
 | Lints | `flutter_lints` `^6.0.0` (dev) | `analysis_options.yaml` |
+| Material UI | `material_ui` `^1.13.0` | MaterialApp, Material widgets, themes. Import from `package:material_ui/material_ui.dart`, not `package:flutter/material.dart` |
 | Maps | `mapbox_maps_flutter` `^3.34.2` | Map render, camera, annotations, map styles |
 | Location | `geolocator` `^14.1.2` | Last-known/current position and the navigation position stream |
 | Permissions | `permission_handler` `^13.0.2` | Location and microphone permission flows |
@@ -33,6 +34,7 @@ Versions are the constraints declared in `pubspec.yaml`; `pubspec.lock` has the 
 - State is **not** Riverpod or BLoC. `ThemeController`, `MapController`, `MapStyleController`, `NavigationController`, and `VoicePreferences` are static classes with `ValueNotifier`s; screens subscribe with `ValueListenableBuilder`/`ListenableBuilder`. Match this pattern ([§0.7](HUMAN_CODE_PROTECTION.md), Rule 2).
 - HTTP is `http`, not `dio`. Mapbox API calls live in `data/services/` static methods; URLs and tokens never belong in widgets.
 - `go_router` is already in use, not a proposal.
+- Material widgets come from the standalone `material_ui` package; do not import `package:flutter/material.dart`.
 - `cupertino_icons`, `path`, and `path_provider` are declared but have no direct imports in `lib/` or `test/` today.
 - There is no analytics, ads SDK, authentication, or backend.
 - Recorded voices are bundled assets, not text-to-speech. See [§4](PROJECT_STRUCTURE.md) for the asset layout.
