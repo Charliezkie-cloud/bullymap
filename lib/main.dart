@@ -1,5 +1,8 @@
+import "dart:async";
+
 import "package:bullymap/app/app.dart";
 import "package:bullymap/core/config/env.dart";
+import "package:bullymap/core/services/admob_service.dart";
 import "package:bullymap/core/services/voice_preferences.dart";
 import "package:bullymap/core/theme/theme_controller.dart";
 import "package:bullymap/features/home/controllers/map_style_controller.dart";
@@ -25,6 +28,10 @@ Future<void> main() async {
   VoicePreferences.voiceId.addListener(
     () => NavigationVoiceService.setVoice(VoicePreferences.voiceId.value),
   );
+
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(AdMobService.initialize());
+  });
 
   runApp(const MainApp());
 }

@@ -30,6 +30,7 @@ class LocationDetailsSheet extends StatelessWidget {
   final bool isFavorite;
   final bool isFavoriteLoading;
   final VoidCallback? onToggleFavorite;
+  final Widget? ad;
 
   const LocationDetailsSheet({
     super.key,
@@ -44,6 +45,7 @@ class LocationDetailsSheet extends StatelessWidget {
     this.isFavorite = false,
     this.isFavoriteLoading = false,
     this.onToggleFavorite,
+    this.ad,
   });
 
   // Widget methods
@@ -51,6 +53,7 @@ class LocationDetailsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final selectedLocation = location;
+    final adWidget = ad;
 
     return Container(
       decoration: BoxDecoration(
@@ -70,75 +73,89 @@ class LocationDetailsSheet extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: ListView(
             controller: scrollController,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: EdgeInsets.zero,
             children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: colors.outlineVariant,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-
-              Align(
-                alignment: Alignment.centerRight,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (!isLoading &&
-                        selectedLocation != null &&
-                        onToggleFavorite != null)
-                      IconButton(
-                        onPressed: isFavoriteLoading
-                            ? null
-                            : onToggleFavorite,
-                        icon: Icon(
-                          isFavorite
-                              ? Icons.star_rounded
-                              : Icons.star_border_rounded,
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: colors.outlineVariant,
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        color: isFavorite ? colors.primary : null,
-                        tooltip: isFavorite
-                            ? 'Remove from favorites'
-                            : 'Add to favorites',
-                        visualDensity: VisualDensity.compact,
                       ),
-                    IconButton(
-                      onPressed: onClose,
-                      icon: const Icon(Icons.close),
-                      tooltip: 'Close',
-                      visualDensity: VisualDensity.compact,
                     ),
+
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (!isLoading &&
+                              selectedLocation != null &&
+                              onToggleFavorite != null)
+                            IconButton(
+                              onPressed: isFavoriteLoading
+                                  ? null
+                                  : onToggleFavorite,
+                              icon: Icon(
+                                isFavorite
+                                    ? Icons.star_rounded
+                                    : Icons.star_border_rounded,
+                              ),
+                              color: isFavorite ? colors.primary : null,
+                              tooltip: isFavorite
+                                  ? 'Remove from favorites'
+                                  : 'Add to favorites',
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          IconButton(
+                            onPressed: onClose,
+                            icon: const Icon(Icons.close),
+                            tooltip: 'Close',
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    if (isLoading)
+                      const DelayedSkeleton(
+                        child: AppSkeleton(
+                          child: _LocationDetailsContent(
+                            location: _skeletonLocation,
+                            onStartNavigation: _ignoreStartNavigation,
+                            onCall: _ignoreLocationAction,
+                            onCopyEmail: _ignoreLocationAction,
+                            onShare: _ignoreLocationAction,
+                          ),
+                        ),
+                      )
+                    else if (selectedLocation == null)
+                      const Text('No location information available')
+                    else
+                      _LocationDetailsContent(
+                        location: selectedLocation,
+                        onStartNavigation: onStartNavigation,
+                        onCall: onCall,
+                        onCopyEmail: onCopyEmail,
+                        onShare: onShare,
+                      ),
                   ],
                 ),
               ),
 
-              const SizedBox(height: 12),
-
-              if (isLoading)
-                const DelayedSkeleton(
-                  child: AppSkeleton(
-                    child: _LocationDetailsContent(
-                      location: _skeletonLocation,
-                      onStartNavigation: _ignoreStartNavigation,
-                      onCall: _ignoreLocationAction,
-                      onCopyEmail: _ignoreLocationAction,
-                      onShare: _ignoreLocationAction,
-                    ),
-                  ),
-                )
-              else if (selectedLocation == null)
-                const Text('No location information available')
-              else
-                _LocationDetailsContent(
-                  location: selectedLocation,
-                  onStartNavigation: onStartNavigation,
-                  onCall: onCall,
-                  onCopyEmail: onCopyEmail,
-                  onShare: onShare,
+              if (!isLoading && selectedLocation != null && adWidget != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: adWidget,
                 ),
             ],
           ),

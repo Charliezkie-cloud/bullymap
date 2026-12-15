@@ -42,6 +42,7 @@ class MapSearchResultSheet extends StatelessWidget {
   final ValueChanged<LocationSuggestion>? onSelected;
   final VoidCallback onClose;
   final ScrollController scrollController;
+  final Widget? ad;
 
   const MapSearchResultSheet({
     super.key,
@@ -50,6 +51,7 @@ class MapSearchResultSheet extends StatelessWidget {
     required this.scrollController,
     this.onSelected,
     this.isLoading = false,
+    this.ad,
   });
 
   // Widget methods
@@ -132,6 +134,7 @@ class MapSearchResultSheet extends StatelessWidget {
                         suggestions: suggestions,
                         scrollController: scrollController,
                         onSelected: onSelected,
+                        ad: ad,
                       ),
               ),
             ],
@@ -147,11 +150,13 @@ class _SearchResultList extends StatelessWidget {
   final List<LocationSuggestion> suggestions;
   final ScrollController scrollController;
   final ValueChanged<LocationSuggestion>? onSelected;
+  final Widget? ad;
 
   const _SearchResultList({
     required this.suggestions,
     required this.scrollController,
     this.onSelected,
+    this.ad,
   });
 
   // Widget methods
@@ -161,12 +166,21 @@ class _SearchResultList extends StatelessWidget {
       return const Center(child: Text('No results found'));
     }
 
+    final adWidget = ad;
+
     return ListView.separated(
       controller: scrollController,
-      itemCount: suggestions.length,
+      itemCount: suggestions.length + (adWidget == null ? 0 : 1),
       padding: EdgeInsets.zero,
       separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (context, index) {
+        if (adWidget != null && index == suggestions.length) {
+          return Padding(
+            padding: const EdgeInsets.only(top: 12, bottom: 8),
+            child: adWidget,
+          );
+        }
+
         final item = suggestions[index];
 
         return ListTile(

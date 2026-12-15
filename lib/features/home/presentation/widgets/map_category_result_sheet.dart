@@ -52,6 +52,7 @@ class MapCategoryResultSheet extends StatelessWidget {
   final ValueChanged<PinnedLocation> onSelected;
   final VoidCallback onAdvertise;
   final ScrollController scrollController;
+  final Widget? ad;
 
   const MapCategoryResultSheet({
     super.key,
@@ -64,6 +65,7 @@ class MapCategoryResultSheet extends StatelessWidget {
     required this.scrollController,
     this.isLoading = false,
     this.errorMessage,
+    this.ad,
   });
 
   // Widget methods
@@ -188,6 +190,7 @@ class MapCategoryResultSheet extends StatelessWidget {
       scrollController: scrollController,
       onSelected: onSelected,
       onAdvertise: onAdvertise,
+      ad: ad,
     );
   }
 
@@ -267,12 +270,14 @@ class _CategoryLocationList extends StatelessWidget {
   final ScrollController scrollController;
   final ValueChanged<PinnedLocation> onSelected;
   final VoidCallback? onAdvertise;
+  final Widget? ad;
 
   const _CategoryLocationList({
     required this.locations,
     required this.scrollController,
     required this.onSelected,
     this.onAdvertise,
+    this.ad,
   });
 
   // Widget methods
@@ -280,14 +285,23 @@ class _CategoryLocationList extends StatelessWidget {
   Widget build(BuildContext context) {
     final advertise = onAdvertise;
     final leadingItemCount = advertise == null ? 0 : 1;
+    final adWidget = ad;
+    final hasAd = adWidget != null && locations.isNotEmpty;
 
     return ListView.separated(
       controller: scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
-      itemCount: locations.length + leadingItemCount,
+      itemCount: locations.length + leadingItemCount + (hasAd ? 1 : 0),
       padding: EdgeInsets.zero,
       separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (context, index) {
+        if (hasAd && index == locations.length + leadingItemCount) {
+          return Padding(
+            padding: const EdgeInsets.only(top: 12, bottom: 8),
+            child: adWidget,
+          );
+        }
+
         if (advertise != null && index == 0) {
           return _AdvertiseTile(onPressed: advertise);
         }
