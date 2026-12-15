@@ -73,6 +73,7 @@ class MapCategoryResultSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final adWidget = ad;
 
     return Material(
       color: colors.surface,
@@ -134,6 +135,14 @@ class MapCategoryResultSheet extends StatelessWidget {
 
               const SizedBox(height: 12),
 
+              if (adWidget != null &&
+                  !isLoading &&
+                  errorMessage == null &&
+                  locations.isNotEmpty) ...[
+                adWidget,
+                const SizedBox(height: 12),
+              ],
+
               Expanded(child: _buildBody()),
             ],
           ),
@@ -190,7 +199,6 @@ class MapCategoryResultSheet extends StatelessWidget {
       scrollController: scrollController,
       onSelected: onSelected,
       onAdvertise: onAdvertise,
-      ad: ad,
     );
   }
 
@@ -270,14 +278,12 @@ class _CategoryLocationList extends StatelessWidget {
   final ScrollController scrollController;
   final ValueChanged<PinnedLocation> onSelected;
   final VoidCallback? onAdvertise;
-  final Widget? ad;
 
   const _CategoryLocationList({
     required this.locations,
     required this.scrollController,
     required this.onSelected,
     this.onAdvertise,
-    this.ad,
   });
 
   // Widget methods
@@ -285,23 +291,14 @@ class _CategoryLocationList extends StatelessWidget {
   Widget build(BuildContext context) {
     final advertise = onAdvertise;
     final leadingItemCount = advertise == null ? 0 : 1;
-    final adWidget = ad;
-    final hasAd = adWidget != null && locations.isNotEmpty;
 
     return ListView.separated(
       controller: scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
-      itemCount: locations.length + leadingItemCount + (hasAd ? 1 : 0),
+      itemCount: locations.length + leadingItemCount,
       padding: EdgeInsets.zero,
       separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (context, index) {
-        if (hasAd && index == locations.length + leadingItemCount) {
-          return Padding(
-            padding: const EdgeInsets.only(top: 12, bottom: 8),
-            child: adWidget,
-          );
-        }
-
         if (advertise != null && index == 0) {
           return _AdvertiseTile(onPressed: advertise);
         }
