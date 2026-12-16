@@ -1,4 +1,5 @@
 import 'package:bullymap/features/home/data/models/location_suggestion.dart';
+import 'package:bullymap/widgets/banner_ad_skeleton.dart';
 import 'package:bullymap/widgets/skeleton_views.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -122,9 +123,8 @@ class MapSearchResultSheet extends StatelessWidget {
               const SizedBox(height: 12),
 
               if (adWidget != null &&
-                  !isLoading &&
-                  suggestions.isNotEmpty) ...[
-                adWidget,
+                  (isLoading || suggestions.isNotEmpty)) ...[
+                if (isLoading) const BannerAdSkeleton() else adWidget,
                 const SizedBox(height: 12),
               ],
 

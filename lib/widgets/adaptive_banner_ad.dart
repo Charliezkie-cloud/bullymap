@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bullymap/core/services/admob_service.dart';
+import 'package:bullymap/widgets/banner_ad_skeleton.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,6 +24,7 @@ class _AdaptiveBannerAdState extends State<AdaptiveBannerAd> {
   int? _layoutWidth;
   int? _requestedWidth;
   double? _adHeight;
+  bool _isLoadingAd = false;
   int _requestGeneration = 0;
 
   // Methods
@@ -88,6 +90,7 @@ class _AdaptiveBannerAdState extends State<AdaptiveBannerAd> {
       _ad = ad;
       _requestedWidth = width;
       _adHeight = null;
+      _isLoadingAd = true;
     });
 
     if (previousAd != null) _disposeAfterFrame(previousAd);
@@ -116,7 +119,10 @@ class _AdaptiveBannerAdState extends State<AdaptiveBannerAd> {
         return;
       }
 
-      setState(() => _adHeight = size.height.toDouble());
+      setState(() {
+        _adHeight = size.height.toDouble();
+        _isLoadingAd = false;
+      });
     } catch (error) {
       _handleLoadFailure(generation, 'Banner ad size failed: $error');
     }
@@ -134,19 +140,21 @@ class _AdaptiveBannerAdState extends State<AdaptiveBannerAd> {
     _ad = null;
     _requestedWidth = null;
     _adHeight = null;
+    _isLoadingAd = false;
     setState(() {});
     debugPrint(message);
     if (failedAd != null) _disposeAfterFrame(failedAd);
   }
 
   void _clearAd() {
-    if (_ad == null) return;
+    if (_ad == null && !_isLoadingAd) return;
 
     _requestGeneration++;
     final ad = _ad;
     _ad = null;
     _requestedWidth = null;
     _adHeight = null;
+    _isLoadingAd = false;
     setState(() {});
     if (ad != null) _disposeAfterFrame(ad);
   }
@@ -184,6 +192,7 @@ class _AdaptiveBannerAdState extends State<AdaptiveBannerAd> {
     _ad = null;
     _requestedWidth = null;
     _adHeight = null;
+    _isLoadingAd = false;
     if (previousAd != null) _disposeAfterFrame(previousAd);
 
     if (widget.adUnitId != null) {
@@ -214,6 +223,8 @@ class _AdaptiveBannerAdState extends State<AdaptiveBannerAd> {
         if (width == null) return const SizedBox.shrink();
 
         _updateLayoutWidth(width);
+
+        if (_isLoadingAd) return const BannerAdSkeleton();
 
         final ad = _ad;
         final height = _adHeight;

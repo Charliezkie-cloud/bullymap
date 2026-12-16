@@ -1,5 +1,6 @@
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
 import 'package:bullymap/features/home/presentation/widgets/location_logo.dart';
+import 'package:bullymap/widgets/banner_ad_skeleton.dart';
 import 'package:bullymap/widgets/skeleton_views.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -152,10 +153,10 @@ class LocationDetailsSheet extends StatelessWidget {
                 ),
               ),
 
-              if (!isLoading && selectedLocation != null && adWidget != null)
+              if (adWidget != null && (isLoading || selectedLocation != null))
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
-                  child: adWidget,
+                  child: isLoading ? const BannerAdSkeleton() : adWidget,
                 ),
             ],
           ),
