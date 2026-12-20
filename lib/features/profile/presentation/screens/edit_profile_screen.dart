@@ -55,19 +55,21 @@ class EditProfileScreen extends StatefulWidget {
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
+  static const _suffixOptions = ['Jr.', 'Sr.', 'II', 'III', 'IV', 'V'];
+  static const _noSuffix = '';
   static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _firstName;
   late final TextEditingController _middleName;
   late final TextEditingController _lastName;
-  late final TextEditingController _suffix;
   late final TextEditingController _email;
   late final TextEditingController _phone;
   late final TextEditingController _birthDate;
   late final TextEditingController _location;
   late final Listenable _fields;
   late ProfileViewData _baseline;
+  late String _selectedSuffix;
   DateTime? _birthDateValue;
   bool _isSaving = false;
 
@@ -79,10 +81,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _firstName = TextEditingController(text: _baseline.firstName);
     _middleName = TextEditingController(text: _baseline.middleName ?? '');
     _lastName = TextEditingController(text: _baseline.lastName);
-    _suffix = TextEditingController(text: _baseline.suffix ?? '');
     _email = TextEditingController(text: _baseline.email ?? '');
     _phone = TextEditingController(text: _baseline.phone ?? '');
     _location = TextEditingController(text: _baseline.location ?? '');
+    _selectedSuffix = _baseline.suffix?.trim() ?? '';
     _birthDateValue = _baseline.birthDate;
     _birthDate = TextEditingController(
       text: _birthDateValue == null
@@ -93,7 +95,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       _firstName,
       _middleName,
       _lastName,
-      _suffix,
       _email,
       _phone,
       _birthDate,
@@ -106,7 +107,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _firstName.dispose();
     _middleName.dispose();
     _lastName.dispose();
-    _suffix.dispose();
     _email.dispose();
     _phone.dispose();
     _birthDate.dispose();
@@ -120,7 +120,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       firstName: _firstName.text.trim(),
       middleName: _middleName.text.trim(),
       lastName: _lastName.text.trim(),
-      suffix: _suffix.text.trim(),
+      suffix: _selectedSuffix.isEmpty ? null : _selectedSuffix,
       email: _email.text.trim(),
       phone: _phone.text.trim(),
       birthDate: _birthDateValue,
@@ -130,6 +130,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   // == on ProfileViewData normalizes blanks, so '' and null compare equal.
   bool get _isDirty => _current != _baseline;
+
+  List<String> get _suffixChoices {
+    final savedSuffix = _baseline.suffix?.trim() ?? '';
+    return [
+      ..._suffixOptions,
+      if (savedSuffix.isNotEmpty && !_suffixOptions.contains(savedSuffix))
+        savedSuffix,
+    ];
+  }
 
   String? _required(String? value, String label) {
     final text = value?.trim() ?? '';
@@ -274,18 +283,29 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _suffix,
-                      enabled: !_isSaving,
-                      validator:
-                          widget.validators.suffix ??
-                          (value) => _maxLength(value, 'Suffix', 20),
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.next,
+                    DropdownButtonFormField<String>(
+                      initialValue: _selectedSuffix,
                       decoration: const InputDecoration(
                         labelText: 'Suffix',
                         prefixIcon: Icon(Icons.tag),
                       ),
+                      items: [
+                        const DropdownMenuItem(
+                          value: _noSuffix,
+                          child: Text('None'),
+                        ),
+                        for (final suffix in _suffixChoices)
+                          DropdownMenuItem(value: suffix, child: Text(suffix)),
+                      ],
+                      onChanged: _isSaving
+                          ? null
+                          : (value) {
+                              if (value == null) return;
+                              setState(() => _selectedSuffix = value);
+                            },
+                      validator:
+                          widget.validators.suffix ??
+                          (value) => _maxLength(value, 'Suffix', 20),
                     ),
                     const SizedBox(height: 16),
                     TextFormField(

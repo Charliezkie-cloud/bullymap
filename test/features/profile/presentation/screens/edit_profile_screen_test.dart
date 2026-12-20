@@ -30,6 +30,13 @@ FilledButton _saveButton(WidgetTester tester) {
   return tester.widget<FilledButton>(find.byType(FilledButton));
 }
 
+Future<void> _selectSuffix(WidgetTester tester, String label) async {
+  await tester.tap(find.byType(DropdownButtonFormField<String>));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label).last);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   const savedProfile = ProfileViewData(
     firstName: 'Juan',
@@ -254,5 +261,131 @@ void main() {
 
     expect(find.text('Jan 5, 1990'), findsNothing);
     expect(_saveButton(tester).onPressed, isNotNull);
+  });
+
+  testWidgets('suffix dropdown lists None and the standard suffixes', (
+    tester,
+  ) async {
+    await _pump(tester, _app(EditProfileScreen(onSubmit: (_) async {})));
+
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+
+    for (final label in ['None', 'Jr.', 'Sr.', 'II', 'III', 'IV', 'V']) {
+      expect(find.text(label), findsWidgets);
+    }
+  });
+
+  testWidgets('suffix dropdown saves the selected suffix', (tester) async {
+    ProfileViewData? submitted;
+    await _pump(
+      tester,
+      _launcher(
+        () => EditProfileScreen(onSubmit: (values) async => submitted = values),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'First name'),
+      'Juan',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Last name'),
+      'Dela Cruz',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email'),
+      'juan@example.com',
+    );
+    await _selectSuffix(tester, 'Jr.');
+    await tester.tap(find.text('Create profile'));
+    await tester.pumpAndSettle();
+
+    expect(submitted?.suffix, 'Jr.');
+    expect(submitted?.displayName, 'Juan Dela Cruz Jr.');
+  });
+
+  testWidgets('None clears the saved suffix', (tester) async {
+    ProfileViewData? submitted;
+    const initial = ProfileViewData(
+      firstName: 'Juan',
+      lastName: 'Dela Cruz',
+      email: 'juan@example.com',
+      suffix: 'Jr.',
+    );
+    await _pump(
+      tester,
+      _launcher(
+        () => EditProfileScreen(
+          initial: initial,
+          onSubmit: (values) async => submitted = values,
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await _selectSuffix(tester, 'None');
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+
+    expect(submitted?.suffix, isNull);
+    expect(submitted?.displayName, 'Juan Dela Cruz');
+  });
+
+  testWidgets('unknown saved suffix remains selectable', (tester) async {
+    const initial = ProfileViewData(
+      firstName: 'Juan',
+      lastName: 'Dela Cruz',
+      email: 'juan@example.com',
+      suffix: 'Esq.',
+    );
+    await _pump(
+      tester,
+      _app(EditProfileScreen(initial: initial, onSubmit: (_) async {})),
+    );
+
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Esq.'), findsWidgets);
+    expect(find.text('None'), findsOneWidget);
+    expect(find.text('V'), findsOneWidget);
+  });
+
+  testWidgets('suffix validator validates the selected value', (tester) async {
+    ProfileViewData? submitted;
+    await _pump(
+      tester,
+      _app(
+        EditProfileScreen(
+          validators: EditProfileValidators(
+            suffix: (value) => value == 'V' ? 'V is not allowed' : null,
+          ),
+          onSubmit: (values) async => submitted = values,
+        ),
+      ),
+    );
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'First name'),
+      'Juan',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Last name'),
+      'Dela Cruz',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email'),
+      'juan@example.com',
+    );
+    await _selectSuffix(tester, 'V');
+    await tester.tap(find.text('Create profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('V is not allowed'), findsOneWidget);
+    expect(submitted, isNull);
   });
 }

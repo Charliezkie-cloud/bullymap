@@ -68,7 +68,7 @@ class ProfileViewData {
     'Dec',
   ];
 
-  static const _suffixes = {'jr', 'sr', 'ii', 'iii', 'iv'};
+  static const _suffixes = {'jr', 'sr', 'ii', 'iii', 'iv', 'v'};
 
   static String formatDate(DateTime date) {
     return '${_months[date.month - 1]} ${date.day}, ${date.year}';

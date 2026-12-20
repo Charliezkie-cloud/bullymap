@@ -16,6 +16,17 @@ void main() {
       );
     });
 
+    test('initials skip the V suffix', () {
+      expect(
+        const ProfileViewData(
+          firstName: 'Charles',
+          lastName: 'Tinoy',
+          suffix: 'V',
+        ).initials,
+        'CT',
+      );
+    });
+
     test('uses a single initial for a one-word name', () {
       expect(
         const ProfileViewData(firstName: 'juan', lastName: '').initials,
