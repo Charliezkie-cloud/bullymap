@@ -1,5 +1,4 @@
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
-import 'package:bullymap/widgets/banner_ad_skeleton.dart';
 import 'package:bullymap/widgets/skeleton_views.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -53,7 +52,6 @@ class MapCategoryResultSheet extends StatelessWidget {
   final ValueChanged<PinnedLocation> onSelected;
   final VoidCallback onAdvertise;
   final ScrollController scrollController;
-  final Widget? ad;
 
   const MapCategoryResultSheet({
     super.key,
@@ -66,7 +64,6 @@ class MapCategoryResultSheet extends StatelessWidget {
     required this.scrollController,
     this.isLoading = false,
     this.errorMessage,
-    this.ad,
   });
 
   // Widget methods
@@ -74,7 +71,6 @@ class MapCategoryResultSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final adWidget = ad;
 
     return Material(
       color: colors.surface,
@@ -135,13 +131,6 @@ class MapCategoryResultSheet extends StatelessWidget {
               ),
 
               const SizedBox(height: 12),
-
-              if (adWidget != null &&
-                  errorMessage == null &&
-                  (isLoading || locations.isNotEmpty)) ...[
-                if (isLoading) const BannerAdSkeleton() else adWidget,
-                const SizedBox(height: 12),
-              ],
 
               Expanded(child: _buildBody()),
             ],

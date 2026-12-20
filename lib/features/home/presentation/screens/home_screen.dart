@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:bullymap/core/config/admob_config.dart';
 import 'package:bullymap/core/services/location_service.dart';
 import 'package:bullymap/core/services/pip_service.dart';
 import 'package:bullymap/core/services/place_pin_bridge.dart';
@@ -15,7 +14,6 @@ import 'package:bullymap/features/home/data/services/location_search_service.dar
 import 'package:bullymap/features/home/data/models/location_suggestion.dart';
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
 import 'package:bullymap/features/home/presentation/screens/advertise_location_screen.dart';
-import 'package:bullymap/features/home/presentation/widgets/home_sheet_banner_ad.dart';
 import 'package:bullymap/features/home/presentation/widgets/location_details_sheet.dart';
 import 'package:bullymap/features/home/presentation/widgets/location_service_dialog.dart';
 import 'package:bullymap/features/home/presentation/widgets/main_map.dart';
@@ -983,9 +981,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final keyboardHeight = MediaQuery.of(context).viewInsets.bottom;
     final isInPipMode = PipService.isInPipMode.value;
-    final searchBannerUnitId = AdMobConfig.searchBannerUnitId;
-    final categoryBannerUnitId = AdMobConfig.categoryBannerUnitId;
-    final locationBannerUnitId = AdMobConfig.locationBannerUnitId;
 
     return Scaffold(
       resizeToAvoidBottomInset: true,
@@ -1134,14 +1129,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         onRetry: _reloadSelectedCategory,
                         onSelected: _onCategoryLocationTapped,
                         onAdvertise: _onAdvertisePressed,
-                        ad:
-                            _showSearchResults &&
-                                !_showLocationSheet &&
-                                categoryBannerUnitId != null
-                            ? HomeSheetBannerAd(
-                                adUnitId: categoryBannerUnitId,
-                              )
-                            : null,
                       );
                     }
 
@@ -1151,14 +1138,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       scrollController: scrollController,
                       onClose: _onCloseSearchResults,
                       onSelected: _onSearchResultTapped,
-                      ad:
-                          _showSearchResults &&
-                              !_showLocationSheet &&
-                              searchBannerUnitId != null
-                          ? HomeSheetBannerAd(
-                              adUnitId: searchBannerUnitId,
-                            )
-                          : null,
                     );
                   },
                 ),
@@ -1208,12 +1187,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           selectedLocation == null || !_hasLocalProfile
                           ? null
                           : () => _onToggleFavorite(selectedLocation),
-                      ad:
-                          _showLocationSheet && locationBannerUnitId != null
-                          ? HomeSheetBannerAd(
-                              adUnitId: locationBannerUnitId,
-                            )
-                          : null,
                     );
                   },
                 ),

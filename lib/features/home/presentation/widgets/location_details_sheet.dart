@@ -1,6 +1,5 @@
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
 import 'package:bullymap/features/home/presentation/widgets/location_logo.dart';
-import 'package:bullymap/widgets/banner_ad_skeleton.dart';
 import 'package:bullymap/widgets/skeleton_views.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,7 +30,6 @@ class LocationDetailsSheet extends StatelessWidget {
   final bool isFavorite;
   final bool isFavoriteLoading;
   final VoidCallback? onToggleFavorite;
-  final Widget? ad;
 
   const LocationDetailsSheet({
     super.key,
@@ -46,7 +44,6 @@ class LocationDetailsSheet extends StatelessWidget {
     this.isFavorite = false,
     this.isFavoriteLoading = false,
     this.onToggleFavorite,
-    this.ad,
   });
 
   // Widget methods
@@ -54,7 +51,6 @@ class LocationDetailsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final selectedLocation = location;
-    final adWidget = ad;
 
     return Container(
       decoration: BoxDecoration(
@@ -152,12 +148,6 @@ class LocationDetailsSheet extends StatelessWidget {
                   ],
                 ),
               ),
-
-              if (adWidget != null && (isLoading || selectedLocation != null))
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: isLoading ? const BannerAdSkeleton() : adWidget,
-                ),
             ],
           ),
         ),

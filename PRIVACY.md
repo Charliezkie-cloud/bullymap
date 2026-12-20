@@ -1,6 +1,6 @@
 # Bully Map Privacy Policy
 
-**Last updated: December 16, 2026**
+**Last updated: December 20, 2026**
 
 Bully Map is a map and navigation app for people aged 13 and older. This policy explains what information the app uses, where it is stored, and when it is shared with service providers.
 
@@ -33,24 +33,15 @@ Voice search starts only when you tap the microphone. Bully Map uses the speech-
 
 You can deny or revoke microphone and speech-recognition permissions in your device settings. The speech service provider's own privacy terms and settings apply to its processing.
 
-## Advertising and consent
-
-The app integrates Google Mobile Ads and Google's User Messaging Platform (UMP) for ad requests and consent choices. The current source configuration uses Google's sample test ad units in release builds; it does not contain live ad-unit IDs. If production advertising is enabled, the types of ads shown can depend on your location, the consent choices presented to you, and the publisher and Google settings for the app.
-
-Google defines personalized ads as ads selected using past activity or inferred interests. Non-personalized ads use current context instead, though ad identifiers may still be used for purposes such as frequency limits and aggregated reporting. The app does not explicitly force ad requests to be personalized or non-personalized. Where Google requires a consent message, UMP presents it; a privacy-options control is available in the app when UMP says one is required.
-
-Google's Mobile Ads SDK may automatically collect and share information for ad delivery, measurement, analytics, and fraud prevention. Depending on the SDK and settings, this may include IP address, ad views and taps, diagnostics, and device or advertising identifiers. See [Google's privacy policy](https://policies.google.com/privacy), [Google's Mobile Ads data disclosure](https://developers.google.com/admob/android/privacy/play-data-disclosure), and [Google's explanation of personalized and non-personalized ads](https://support.google.com/admob/answer/7676680).
-
 ## Analytics and crash reporting
 
-Bully Map does not include a separate app-level analytics or crash-reporting service in the current codebase. Mapbox and Google SDKs may collect the telemetry, diagnostic, and ad-related information described above.
+Bully Map does not include a separate app-level analytics or crash-reporting service in the current codebase. Mapbox may collect the telemetry described above.
 
 ## Your choices
 
 - Control location, microphone, and speech-recognition access through your device settings.
 - Remove individual favorites in the app.
 - Delete the app to remove its local app data from the device. System backups, if enabled, are managed separately by your device or platform provider.
-- Use the ad privacy options in Bully Map when that option is made available by UMP.
 
 ## Children
 

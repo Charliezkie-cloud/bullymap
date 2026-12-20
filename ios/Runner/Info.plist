@@ -24,8 +24,6 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
-	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-3940256099942544~1458002511</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
@@ -34,15 +32,6 @@
 	<string>Bullymap uses the microphone so you can search places by voice.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Bullymap uses speech recognition to turn your voice into search text.</string>
-	<key>NSUserTrackingUsageDescription</key>
-	<string>Bullymap uses your advertising identifier to show relevant ads and measure ad performance.</string>
-	<key>SKAdNetworkItems</key>
-	<array>
-		<dict>
-			<key>SKAdNetworkIdentifier</key>
-			<string>cstr6suwn9.skadnetwork</string>
-		</dict>
-	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

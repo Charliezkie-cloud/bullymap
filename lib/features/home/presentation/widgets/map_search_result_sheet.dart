@@ -1,5 +1,4 @@
 import 'package:bullymap/features/home/data/models/location_suggestion.dart';
-import 'package:bullymap/widgets/banner_ad_skeleton.dart';
 import 'package:bullymap/widgets/skeleton_views.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -43,7 +42,6 @@ class MapSearchResultSheet extends StatelessWidget {
   final ValueChanged<LocationSuggestion>? onSelected;
   final VoidCallback onClose;
   final ScrollController scrollController;
-  final Widget? ad;
 
   const MapSearchResultSheet({
     super.key,
@@ -52,7 +50,6 @@ class MapSearchResultSheet extends StatelessWidget {
     required this.scrollController,
     this.onSelected,
     this.isLoading = false,
-    this.ad,
   });
 
   // Widget methods
@@ -60,7 +57,6 @@ class MapSearchResultSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final adWidget = ad;
 
     return Material(
       color: colors.surface,
@@ -121,12 +117,6 @@ class MapSearchResultSheet extends StatelessWidget {
               ),
 
               const SizedBox(height: 12),
-
-              if (adWidget != null &&
-                  (isLoading || suggestions.isNotEmpty)) ...[
-                if (isLoading) const BannerAdSkeleton() else adWidget,
-                const SizedBox(height: 12),
-              ],
 
               Expanded(
                 child: isLoading
