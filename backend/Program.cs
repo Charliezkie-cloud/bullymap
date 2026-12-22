@@ -1,5 +1,7 @@
 
+using backend.Data;
 using backend.Middleware;
+using Microsoft.EntityFrameworkCore;
 
 namespace backend
 {
@@ -10,6 +12,15 @@ namespace backend
       var builder = WebApplication.CreateBuilder(args);
 
       // Add services to the container.
+
+      var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+      if (string.IsNullOrWhiteSpace(connectionString))
+      {
+        throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
+      }
+
+      builder.Services.AddDbContext<ApplicationDbContext>(options =>
+        options.UseSqlServer(connectionString, sqlServerOptions => sqlServerOptions.UseNetTopologySuite()));
 
       builder.Services.AddControllers();
       // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi

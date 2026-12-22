@@ -5,15 +5,16 @@ Guidance for AI coding agents and contributors working on the Bully Map backend 
 ## Project Overview
 
 - ASP.NET Core Web API on .NET 11 (`net11.0`) using MVC controllers.
-- Current state: a scaffold with one health endpoint, one route-scoped middleware, and OpenAPI. There is no database, authentication, service layer, or test project yet.
+- Current state: a scaffold with one health endpoint, one route-scoped middleware, and OpenAPI. The database schema is modeled with EF Core, but there are no migrations, database-backed endpoints, authentication, service layer, or test project yet.
 - `Nullable` and `ImplicitUsings` are enabled in `backend.csproj`.
-- Only NuGet dependency: `Microsoft.AspNetCore.OpenApi` 11.0.1. Prefer built-in framework features before adding packages.
+- NuGet dependencies: `Microsoft.AspNetCore.OpenApi`, `Microsoft.EntityFrameworkCore.SqlServer`, and `Microsoft.EntityFrameworkCore.SqlServer.NetTopologySuite` 11.0.1, plus `Microsoft.EntityFrameworkCore.Design` 11.0.1 for design-time tooling. Prefer built-in framework features before adding packages.
 - Official documentation: https://learn.microsoft.com/en-us/aspnet/core/?view=aspnetcore-11.0
 
 ## Database Design
 
 - [Docs/DATABASE_DESIGN.md](Docs/DATABASE_DESIGN.md) is the target-state database design. It defines the schema, relationships, invariants, admin review workflow, Flutter client mapping, and known gaps.
-- The design is not implemented. The project still has no database, entities, migrations, authentication, service layer, or sync code. Do not mistake the design for current behavior.
+- The schema is modeled by `Models/` and `Data/`, and EF Core is registered against `DefaultConnection` from `appsettings.Development.json`. The project still has no migrations, database-backed APIs, authentication, service layer, category seed data, or sync code. Do not mistake the design for current behavior.
+- EF Core cannot represent SQL Server spatial indexes in the model. The `Places.Geo` computed column is mapped, but `SIX_Places_Geo` must be created with explicit SQL in the migration that creates the schema.
 - Read the design before adding persistence, entity models, migrations, authentication, or database-backed API contracts.
 - Follow its key decisions: UUIDv7 public IDs, account-scoped ownership, admin-only catalog and category management, moderated business submissions, view-based history, and soft deletes with explicit tombstones.
 - Do not copy the Flutter client's Drift tables directly. The client uses implicit local ownership and display snapshots; the backend design is user-scoped and normalized.
@@ -27,6 +28,7 @@ Run from this directory:
 - Run with the HTTP profile: `dotnet run --launch-profile http` (http://localhost:5194)
 - Run with the HTTPS profile: `dotnet run --launch-profile https` (https://localhost:7052, http://localhost:5194)
 - Format: `dotnet format`; verify only: `dotnet format --verify-no-changes`
+- Inspect the EF model in Development: `$env:ASPNETCORE_ENVIRONMENT='Development'; dotnet ef dbcontext info`
 
 - There is no `.editorconfig`. Existing files use 2-space indentation, and formatter defaults may not match that style. Match the surrounding style by hand and do not run a repo-wide format as part of an unrelated change.
 - There is no test project, so `dotnet test` is not a current check. Add a test project before relying on it.
@@ -40,8 +42,9 @@ Program.cs                     Composition root: services, middleware pipeline, 
 Controllers/                   HTTP controllers
 DTOs/
   Health/                      Health request/response contracts
+Data/                          ApplicationDbContext and per-entity EF Core configurations
 Middleware/                    Custom middleware and registration extensions
-Models/                        Domain/entity models (empty; keep the placeholder file)
+Models/                        Domain/entity and enum models for the database design
 Properties/launchSettings.json Launch profiles (http, https)
 appsettings.json               Base configuration
 appsettings.Development.json   Development overrides
@@ -51,7 +54,7 @@ backend.http                   Ready-made requests for local testing
 ```
 
 - Preserve this structure unless a change is necessary.
-- `Services/` and `Data/` do not exist yet. Create them only when the first service or data-access code needs them.
+- `Services/` does not exist yet. Create it only when the first service needs it.
 - Do not delete the `Models/DO NOT DELETE` placeholder file.
 
 ## Current API and Pipeline
@@ -65,12 +68,13 @@ backend.http                   Ready-made requests for local testing
 
 ### Request pipeline order (`Program.cs`)
 
-1. `AddControllers()` and `AddOpenApi()`
-2. `MapOpenApi()` (Development only)
-3. `UseWhen` matching paths starting with `/api/health`, which branches to `UseHealthMiddleware()`
-4. `UseHttpsRedirection()`
-5. `UseAuthorization()`
-6. `MapControllers()`
+1. `AddDbContext<ApplicationDbContext>()` with SQL Server and NetTopologySuite, reading `DefaultConnection` (startup fails if it is missing)
+2. `AddControllers()` and `AddOpenApi()`
+3. `MapOpenApi()` (Development only)
+4. `UseWhen` matching paths starting with `/api/health`, which branches to `UseHealthMiddleware()`
+5. `UseHttpsRedirection()`
+6. `UseAuthorization()`
+7. `MapControllers()`
 
 - Registration order matters; requests pass through middleware in order and responses pass back in reverse.
 - `HealthMiddleware` writes `Health Controller Status: Ok!` with `Console.WriteLine` and then calls `_next(context)`. It does not terminate the request.
