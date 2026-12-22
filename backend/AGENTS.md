@@ -10,6 +10,15 @@ Guidance for AI coding agents and contributors working on the Bully Map backend 
 - Only NuGet dependency: `Microsoft.AspNetCore.OpenApi` 11.0.1. Prefer built-in framework features before adding packages.
 - Official documentation: https://learn.microsoft.com/en-us/aspnet/core/?view=aspnetcore-11.0
 
+## Database Design
+
+- [Docs/DATABASE_DESIGN.md](Docs/DATABASE_DESIGN.md) is the target-state database design. It defines the schema, relationships, invariants, admin review workflow, Flutter client mapping, and known gaps.
+- The design is not implemented. The project still has no database, entities, migrations, authentication, service layer, or sync code. Do not mistake the design for current behavior.
+- Read the design before adding persistence, entity models, migrations, authentication, or database-backed API contracts.
+- Follow its key decisions: UUIDv7 public IDs, account-scoped ownership, admin-only catalog and category management, moderated business submissions, view-based history, and soft deletes with explicit tombstones.
+- Do not copy the Flutter client's Drift tables directly. The client uses implicit local ownership and display snapshots; the backend design is user-scoped and normalized.
+- Keep [Docs/DATABASE_DESIGN.md](Docs/DATABASE_DESIGN.md) updated when the schema, data rules, or moderation workflow changes.
+
 ## Commands
 
 Run from this directory:
