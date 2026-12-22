@@ -1,7 +1,15 @@
 
+using System.Text;
+using System.Threading.RateLimiting;
 using backend.Data;
 using backend.Middleware;
+using backend.Models;
+using backend.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 
 namespace backend
 {
@@ -21,6 +29,64 @@ namespace backend
 
       builder.Services.AddDbContext<ApplicationDbContext>(options =>
         options.UseSqlServer(connectionString, sqlServerOptions => sqlServerOptions.UseNetTopologySuite()));
+
+      builder.Services.AddOptions<JwtOptions>()
+        .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
+        .Validate(
+          options => !string.IsNullOrWhiteSpace(options.Issuer),
+          "Jwt:Issuer is required.")
+        .Validate(
+          options => !string.IsNullOrWhiteSpace(options.Audience),
+          "Jwt:Audience is required.")
+        .Validate(
+          options => Encoding.UTF8.GetByteCount(options.SigningKey) >= 32,
+          "Jwt:SigningKey must be at least 32 bytes.")
+        .Validate(
+          options => options.ExpirationMinutes > 0,
+          "Jwt:ExpirationMinutes must be positive.")
+        .ValidateOnStart();
+
+      builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+      builder.Services.AddScoped<AuthService>();
+
+      builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        .AddJwtBearer();
+      builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+        .Configure<IOptions<JwtOptions>>((options, jwtOptions) =>
+        {
+          var jwt = jwtOptions.Value;
+          options.MapInboundClaims = false;
+          options.TokenValidationParameters = new TokenValidationParameters
+          {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
+            ValidateLifetime = true,
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+            ClockSkew = TimeSpan.FromMinutes(1),
+            NameClaimType = "sub",
+            RoleClaimType = "role"
+          };
+        });
+
+      builder.Services.AddRateLimiter(options =>
+      {
+        options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+        options.AddPolicy("auth", httpContext =>
+          RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+              PermitLimit = 10,
+              Window = TimeSpan.FromMinutes(1),
+              QueueLimit = 0,
+              QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+              AutoReplenishment = true
+            }));
+      });
 
       builder.Services.AddControllers();
       // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -48,6 +114,10 @@ namespace backend
       );
 
       app.UseHttpsRedirection();
+
+      app.UseRateLimiter();
+
+      app.UseAuthentication();
 
       app.UseAuthorization();
 

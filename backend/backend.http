@@ -5,6 +5,36 @@ Accept: application/json
 
 ###
 
+# Registration creates an account and profile. Use a unique email for each run.
+POST {{backend_HostAddress}}/api/auth/register
+Content-Type: application/json
+Accept: application/json
+
+{
+  "email": "new.user@example.com",
+  "password": "Example-pass-2026!",
+  "firstName": "Charles",
+  "middleName": "Henry",
+  "lastName": "Tinoy",
+  "suffix": "Jr.",
+  "birthDate": "1998-05-20",
+  "phone": "+639171234567",
+  "location": "Cebu City"
+}
+
+###
+
+POST {{backend_HostAddress}}/api/auth/login
+Content-Type: application/json
+Accept: application/json
+
+{
+  "email": "new.user@example.com",
+  "password": "Example-pass-2026!"
+}
+
+###
+
 GET {{backend_HostAddress}}/weatherforecast/
 Accept: application/json
 

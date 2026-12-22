@@ -5,15 +5,15 @@ Guidance for AI coding agents and contributors working on the Bully Map backend 
 ## Project Overview
 
 - ASP.NET Core Web API on .NET 11 (`net11.0`) using MVC controllers.
-- Current state: a scaffold with one health endpoint, one route-scoped middleware, and OpenAPI. The database schema is modeled with EF Core, but there are no migrations, database-backed endpoints, authentication, service layer, or test project yet.
+- Current state: health and authentication endpoints, JWT bearer authentication, one route-scoped middleware, OpenAPI, and an initial EF Core migration. The schema models accounts, profiles, places, submissions, favorites, and views; most database-backed APIs, email verification, password recovery, refresh tokens, and an automated test project do not exist yet.
 - `Nullable` and `ImplicitUsings` are enabled in `backend.csproj`.
-- NuGet dependencies: `Microsoft.AspNetCore.OpenApi`, `Microsoft.EntityFrameworkCore.SqlServer`, and `Microsoft.EntityFrameworkCore.SqlServer.NetTopologySuite` 11.0.1, plus `Microsoft.EntityFrameworkCore.Design` 11.0.1 for design-time tooling. Prefer built-in framework features before adding packages.
+- NuGet dependencies: `Microsoft.AspNetCore.Authentication.JwtBearer`, `Microsoft.AspNetCore.OpenApi`, `Microsoft.EntityFrameworkCore.SqlServer`, and `Microsoft.EntityFrameworkCore.SqlServer.NetTopologySuite` 11.0.1, plus `Microsoft.EntityFrameworkCore.Design` 11.0.1 for design-time tooling. `Microsoft.Bcl.Cryptography` 10.0.16 is referenced directly to keep the patched transitive version used by the SQL client and JWT stack. Prefer built-in framework features before adding packages.
 - Official documentation: https://learn.microsoft.com/en-us/aspnet/core/?view=aspnetcore-11.0
 
 ## Database Design
 
 - [Docs/DATABASE_DESIGN.md](Docs/DATABASE_DESIGN.md) is the target-state database design. It defines the schema, relationships, invariants, admin review workflow, Flutter client mapping, and known gaps.
-- The schema is modeled by `Models/` and `Data/`, and EF Core is registered against `DefaultConnection` from `appsettings.Development.json`. The project still has no migrations, database-backed APIs, authentication, service layer, category seed data, or sync code. Do not mistake the design for current behavior.
+- The schema is modeled by `Models/` and `Data/`, has an initial migration in `Migrations/`, and EF Core is registered against `DefaultConnection` from `appsettings.Development.json`. Registration and login now use the account and profile tables; the remaining APIs, category seed data, and sync code do not exist. Do not mistake the design for current behavior.
 - EF Core cannot represent SQL Server spatial indexes in the model. The `Places.Geo` computed column is mapped, but `SIX_Places_Geo` must be created with explicit SQL in the migration that creates the schema.
 - Read the design before adding persistence, entity models, migrations, authentication, or database-backed API contracts.
 - Follow its key decisions: UUIDv7 public IDs, account-scoped ownership, admin-only catalog and category management, moderated business submissions, view-based history, and soft deletes with explicit tombstones.
@@ -27,6 +27,7 @@ Run from this directory:
 - Build: `dotnet build` (equivalent: `dotnet build backend.slnx`)
 - Run with the HTTP profile: `dotnet run --launch-profile http` (http://localhost:5194)
 - Run with the HTTPS profile: `dotnet run --launch-profile https` (https://localhost:7052, http://localhost:5194)
+- Set the JWT signing key before running: `$env:Jwt__SigningKey='<at least 32 bytes>'`. It is required but never committed.
 - Format: `dotnet format`; verify only: `dotnet format --verify-no-changes`
 - Inspect the EF model in Development: `$env:ASPNETCORE_ENVIRONMENT='Development'; dotnet ef dbcontext info`
 
@@ -41,10 +42,12 @@ Build after every code change, and exercise changed endpoints with `backend.http
 Program.cs                     Composition root: services, middleware pipeline, endpoint mapping
 Controllers/                   HTTP controllers
 DTOs/
+  Auth/                        Registration/login request and response contracts
   Health/                      Health request/response contracts
 Data/                          ApplicationDbContext and per-entity EF Core configurations
 Middleware/                    Custom middleware and registration extensions
 Models/                        Domain/entity and enum models for the database design
+Services/                      Application services, including authentication and JWT settings
 Properties/launchSettings.json Launch profiles (http, https)
 appsettings.json               Base configuration
 appsettings.Development.json   Development overrides
@@ -54,7 +57,7 @@ backend.http                   Ready-made requests for local testing
 ```
 
 - Preserve this structure unless a change is necessary.
-- `Services/` does not exist yet. Create it only when the first service needs it.
+- `Services/` contains application services kept out of controllers. Add a service only when there is real behavior to own.
 - Do not delete the `Models/DO NOT DELETE` placeholder file.
 
 ## Current API and Pipeline
@@ -62,23 +65,41 @@ backend.http                   Ready-made requests for local testing
 ### Endpoints
 
 - `GET /api/health` → `200 OK` with body `{"status":"Ok"}`, produced from `HealthResponseDto`.
+- `POST /api/auth/register` → `201 Created` with a JWT and the new user/profile; validation failures return `400`, an active duplicate email returns `409`.
+- `POST /api/auth/login` → `200 OK` with the same JWT response shape; missing fields return `400`, bad or deleted credentials return one generic `401`.
 - OpenAPI document: `/openapi/v1.json`. `AddOpenApi()` is registered always; `MapOpenApi()` and the document endpoint exist only in Development. There is no Swagger UI.
 - The health endpoint is a normal controller action. It is not ASP.NET Core Health Checks; `AddHealthChecks()` and `MapHealthChecks()` are not used.
-- `backend.http` still contains a `/weatherforecast/` request from the project template. That endpoint does not exist. Use `/api/health` and `/openapi/v1.json` instead.
+- `backend.http` contains auth examples and a leftover `/weatherforecast/` request from the template. That endpoint does not exist.
+
+### Authentication
+
+- `AuthService` owns validation, password hashing, user/profile creation, login verification, and token issuance. The controller only maps results to HTTP.
+- Registration creates one `User` and one `Profile` in a single `SaveChangesAsync` call. It always assigns `Member`; roles never come from the request.
+- Passwords are hashed with the framework `PasswordHasher<User>`. Login accepts the same password without trimming and rehashes when requested.
+- Tokens are HS256 JWTs with the public UUIDv7 as `sub`, plus `email`, `role`, and `jti`. They expire after the configured lifetime; there are no refresh tokens, revocation, email verification, or password recovery.
+- Access tokens are returned only in the response body. Signing keys and passwords must never be logged, committed, or returned.
+- The signing key is read from `Jwt:SigningKey` through environment configuration/user secrets and must be at least 32 bytes. Issuer, audience, and access-token minutes are non-secret settings in `appsettings.json`. Startup fails when required JWT settings are invalid.
+- Auth endpoints have a fixed-window limit of 10 requests per minute per connection IP.
+- Registration trims strings and rejects invalid characters instead of stripping them. Unicode letters and combining marks, spaces, apostrophes, hyphens, and periods are allowed in names; digits, emoji, and other symbols are rejected. Suffix must be blank or one of `Jr.`, `Sr.`, `II`, `III`, `IV`, or `V`. Email is a practical ASCII address with no consecutive/leading/trailing local-part dots. Phone must be E.164. Location allows letters, digits, spaces, comma, period, apostrophe, hyphen, slash, and `#`. Passwords are never character-filtered.
+- There is no server profile-update endpoint; the Flutter profile screen remains local.
 
 ### Request pipeline order (`Program.cs`)
 
 1. `AddDbContext<ApplicationDbContext>()` with SQL Server and NetTopologySuite, reading `DefaultConnection` (startup fails if it is missing)
-2. `AddControllers()` and `AddOpenApi()`
-3. `MapOpenApi()` (Development only)
-4. `UseWhen` matching paths starting with `/api/health`, which branches to `UseHealthMiddleware()`
-5. `UseHttpsRedirection()`
-6. `UseAuthorization()`
-7. `MapControllers()`
+2. JWT options validation, `IPasswordHasher<User>`, and `AuthService`
+3. `AddAuthentication().AddJwtBearer()` and `AddRateLimiter()`
+4. `AddControllers()` and `AddOpenApi()`
+5. `MapOpenApi()` (Development only)
+6. `UseWhen` matching paths starting with `/api/health`, which branches to `UseHealthMiddleware()`
+7. `UseHttpsRedirection()`
+8. `UseRateLimiter()`
+9. `UseAuthentication()`
+10. `UseAuthorization()`
+11. `MapControllers()`
 
 - Registration order matters; requests pass through middleware in order and responses pass back in reverse.
 - `HealthMiddleware` writes `Health Controller Status: Ok!` with `Console.WriteLine` and then calls `_next(context)`. It does not terminate the request.
-- `UseAuthorization()` is registered without authentication being configured. Do not treat endpoints as protected until authentication is added.
+- JWT validation is configured, but the only endpoints are anonymous health and auth actions. Add `[Authorize]` to future protected endpoints rather than changing the auth endpoints.
 - Keep `Program.cs` limited to composition: service registration, middleware registration, and endpoint mapping.
 - Put request-path branching in `Program.cs` via `UseWhen`; keep the middleware logic itself in `Middleware/`.
 
@@ -165,7 +186,7 @@ return Ok(item);
 
 ## Controllers, DTOs, and HTTP
 
-- Use `[ApiController]` on API controllers and inherit from `ControllerBase`. The existing controller is `HealthController` with `[Route("api/[controller]")]`.
+- Use `[ApiController]` on API controllers and inherit from `ControllerBase`. Existing controllers use `[Route("api/[controller]")]`.
 - Use plural resource names for new collection endpoints (for example `/api/users`). The existing `/api/health` route matches `HealthController`; do not rename it.
 - Use `[HttpGet]`, `[HttpPost]`, `[HttpPut]`, `[HttpPatch]`, and `[HttpDelete]` according to HTTP semantics.
 - Use route parameters for resource identifiers and query parameters for filtering, sorting, searching, and pagination.
@@ -207,7 +228,7 @@ return Ok(item);
 - Never hardcode API keys, passwords, connection strings, or other secrets. Put non-sensitive defaults in `appsettings.json` and secrets in environment variables or user secrets.
 - Keep development and production configuration separate, and do not hardcode environment-specific URLs or settings.
 - Use `ILogger<T>` for new logging. `HealthMiddleware` currently uses `Console.WriteLine`; treat that as existing code, not a pattern to copy.
-- Validate and sanitize untrusted input. When data access is added, use parameterized queries. When CORS or authentication is added, configure explicit trusted origins and proper authentication and authorization instead of leaving endpoints open.
+- Validate and sanitize untrusted input. Keep using parameterized queries through EF Core. Configure CORS with explicit trusted origins before adding browser clients, and protect new resource endpoints with authentication and role authorization instead of leaving them open.
 - Use rate limiting for endpoints susceptible to abuse when they are introduced.
 
 ## Testing
