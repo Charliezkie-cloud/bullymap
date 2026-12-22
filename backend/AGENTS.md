@@ -1,0 +1,215 @@
+# AGENTS.md
+
+Guidance for AI coding agents and contributors working on the Bully Map backend API.
+
+## Project Overview
+
+- ASP.NET Core Web API on .NET 11 (`net11.0`) using MVC controllers.
+- Current state: a scaffold with one health endpoint, one route-scoped middleware, and OpenAPI. There is no database, authentication, service layer, or test project yet.
+- `Nullable` and `ImplicitUsings` are enabled in `backend.csproj`.
+- Only NuGet dependency: `Microsoft.AspNetCore.OpenApi` 11.0.1. Prefer built-in framework features before adding packages.
+- Official documentation: https://learn.microsoft.com/en-us/aspnet/core/?view=aspnetcore-11.0
+
+## Commands
+
+Run from this directory:
+
+- Build: `dotnet build` (equivalent: `dotnet build backend.slnx`)
+- Run with the HTTP profile: `dotnet run --launch-profile http` (http://localhost:5194)
+- Run with the HTTPS profile: `dotnet run --launch-profile https` (https://localhost:7052, http://localhost:5194)
+- Format: `dotnet format`; verify only: `dotnet format --verify-no-changes`
+
+- There is no `.editorconfig`. Existing files use 2-space indentation, and formatter defaults may not match that style. Match the surrounding style by hand and do not run a repo-wide format as part of an unrelated change.
+- There is no test project, so `dotnet test` is not a current check. Add a test project before relying on it.
+
+Build after every code change, and exercise changed endpoints with `backend.http` or an HTTP client.
+
+## Project Structure
+
+```
+Program.cs                     Composition root: services, middleware pipeline, endpoint mapping
+Controllers/                   HTTP controllers
+DTOs/
+  Health/                      Health request/response contracts
+Middleware/                    Custom middleware and registration extensions
+Models/                        Domain/entity models (empty; keep the placeholder file)
+Properties/launchSettings.json Launch profiles (http, https)
+appsettings.json               Base configuration
+appsettings.Development.json   Development overrides
+backend.csproj                 Project configuration and package references
+backend.slnx                   Solution
+backend.http                   Ready-made requests for local testing
+```
+
+- Preserve this structure unless a change is necessary.
+- `Services/` and `Data/` do not exist yet. Create them only when the first service or data-access code needs them.
+- Do not delete the `Models/DO NOT DELETE` placeholder file.
+
+## Current API and Pipeline
+
+### Endpoints
+
+- `GET /api/health` → `200 OK` with body `{"status":"Ok"}`, produced from `HealthResponseDto`.
+- OpenAPI document: `/openapi/v1.json`. `AddOpenApi()` is registered always; `MapOpenApi()` and the document endpoint exist only in Development. There is no Swagger UI.
+- The health endpoint is a normal controller action. It is not ASP.NET Core Health Checks; `AddHealthChecks()` and `MapHealthChecks()` are not used.
+- `backend.http` still contains a `/weatherforecast/` request from the project template. That endpoint does not exist. Use `/api/health` and `/openapi/v1.json` instead.
+
+### Request pipeline order (`Program.cs`)
+
+1. `AddControllers()` and `AddOpenApi()`
+2. `MapOpenApi()` (Development only)
+3. `UseWhen` matching paths starting with `/api/health`, which branches to `UseHealthMiddleware()`
+4. `UseHttpsRedirection()`
+5. `UseAuthorization()`
+6. `MapControllers()`
+
+- Registration order matters; requests pass through middleware in order and responses pass back in reverse.
+- `HealthMiddleware` writes `Health Controller Status: Ok!` with `Console.WriteLine` and then calls `_next(context)`. It does not terminate the request.
+- `UseAuthorization()` is registered without authentication being configured. Do not treat endpoints as protected until authentication is added.
+- Keep `Program.cs` limited to composition: service registration, middleware registration, and endpoint mapping.
+- Put request-path branching in `Program.cs` via `UseWhen`; keep the middleware logic itself in `Middleware/`.
+
+## Code Style
+
+- Root namespace is lowercase `backend`. Use `backend.<Folder>` for folder namespaces (for example `backend.DTOs.Health`).
+- Use block-scoped `namespace` declarations, not file-scoped ones.
+- Use 2-space indentation and Allman braces. Match the surrounding file.
+- One public type per file; name the file after the public type.
+- `Program.cs` declares `backend.Program` with an explicit `Main`.
+
+Observed DTO pattern:
+
+```csharp
+namespace backend.DTOs.Health
+{
+  public class HealthResponseDto
+  {
+    public string? Status { get; set; }
+  }
+}
+```
+
+Naming and language rules:
+
+- `PascalCase`: types, methods, properties, constants, static readonly fields.
+- Prefix interfaces with `I` only when an interface is actually needed.
+- `camelCase`: locals and parameters. `_camelCase`: private instance fields.
+- Async methods end in `Async`. Booleans read as state (`isActive`, `hasPermission`).
+- Enable nullable annotations and fix warnings; use `T?` for nullable values instead of suppressing warnings.
+- Use `var` when the type is obvious from the right side; otherwise write the explicit type.
+- Use `string.Empty` instead of `""`, interpolation over concatenation, and `nameof()` for member names.
+- Use `is null` / `is not null`; use pattern matching when it improves readability.
+- Use properties, not public fields. Avoid `dynamic` and unnecessary `#region`s.
+- Do not add `ConfigureAwait(false)` in ASP.NET Core application code.
+- Keep DTOs under `DTOs/<Feature>/` with a `Dto` suffix and follow the existing class-with-nullable-properties style. Do not change existing response shapes without a concrete need.
+- Record types and interfaces are fine when they have a concrete benefit; avoid introducing abstractions for their own sake.
+
+## Control Flow
+
+- Prefer guard clauses and early returns over nested `if`/`else`. Do not write `else` after `return`, `throw`, `break`, or `continue`.
+- Use `switch` expressions for simple value-based decisions and `switch` statements for multi-branch operations.
+- Avoid nested ternaries.
+- Use `foreach` for straightforward iteration; use LINQ only when it is clearer and side-effect free. Do not use LINQ for operations with side effects.
+- Do not use exceptions for expected outcomes. Never swallow exceptions or leave `catch` blocks empty.
+
+Bad:
+
+```csharp
+if (id > 0)
+{
+  var item = await _service.GetAsync(id, cancellationToken);
+  if (item is not null)
+  {
+    return Ok(item);
+  }
+  else
+  {
+    return NotFound();
+  }
+}
+else
+{
+  return BadRequest();
+}
+```
+
+Good:
+
+```csharp
+if (id <= 0)
+{
+  return BadRequest();
+}
+
+var item = await _service.GetAsync(id, cancellationToken);
+if (item is null)
+{
+  return NotFound();
+}
+
+return Ok(item);
+```
+
+## Controllers, DTOs, and HTTP
+
+- Use `[ApiController]` on API controllers and inherit from `ControllerBase`. The existing controller is `HealthController` with `[Route("api/[controller]")]`.
+- Use plural resource names for new collection endpoints (for example `/api/users`). The existing `/api/health` route matches `HealthController`; do not rename it.
+- Use `[HttpGet]`, `[HttpPost]`, `[HttpPut]`, `[HttpPatch]`, and `[HttpDelete]` according to HTTP semantics.
+- Use route parameters for resource identifiers and query parameters for filtering, sorting, searching, and pagination.
+- Use `[FromRoute]`, `[FromQuery]`, and `[FromBody]` when explicit binding improves clarity.
+- Use `ActionResult<T>` when the response type is known and outcomes vary; use `IActionResult` for flexible responses.
+- Return appropriate status codes:
+  - `200 OK`: successful retrieval or update with a response body.
+  - `201 Created`: successful resource creation.
+  - `204 No Content`: successful operation without a response body.
+  - `400 Bad Request`: invalid request.
+  - `401 Unauthorized`: unauthenticated request.
+  - `403 Forbidden`: authenticated request without sufficient permission.
+  - `404 Not Found`: missing resource.
+  - `409 Conflict`: conflicting resource state.
+  - `500 Internal Server Error`: unexpected server failure.
+- Use `CreatedAtAction()` or `CreatedAtRoute()` when creating resources. Do not return `200 OK` for every successful operation.
+- Accept a `CancellationToken` for asynchronous work and pass it through asynchronous methods.
+- Do not expose database entities as API responses. Define request and response DTOs for new contracts.
+- Keep controller actions small and focused; do not put business logic or data access in them.
+
+## Middleware and Dependency Injection
+
+- Keep middleware in dedicated files under `Middleware/`, one class per file, with a constructor that takes `RequestDelegate` and an `InvokeAsync(HttpContext context)` method.
+- Register custom middleware through an extension method in `MiddlewareExtensions.cs` (for example `UseHealthMiddleware()`), then call that from `Program.cs`.
+- Call `await _next(context)` when the request should continue. Do not call `next` when the middleware intentionally terminates the request.
+- Use `UseWhen()` for conditional pipeline branches. Use `MapWhen()` only when branching the pipeline is appropriate.
+- Do not put business logic in middleware; prefer endpoint filters, action filters, or services when middleware is unnecessary.
+- Register dependencies explicitly in `Program.cs` or a dedicated registration extension. Use constructor injection and avoid the service locator pattern or manually constructing application services.
+- Match lifetimes to state: `Singleton` for application-wide shared instances with no scoped dependencies, `Scoped` for request-related services and (later) database contexts, and `Transient` for lightweight stateless services. Never inject a scoped service into a singleton.
+- Avoid interfaces when there is only one implementation and no practical need for an abstraction.
+
+## Validation, Errors, Security, and Configuration
+
+- Validate incoming request data at API boundaries and keep business validation separate from HTTP-specific validation.
+- Use `ProblemDetails` for consistent error responses once centralized exception handling is added. There is no exception-handling middleware or `IExceptionHandler` configured yet.
+- Never expose stack traces, database errors, secrets, or internal implementation details to clients.
+- Do not catch exceptions unless they can be handled, translated, enriched, or logged meaningfully. Log unexpected exceptions with useful context, and avoid logging the same exception in multiple layers.
+- Never log authentication tokens, passwords, personal information, or other sensitive data.
+- Never hardcode API keys, passwords, connection strings, or other secrets. Put non-sensitive defaults in `appsettings.json` and secrets in environment variables or user secrets.
+- Keep development and production configuration separate, and do not hardcode environment-specific URLs or settings.
+- Use `ILogger<T>` for new logging. `HealthMiddleware` currently uses `Console.WriteLine`; treat that as existing code, not a pattern to copy.
+- Validate and sanitize untrusted input. When data access is added, use parameterized queries. When CORS or authentication is added, configure explicit trusted origins and proper authentication and authorization instead of leaving endpoints open.
+- Use rate limiting for endpoints susceptible to abuse when they are introduced.
+
+## Testing
+
+- There is no test project yet. When tests are introduced, create a test project in the solution and run `dotnet test`.
+- Test endpoint contracts, validation, and expected failure paths, not only successful responses.
+- Keep tests independent and deterministic; do not depend on production databases or external services.
+- Use descriptive test names that state the expected behavior, and fix compiler warnings instead of ignoring them.
+
+## Git and Maintenance
+
+- Write descriptive commit messages, keep each commit focused on one logical change, and review the diff before committing.
+- Never commit secrets, local user files (for example `backend.csproj.user`), or build output; `bin/` and `obj/` are ignored by `.gitignore`.
+- Update `.gitignore` when adding new tooling or generated files.
+- Do not rewrite shared Git history without explicit permission.
+- Remove unused imports, dead code, and obsolete dependencies. Keep NuGet dependencies minimal and update them deliberately.
+- Do not leave temporary debugging statements in production code. Avoid unrelated refactoring while implementing a requested feature.
+- Keep this file updated when the API surface, pipeline, dependencies, or structure changes.
