@@ -5,7 +5,7 @@ Guidance for AI coding agents and contributors working on the Bully Map backend 
 ## Project Overview
 
 - ASP.NET Core Web API on .NET 11 (`net11.0`) using MVC controllers.
-- Current state: health and authentication endpoints, JWT bearer authentication, one route-scoped middleware, OpenAPI, and an initial EF Core migration. The schema models accounts, profiles, places, submissions, favorites, and views; most database-backed APIs, email verification, password recovery, refresh tokens, and an automated test project do not exist yet.
+- Current state: health, authentication, and category CRUD endpoints; JWT bearer authentication with role policies; one route-scoped middleware; OpenAPI; and an initial EF Core migration. The schema models accounts, profiles, categories, places, submissions, favorites, and views; most other database-backed APIs, email verification, password recovery, refresh tokens, category seed data, and an automated test project do not exist yet.
 - `Nullable` and `ImplicitUsings` are enabled in `backend.csproj`.
 - NuGet dependencies: `Microsoft.AspNetCore.Authentication.JwtBearer`, `Microsoft.AspNetCore.OpenApi`, `Microsoft.EntityFrameworkCore.SqlServer`, and `Microsoft.EntityFrameworkCore.SqlServer.NetTopologySuite` 11.0.1, plus `Microsoft.EntityFrameworkCore.Design` 11.0.1 for design-time tooling. `Microsoft.Bcl.Cryptography` 10.0.16 is referenced directly to keep the patched transitive version used by the SQL client and JWT stack. Prefer built-in framework features before adding packages.
 - Official documentation: https://learn.microsoft.com/en-us/aspnet/core/?view=aspnetcore-11.0
@@ -13,7 +13,7 @@ Guidance for AI coding agents and contributors working on the Bully Map backend 
 ## Database Design
 
 - [Docs/DATABASE_DESIGN.md](Docs/DATABASE_DESIGN.md) is the target-state database design. It defines the schema, relationships, invariants, admin review workflow, Flutter client mapping, and known gaps.
-- The schema is modeled by `Models/` and `Data/`, has an initial migration in `Migrations/`, and EF Core is registered against `DefaultConnection` from `appsettings.Development.json`. Registration and login now use the account and profile tables; the remaining APIs, category seed data, and sync code do not exist. Do not mistake the design for current behavior.
+- The schema is modeled by `Models/` and `Data/`, has an initial migration in `Migrations/`, and EF Core is registered against `DefaultConnection` from `appsettings.Development.json`. Registration, login, and category CRUD use the account, profile, and category tables; the remaining APIs, category seed data, and sync code do not exist. Do not mistake the design for current behavior.
 - EF Core cannot represent SQL Server spatial indexes in the model. The `Places.Geo` computed column is mapped, but `SIX_Places_Geo` must be created with explicit SQL in the migration that creates the schema.
 - Read the design before adding persistence, entity models, migrations, authentication, or database-backed API contracts.
 - Follow its key decisions: UUIDv7 public IDs, account-scoped ownership, admin-only catalog and category management, moderated business submissions, view-based history, and soft deletes with explicit tombstones.
@@ -41,13 +41,15 @@ Build after every code change, and exercise changed endpoints with `backend.http
 ```
 Program.cs                     Composition root: services, middleware pipeline, endpoint mapping
 Controllers/                   HTTP controllers
+Authorization/                 Authorization policy names
 DTOs/
   Auth/                        Registration/login request and response contracts
+  Categories/                  Category request and response contracts
   Health/                      Health request/response contracts
 Data/                          ApplicationDbContext and per-entity EF Core configurations
 Middleware/                    Custom middleware and registration extensions
 Models/                        Domain/entity and enum models for the database design
-Services/                      Application services, including authentication and JWT settings
+Services/                      Application services, including authentication, categories, and JWT settings
 Properties/launchSettings.json Launch profiles (http, https)
 appsettings.json               Base configuration
 appsettings.Development.json   Development overrides
@@ -67,9 +69,21 @@ backend.http                   Ready-made requests for local testing
 - `GET /api/health` → `200 OK` with body `{"status":"Ok"}`, produced from `HealthResponseDto`.
 - `POST /api/auth/register` → `201 Created` with a JWT and the new user/profile; validation failures return `400`, an active duplicate email returns `409`.
 - `POST /api/auth/login` → `200 OK` with the same JWT response shape; missing fields return `400`, bad or deleted credentials return one generic `401`.
+- `GET /api/categories` → `200 OK` with active categories ordered by `SortOrder`, then `Name`, then `Code`. `includeInactive=true` includes inactive categories. Both Members and Admins can read.
+- `GET /api/categories/{code}` → `200 OK` for a category in any active state, or `404`. Both Members and Admins can read.
+- `POST /api/categories` → `201 Created` for an Admin, with validation failures returning `400` and duplicate codes returning `409`.
+- `PUT /api/categories/{code}` → `200 OK` for an Admin; `400` for validation, `404` when absent, and `409` for save conflicts. `Code` is immutable; update requests contain only mutable fields.
+- `DELETE /api/categories/{code}` → `204 No Content` for an unreferenced category, `404` when absent, and `409` when a place or submission references it. Deactivate referenced categories instead.
 - OpenAPI document: `/openapi/v1.json`. `AddOpenApi()` is registered always; `MapOpenApi()` and the document endpoint exist only in Development. There is no Swagger UI.
 - The health endpoint is a normal controller action. It is not ASP.NET Core Health Checks; `AddHealthChecks()` and `MapHealthChecks()` are not used.
-- `backend.http` contains auth examples and a leftover `/weatherforecast/` request from the template. That endpoint does not exist.
+- `backend.http` contains auth and category examples plus a leftover `/weatherforecast/` request from the template. That endpoint does not exist.
+
+### Authorization
+
+- `CategoriesRead` permits `Member` and `Admin` and protects both category GET actions. `CategoriesManage` permits only `Admin` and protects POST, PUT, and DELETE.
+- The policies are registered in `Program.cs` and applied per action with `[Authorize(Policy = ...)]`; `CategoryPolicies` holds the names. A missing token returns `401`, and a Member attempting a mutation returns `403`.
+- `CategoryService` owns category validation, ordering, CRUD persistence, and conflict translation. Responses use DTOs and expose `Code` as the identifier, never the internal numeric `Id`.
+- Category codes are immutable uppercase ASCII tokens. Names are display text. Deactivation is used instead of deleting referenced categories, and category deletion checks both places and submissions.
 
 ### Authentication
 
@@ -86,8 +100,8 @@ backend.http                   Ready-made requests for local testing
 ### Request pipeline order (`Program.cs`)
 
 1. `AddDbContext<ApplicationDbContext>()` with SQL Server and NetTopologySuite, reading `DefaultConnection` (startup fails if it is missing)
-2. JWT options validation, `IPasswordHasher<User>`, and `AuthService`
-3. `AddAuthentication().AddJwtBearer()` and `AddRateLimiter()`
+2. JWT options validation, `IPasswordHasher<User>`, `AuthService`, and `CategoryService`
+3. `AddAuthentication().AddJwtBearer()`, category authorization policies, and `AddRateLimiter()`
 4. `AddControllers()` and `AddOpenApi()`
 5. `MapOpenApi()` (Development only)
 6. `UseWhen` matching paths starting with `/api/health`, which branches to `UseHealthMiddleware()`
@@ -99,7 +113,7 @@ backend.http                   Ready-made requests for local testing
 
 - Registration order matters; requests pass through middleware in order and responses pass back in reverse.
 - `HealthMiddleware` writes `Health Controller Status: Ok!` with `Console.WriteLine` and then calls `_next(context)`. It does not terminate the request.
-- JWT validation is configured, but the only endpoints are anonymous health and auth actions. Add `[Authorize]` to future protected endpoints rather than changing the auth endpoints.
+- Health and auth actions are anonymous. Category actions apply their policies per method; add `[Authorize]` to future protected endpoints rather than changing the auth endpoints.
 - Keep `Program.cs` limited to composition: service registration, middleware registration, and endpoint mapping.
 - Put request-path branching in `Program.cs` via `UseWhen`; keep the middleware logic itself in `Middleware/`.
 

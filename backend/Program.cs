@@ -1,6 +1,7 @@
 
 using System.Text;
 using System.Threading.RateLimiting;
+using backend.Authorization;
 using backend.Data;
 using backend.Middleware;
 using backend.Models;
@@ -48,6 +49,7 @@ namespace backend
 
       builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
       builder.Services.AddScoped<AuthService>();
+      builder.Services.AddScoped<CategoryService>();
 
       builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         .AddJwtBearer();
@@ -71,6 +73,14 @@ namespace backend
             RoleClaimType = "role"
           };
         });
+
+      builder.Services.AddAuthorization(options =>
+      {
+        options.AddPolicy(CategoryPolicies.Read, policy =>
+          policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
+        options.AddPolicy(CategoryPolicies.Manage, policy =>
+          policy.RequireRole(nameof(UserRole.Admin)));
+      });
 
       builder.Services.AddRateLimiter(options =>
       {

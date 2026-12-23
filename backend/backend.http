@@ -1,4 +1,6 @@
-@backend_HostAddress = http://localhost:5194
+@backend_HostAddress = https://localhost:7052
+@memberAccessToken = replace-with-member-access-token
+@adminAccessToken = replace-with-admin-access-token
 
 GET {{backend_HostAddress}}/openapi/v1.json
 Accept: application/json
@@ -36,6 +38,55 @@ Accept: application/json
 ###
 
 GET {{backend_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+
+# Category reads are available to Members and Admins. Replace the token variables above with login tokens.
+GET {{backend_HostAddress}}/api/categories?includeInactive=true
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json
+
+###
+
+# Category mutations are Admin-only. Replace the token variables above with login tokens.
+POST {{backend_HostAddress}}/api/categories
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "code": "SAMPLE_CATEGORY",
+  "name": "Sample Category",
+  "iconKey": "storefront",
+  "sortOrder": 110,
+  "isActive": true
+}
+
+###
+
+GET {{backend_HostAddress}}/api/categories/SAMPLE_CATEGORY
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json
+
+###
+
+PUT {{backend_HostAddress}}/api/categories/SAMPLE_CATEGORY
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Updated Sample Category",
+  "iconKey": "storefront",
+  "sortOrder": 115,
+  "isActive": false
+}
+
+###
+
+DELETE {{backend_HostAddress}}/api/categories/SAMPLE_CATEGORY
+Authorization: Bearer {{adminAccessToken}}
 Accept: application/json
 
 ###
