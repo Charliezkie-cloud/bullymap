@@ -5,7 +5,7 @@ Guidance for AI coding agents and contributors working on the Bully Map backend 
 ## Project Overview
 
 - ASP.NET Core Web API on .NET 11 (`net11.0`) using MVC controllers.
-- Current state: health, authentication, category, and place CRUD endpoints; JWT bearer authentication with role policies; one route-scoped middleware; OpenAPI; and an initial EF Core migration. The schema models accounts, profiles, categories, places, submissions, favorites, and views; most other database-backed APIs, email verification, password recovery, refresh tokens, category seed data, and an automated test project do not exist yet.
+- Current state: health, authentication, category, place, and place submission CRUD endpoints; JWT bearer authentication with role policies; one route-scoped middleware; OpenAPI; and an initial EF Core migration. The schema models accounts, profiles, categories, places, submissions, favorites, and views. Submission approval and rejection, email verification, password recovery, refresh tokens, category seed data, and an automated test project do not exist yet.
 - `Nullable` and `ImplicitUsings` are enabled in `backend.csproj`.
 - NuGet dependencies: `Microsoft.AspNetCore.Authentication.JwtBearer`, `Microsoft.AspNetCore.OpenApi`, `Microsoft.EntityFrameworkCore.SqlServer`, and `Microsoft.EntityFrameworkCore.SqlServer.NetTopologySuite` 11.0.1, plus `Microsoft.EntityFrameworkCore.Design` 11.0.1 for design-time tooling. `Microsoft.Bcl.Cryptography` 10.0.16 is referenced directly to keep the patched transitive version used by the SQL client and JWT stack. Prefer built-in framework features before adding packages.
 - Official documentation: https://learn.microsoft.com/en-us/aspnet/core/?view=aspnetcore-11.0
@@ -13,7 +13,7 @@ Guidance for AI coding agents and contributors working on the Bully Map backend 
 ## Database Design
 
 - [Docs/DATABASE_DESIGN.md](Docs/DATABASE_DESIGN.md) is the target-state database design. It defines the schema, relationships, invariants, admin review workflow, Flutter client mapping, and known gaps.
-- The schema is modeled by `Models/` and `Data/`, has an initial migration in `Migrations/`, and EF Core is registered against `DefaultConnection` from `appsettings.Development.json`. Registration, login, category CRUD, and place CRUD use the account, profile, category, and place tables; the remaining APIs, category seed data, and sync code do not exist. Do not mistake the design for current behavior.
+- The schema is modeled by `Models/` and `Data/`, has an initial migration in `Migrations/`, and EF Core is registered against `DefaultConnection` from `appsettings.Development.json`. Registration, login, category CRUD, place CRUD, and place submission CRUD use the account, profile, category, place, and submission tables; approval/rejection, the remaining APIs, category seed data, and sync code do not exist. Do not mistake the design for current behavior.
 - EF Core cannot represent SQL Server spatial indexes in the model. The `Places.Geo` computed column is mapped, but `SIX_Places_Geo` must be created with explicit SQL in the migration that creates the schema.
 - Read the design before adding persistence, entity models, migrations, authentication, or database-backed API contracts.
 - Follow its key decisions: UUIDv7 public IDs, account-scoped ownership, admin-only catalog and category management, moderated business submissions, view-based history, and soft deletes with explicit tombstones.
@@ -47,10 +47,11 @@ DTOs/
   Categories/                  Category request and response contracts
   Health/                      Health request/response contracts
   Places/                      Place request and response contracts
+  PlaceSubmissions/             Place submission request and response contracts
 Data/                          ApplicationDbContext and per-entity EF Core configurations
 Middleware/                    Custom middleware and registration extensions
 Models/                        Domain/entity and enum models for the database design
-Services/                      Application services, including authentication, categories, places, and JWT settings
+Services/                      Application services, including authentication, categories, places, submissions, and JWT settings
 Properties/launchSettings.json Launch profiles (http, https)
 appsettings.json               Base configuration
 appsettings.Development.json   Development overrides
@@ -60,7 +61,7 @@ backend.http                   Ready-made requests for local testing
 ```
 
 - Preserve this structure unless a change is necessary.
-- `Services/` contains application services kept out of controllers, including authentication, categories, and places. Add a service only when there is real behavior to own.
+- `Services/` contains application services kept out of controllers, including authentication, categories, places, and place submissions. Add a service only when there is real behavior to own.
 - Do not delete the `Models/DO NOT DELETE` placeholder file.
 
 ## Current API and Pipeline
@@ -80,15 +81,23 @@ backend.http                   Ready-made requests for local testing
 - `POST /api/places` → `201 Created` for an Admin, with validation failures returning `400` and a concurrently removed referenced record returning `409`. `OwnerUserId` is optional.
 - `PUT /api/places/{publicId}` → `200 OK` for an Admin with the full set of mutable fields; `400` for validation, `404` when absent or soft-deleted, and `409` for concurrency or referenced-record removal conflicts. Logo key is preserved. Supplying `OwnerUserId` changes ownership; omitting it or sending null preserves the current owner.
 - `DELETE /api/places/{publicId}` → `204 No Content` for an Admin; soft-deletes the place so favorites, views, and submissions retain their references. Returns `404` when absent or already deleted, and `409` for concurrent changes.
+- `GET /api/place-submissions` → `200 OK` with submissions ordered by `CreatedAt` descending, then `PublicId` descending. Members receive only their own submissions; Admins receive all submissions.
+- `GET /api/place-submissions/{publicId}` → `200 OK` for an Admin or the submitter. A Member requesting another user's submission receives `404` so its existence is not revealed.
+- `POST /api/place-submissions` → `201 Created` for a Member or Admin. The authenticated caller is the submitter, `Status` starts as `PENDING`, and the server generates a UUIDv7. A new listing has no `PlacePublicId`; an edit must target a live place. Members may target only places they own, while Admins may target any live place. Validation failures return `400`, a non-owned Member target returns `403`, a referenced record removed concurrently returns `409`, and a place that already has a pending submission returns `409`.
+- `PUT /api/place-submissions/{publicId}` → `200 OK` for an Admin or the submitter with the full set of mutable submission content. Members may update only their own pending submissions; a Member requesting another user's submission receives `404`, and a Member updating a non-pending submission receives `409`. Admins may update any submission in any status. Target place, submitter, status, review data, and logo key are preserved. Returns `400` for validation, `404` when absent, and `409` for concurrency or a concurrently removed category. An inactive category is accepted only when it is the submission's current category.
+- `DELETE /api/place-submissions/{publicId}` → `204 No Content` for an Admin or the submitter. A Member requesting deletion of another user's submission receives `404`. Deletion is physical, permitted in any status, and leaves the target place unchanged. Returns `404` when absent and `409` for concurrent changes.
 - OpenAPI document: `/openapi/v1.json`. `AddOpenApi()` is registered always; `MapOpenApi()` and the document endpoint exist only in Development. There is no Swagger UI.
 - The health endpoint is a normal controller action. It is not ASP.NET Core Health Checks; `AddHealthChecks()` and `MapHealthChecks()` are not used.
-- `backend.http` contains auth, category, and place examples plus a leftover `/weatherforecast/` request from the template. That endpoint does not exist.
+- `backend.http` contains auth, category, place, and place submission examples plus a leftover `/weatherforecast/` request from the template. That endpoint does not exist.
 
 ### Authorization
 
 - `CategoriesRead` permits `Member` and `Admin` and protects both category GET actions. `CategoriesManage` permits only `Admin` and protects POST, PUT, and DELETE.
 - `PlacesRead` permits `Member` and `Admin` and protects both place GET actions. `PlacesManage` permits only `Admin` and protects POST, PUT, and DELETE.
-- The policies are registered in `Program.cs` and applied per action with `[Authorize(Policy = ...)]`; `CategoryPolicies` and `PlacePolicies` hold the names. A missing token returns `401`, and a Member attempting a mutation returns `403`.
+- `PlaceSubmissionsRead`, `PlaceSubmissionsCreate`, `PlaceSubmissionsUpdate`, and `PlaceSubmissionsDelete` permit `Member` and `Admin`. Member ownership and pending-status restrictions are enforced in `PlaceSubmissionService`, not by the role policies alone.
+- The policies are registered in `Program.cs` and applied per action with `[Authorize(Policy = ...)]`; `CategoryPolicies`, `PlacePolicies`, and `PlaceSubmissionPolicies` hold the names. A missing token returns `401`, and a Member reading, updating, or deleting another user's submission receives `404`.
+- `PlaceSubmissionService` owns submission validation, public-ID resolution, role-scoped reads, submitter and target-place checks, pending-submission enforcement, CRUD persistence, and conflict translation. Admin reads include every user's submissions; Member reads are filtered by the JWT `sub` public ID. Responses expose the submission and target-place public UUIDs, the submitter and reviewer as public UUIDs, and status as `PENDING`, `APPROVED`, or `REJECTED`, never internal numeric IDs.
+- Submission request and response contracts exclude logo keys and review mutations. Updates replace proposed business content only; approval and rejection transitions that must update the live `Place` transactionally are separate future moderation APIs. Members may update their own pending submissions in place; corrections to approved or rejected submissions require creating a new submission.
 - `CategoryService` owns category validation, ordering, CRUD persistence, and conflict translation. Responses use DTOs and expose `Code` as the identifier, never the internal numeric `Id`.
 - Category codes are immutable uppercase ASCII tokens. Names are display text. Deactivation is used instead of deleting referenced categories, and category deletion checks both places and submissions.
 - `PlaceService` owns place validation, category and owner resolution, live-row filtering, CRUD persistence, and conflict translation. Responses expose the UUIDv7 `PublicId`, category code, contact fields, and owner as the user's public UUID, never internal numeric IDs. Creates without `OwnerUserId` are admin-managed catalog places. On update, a supplied owner must be an active user; omitting it or sending null preserves the current owner. Updates never clear ownership, and deletes preserve it.
@@ -109,8 +118,8 @@ backend.http                   Ready-made requests for local testing
 ### Request pipeline order (`Program.cs`)
 
 1. `AddDbContext<ApplicationDbContext>()` with SQL Server and NetTopologySuite, reading `DefaultConnection` (startup fails if it is missing)
-2. JWT options validation, `IPasswordHasher<User>`, `AuthService`, `CategoryService`, and `PlaceService`
-3. `AddAuthentication().AddJwtBearer()`, category and place authorization policies, and `AddRateLimiter()`
+2. JWT options validation, `IPasswordHasher<User>`, `AuthService`, `CategoryService`, `PlaceService`, and `PlaceSubmissionService`
+3. `AddAuthentication().AddJwtBearer()`, category, place, and place submission authorization policies, and `AddRateLimiter()`
 4. `AddControllers()` and `AddOpenApi()`
 5. `MapOpenApi()` (Development only)
 6. `UseWhen` matching paths starting with `/api/health`, which branches to `UseHealthMiddleware()`
@@ -122,7 +131,7 @@ backend.http                   Ready-made requests for local testing
 
 - Registration order matters; requests pass through middleware in order and responses pass back in reverse.
 - `HealthMiddleware` writes `Health Controller Status: Ok!` with `Console.WriteLine` and then calls `_next(context)`. It does not terminate the request.
-- Health and auth actions are anonymous. Category and place actions apply their policies per method; add `[Authorize]` to future protected endpoints rather than changing the auth endpoints.
+- Health and auth actions are anonymous. Category, place, and place submission actions apply their policies per method; add `[Authorize]` to future protected endpoints rather than changing the auth endpoints.
 - Keep `Program.cs` limited to composition: service registration, middleware registration, and endpoint mapping.
 - Put request-path branching in `Program.cs` via `UseWhen`; keep the middleware logic itself in `Middleware/`.
 

@@ -51,6 +51,7 @@ namespace backend
       builder.Services.AddScoped<AuthService>();
       builder.Services.AddScoped<CategoryService>();
       builder.Services.AddScoped<PlaceService>();
+      builder.Services.AddScoped<PlaceSubmissionService>();
 
       builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         .AddJwtBearer();
@@ -85,6 +86,14 @@ namespace backend
           policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
         options.AddPolicy(PlacePolicies.Manage, policy =>
           policy.RequireRole(nameof(UserRole.Admin)));
+        options.AddPolicy(PlaceSubmissionPolicies.Read, policy =>
+          policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
+        options.AddPolicy(PlaceSubmissionPolicies.Create, policy =>
+          policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
+        options.AddPolicy(PlaceSubmissionPolicies.Update, policy =>
+          policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
+        options.AddPolicy(PlaceSubmissionPolicies.Delete, policy =>
+          policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
       });
 
       builder.Services.AddRateLimiter(options =>

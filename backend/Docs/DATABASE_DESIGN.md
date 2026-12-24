@@ -242,7 +242,7 @@ The Flutter list in `map_category_chips.dart` is the source for this seed only. 
 ## Business Submission Workflow
 
 1. A signed-in member submits a new business or an update to a business they own. The proposed values are written to `PlaceSubmissions` with status `PENDING`. A new listing has a null `PlaceId`; an edit references the existing place.
-2. A pending submission does not appear on the map and does not change the live `Places` row.
+2. A pending submission does not appear on the map and does not change the live `Places` row. The submitter may replace a pending submission's proposed values before review; approved or rejected submissions cannot be edited, and a corrected submission must be created instead.
 3. An admin reviews pending submissions and records the reviewer, review time, and either approval or a rejection reason.
 4. Approving a new listing creates a `Places` row with the submitter as `OwnerUserId` and fills the submission's `PlaceId`. Approving an edit updates the live `Places` row. Both actions happen in one transaction and must re-check that the submission is still pending.
 5. Rejecting a submission sets `Status` to `REJECTED`, records the reviewer and reason, and leaves the currently approved place unchanged. A user may submit a new corrected submission.

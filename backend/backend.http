@@ -3,6 +3,7 @@
 @adminAccessToken = replace-with-admin-access-token
 @placeCategoryCode = SAMPLE_PLACE_CATEGORY
 @placePublicId = replace-with-place-public-id
+@placeSubmissionPublicId = replace-with-place-submission-public-id
 
 GET {{backend_HostAddress}}/openapi/v1.json
 Accept: application/json
@@ -163,6 +164,85 @@ Accept: application/json
 
 DELETE {{backend_HostAddress}}/api/places/{{placePublicId}}
 Authorization: Bearer {{adminAccessToken}}
+Accept: application/json
+
+###
+
+# Submission reads are scoped: Members receive only their own submissions; Admins receive all.
+GET {{backend_HostAddress}}/api/place-submissions
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json
+
+###
+
+# Omit placePublicId for a new business listing. Every new submission starts as PENDING.
+POST {{backend_HostAddress}}/api/place-submissions
+Authorization: Bearer {{memberAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "categoryCode": "{{placeCategoryCode}}",
+  "name": "Sample Submitted Business",
+  "latitude": 10.315700,
+  "longitude": 123.885400,
+  "address": "123 Sample Street, Cebu City",
+  "phone": "+639171234567",
+  "email": "sample.submission@example.com"
+}
+
+###
+
+# To propose an edit, placePublicId must target a live place owned by the Member.
+# Admins may target any live place. A place can have only one pending submission.
+POST {{backend_HostAddress}}/api/place-submissions
+Authorization: Bearer {{memberAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "placePublicId": "{{placePublicId}}",
+  "categoryCode": "{{placeCategoryCode}}",
+  "name": "Updated Submitted Business",
+  "latitude": 10.316000,
+  "longitude": 123.886000,
+  "address": "456 Updated Street, Cebu City",
+  "phone": null,
+  "email": "updated.submission@example.com"
+}
+
+###
+
+GET {{backend_HostAddress}}/api/place-submissions/{{placeSubmissionPublicId}}
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json
+
+###
+
+# PUT replaces proposed business content. Members may update only their own
+# pending submissions; Admins may update any submission. Target, submitter,
+# status, review data, and logo key are preserved.
+PUT {{backend_HostAddress}}/api/place-submissions/{{placeSubmissionPublicId}}
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "categoryCode": "{{placeCategoryCode}}",
+  "name": "Admin-corrected Submission",
+  "latitude": 10.316000,
+  "longitude": 123.886000,
+  "address": null,
+  "phone": null,
+  "email": "corrected.submission@example.com"
+}
+
+###
+
+# Members may delete only their own submissions; Admins may delete any.
+# Deletion is physical and does not modify the target place.
+DELETE {{backend_HostAddress}}/api/place-submissions/{{placeSubmissionPublicId}}
+Authorization: Bearer {{memberAccessToken}}
 Accept: application/json
 
 ###
