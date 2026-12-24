@@ -50,6 +50,7 @@ namespace backend
       builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
       builder.Services.AddScoped<AuthService>();
       builder.Services.AddScoped<CategoryService>();
+      builder.Services.AddScoped<PlaceService>();
 
       builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         .AddJwtBearer();
@@ -79,6 +80,10 @@ namespace backend
         options.AddPolicy(CategoryPolicies.Read, policy =>
           policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
         options.AddPolicy(CategoryPolicies.Manage, policy =>
+          policy.RequireRole(nameof(UserRole.Admin)));
+        options.AddPolicy(PlacePolicies.Read, policy =>
+          policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
+        options.AddPolicy(PlacePolicies.Manage, policy =>
           policy.RequireRole(nameof(UserRole.Admin)));
       });
 
