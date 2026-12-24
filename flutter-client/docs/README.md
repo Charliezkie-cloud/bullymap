@@ -12,7 +12,7 @@ Start with [HUMAN_CODE_PROTECTION.md](HUMAN_CODE_PROTECTION.md). It overrides ev
 |---|---|---|
 | [HUMAN_CODE_PROTECTION.md](HUMAN_CODE_PROTECTION.md) | Strict rules: agents must not modify existing human code; code quality rules; verification and enforcement | §0 |
 | [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) | What Bully Map is, current screens and features, maintainers | §1 |
-| [TECH_STACK.md](TECH_STACK.md) | Framework, packages, versions, and package decisions | §2 |
+| [TECH_STACK.md](TECH_STACK.md) | Framework, packages, versions, package decisions, and backend API rules | §2 |
 | [ENVIRONMENT_SETUP.md](ENVIRONMENT_SETUP.md) | Flutter version, toolchains, platform requirements | §3 |
 | [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) | `lib/` folder layout, find-it-fast lookup, where new code goes, dependency rules | §4 |
 | [SECRETS_AND_CONFIGURATION.md](SECRETS_AND_CONFIGURATION.md) | Mapbox tokens and secrets handling | §5 |

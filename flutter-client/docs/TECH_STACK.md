@@ -27,7 +27,7 @@ Versions are the constraints declared in `pubspec.yaml`; `pubspec.lock` has the 
 | SVG assets | `flutter_svg` `^2.3.2` | Pins, navigation puck, map-style previews |
 | IDs | `uuid` `^4.6.0` | Profile primary keys (UUID v7) |
 | Native bridge | `MethodChannel('bullymap/pip')` | Android picture-in-picture (`MainActivity.kt`) |
-| Backend | None | All data stays on the device |
+| Backend | ASP.NET Core Web API (.NET 11) in `../../backend/` | Server API for accounts, categories, places, and place submissions; client integration pending |
 
 **Reality checks (do not assume otherwise):**
 
@@ -36,7 +36,13 @@ Versions are the constraints declared in `pubspec.yaml`; `pubspec.lock` has the 
 - `go_router` is already in use, not a proposal.
 - Material widgets come from the standalone `material_ui` package; do not import `package:flutter/material.dart`.
 - `cupertino_icons`, `path`, and `path_provider` are declared but have no direct imports in `lib/` or `test/` today.
-- There is no analytics, ads SDK, authentication, or backend.
+- There is no analytics or ads SDK. The backend is an ASP.NET Core Web API in `../../backend/`; the Flutter client does not call it yet and keeps its data on device.
 - Recorded voices are bundled assets, not text-to-speech. See [§4](PROJECT_STRUCTURE.md) for the asset layout.
 
 Rule: **do not add a dependency without stating why** in the PR/commit message. Prefer the Flutter SDK or an existing dependency first.
+
+### Backend API
+
+- The server is an **ASP.NET Core Web API** on .NET 11 located at `../../backend/` (MVC controllers, JWT bearer authentication, EF Core + SQL Server). Its endpoints live under `/api/` and currently cover health, auth, categories, places, and place submissions.
+- Before changing Flutter code that talks to the API, read [`../../backend/AGENTS.md`](../../backend/AGENTS.md) for the current endpoint contract and [`../../backend/Docs/DATABASE_DESIGN.md`](../../backend/Docs/DATABASE_DESIGN.md) for the target schema. Do not guess request or response shapes, and keep both sides in sync if a contract changes.
+- The Flutter client is local-only today: profiles and advertised places live in the on-device Drift database. Backend integration is still pending. When it is added, put HTTP calls in `data/services/` ([§4](PROJECT_STRUCTURE.md)), keep URLs and tokens out of widgets, and align request/response models with the backend DTOs.

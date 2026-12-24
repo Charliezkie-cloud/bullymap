@@ -144,4 +144,4 @@ docs/                                     # these docs + performance notes
 - Features do not import each other's folders. Existing seams to know about (do not copy them): `data/repositories/custom_location_repository.dart` imports `features/home/data/models/pinned_location.dart`, and `widgets/main_navigation_scaffold.dart` listens to `NavigationController`. Put new shared code in `lib/data`, `lib/core`, or `lib/widgets`.
 - There is no `domain/` layer and no `shared/` folder. There is no Riverpod/BLoC; follow the static-controller pattern in [§2](TECH_STACK.md).
 - Generated files (`*.g.dart`, `*.steps.dart`, `GeneratedPluginRegistrant.*`) are never edited by hand.
-- There is no authentication or backend: the profile and advertised places stay on the device ([§2](TECH_STACK.md)).
+- Authentication and the backend are the ASP.NET Core Web API in `../../backend/` ([§2](TECH_STACK.md)). The Flutter client is local-only today: profile and advertised places stay in the on-device Drift database until client integration is added.

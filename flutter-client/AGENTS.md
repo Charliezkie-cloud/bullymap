@@ -123,6 +123,8 @@ Bully Map is a geolocation/navigation app built with **Flutter** for **iOS and A
 
 The product differentiator is the voice guidance: pre-recorded clips that bully the user, bundled in English (David, Yas) and Cebuano (Jam) packs. Map rendering, search, and routing use Mapbox; turn-by-turn guidance, rerouting, and voice playback are custom app code.
 
+Server-side features (accounts, categories, places, place submissions) are provided by the **ASP.NET Core Web API** in `../backend/`; the Flutter client keeps its data on device until backend integration lands. See §2 for the backend API rules and `../backend/AGENTS.md` for the backend agent instructions.
+
 **Screens and features in the codebase today:**
 
 | Feature | What it does |
@@ -166,7 +168,7 @@ Versions are the constraints declared in `pubspec.yaml`; `pubspec.lock` has the 
 | SVG assets | `flutter_svg` `^2.3.2` | Pins, navigation puck, map-style previews |
 | IDs | `uuid` `^4.6.0` | Profile primary keys (UUID v7) |
 | Native bridge | `MethodChannel('bullymap/pip')` | Android picture-in-picture (`MainActivity.kt`) |
-| Backend | None | All data stays on the device |
+| Backend | ASP.NET Core Web API (.NET 11) in `../backend/` | Server API for accounts, categories, places, and place submissions; client integration pending |
 
 **Reality checks (do not assume otherwise):**
 
@@ -175,10 +177,16 @@ Versions are the constraints declared in `pubspec.yaml`; `pubspec.lock` has the 
 - `go_router` is already in use, not a proposal.
 - Material widgets come from the standalone `material_ui` package; do not import `package:flutter/material.dart`.
 - `cupertino_icons`, `path`, and `path_provider` are declared but have no direct imports in `lib/` or `test/` today.
-- There is no analytics, ads SDK, authentication, or backend.
+- There is no analytics or ads SDK. The backend is an ASP.NET Core Web API in `../backend/`; the Flutter client does not call it yet and keeps its data on device.
 - Recorded voices are bundled assets, not text-to-speech. See §4 for the asset layout.
 
 Rule: **do not add a dependency without stating why** in the PR/commit message. Prefer the Flutter SDK or an existing dependency first.
+
+### Backend API
+
+- The server is an **ASP.NET Core Web API** on .NET 11 located at `../backend/` (MVC controllers, JWT bearer authentication, EF Core + SQL Server). Its endpoints live under `/api/` and currently cover health, auth, categories, places, and place submissions.
+- Before changing Flutter code that talks to the API, read `../backend/AGENTS.md` for the current endpoint contract and `../backend/Docs/DATABASE_DESIGN.md` for the target schema. Do not guess request or response shapes, and keep both sides in sync if a contract changes.
+- The Flutter client is local-only today: profiles and advertised places live in the on-device Drift database. Backend integration is still pending. When it is added, put HTTP calls in `data/services/` (§4), keep URLs and tokens out of widgets, and align request/response models with the backend DTOs.
 
 ---
 
@@ -345,7 +353,7 @@ docs/                                     # these docs + performance notes
 - Features do not import each other's folders. Existing seams to know about (do not copy them): `data/repositories/custom_location_repository.dart` imports `features/home/data/models/pinned_location.dart`, and `widgets/main_navigation_scaffold.dart` listens to `NavigationController`. Put new shared code in `lib/data`, `lib/core`, or `lib/widgets`.
 - There is no `domain/` layer and no `shared/` folder. There is no Riverpod/BLoC; follow the static-controller pattern in §2.
 - Generated files (`*.g.dart`, `*.steps.dart`, `GeneratedPluginRegistrant.*`) are never edited by hand.
-- There is no authentication or backend: the profile and advertised places stay on the device (§2).
+- Authentication and the backend are the ASP.NET Core Web API in `../backend/` (§2). The Flutter client is local-only today: profile and advertised places stay in the on-device Drift database until client integration is added.
 
 ---
 
@@ -595,7 +603,7 @@ Native config touchpoints (edit carefully, keep both in sync):
 
 - **Android:** signed App Bundle (`.aab`); upload keystore stored outside the repo, backed up securely, owned by the client's organization or documented handover **[TBD]**.
 - **iOS:** needs Apple Developer account, bundle ID, signing/provisioning, App Privacy ("nutrition label") answers, and a justified location-usage string.
-- **Privacy:** publish a privacy policy covering location data before store submission. Collect the minimum; no location leaves the device unless a feature requires it **[TBD: confirm no analytics/backend]**.
+- **Privacy:** publish a privacy policy covering location data before store submission. Collect the minimum; no location leaves the device unless a feature requires it. The ASP.NET Core Web API in `../backend/` stores accounts, places, and place submissions server-side, so update the policy for those flows before shipping client integration. Analytics remain **[TBD]**.
 - Account ownership (Mapbox, Play Console, App Store Connect) must stay with the **client**, not individual developers.
 
 ---
@@ -604,7 +612,7 @@ Native config touchpoints (edit carefully, keep both in sync):
 
 1. State management: the app uses static controllers + `ValueNotifier` (no Riverpod/BLoC), and `go_router` is in use. Decide whether to keep that pattern or adopt a package; until then, match the existing pattern (§2, §0.7 Rule 2).
 2. Navigation depth: the current implementation is Directions API + custom UI. Decide whether to move to the Mapbox Navigation SDK (higher cost, more native work).
-3. Backend: truly none? Any markers/user data stored server-side?
+3. Backend integration: the server is an ASP.NET Core Web API in `../backend/` (see §2 and `../backend/AGENTS.md`). Decide when and how the Flutter client adopts its auth and place/submission endpoints; until then the client stays local-only.
 4. Ads: does the legacy ads video feature carry over?
 5. Offline maps required?
 6. Localization languages.

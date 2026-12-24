@@ -6,6 +6,8 @@ Bully Map is a geolocation/navigation app built with **Flutter** for **iOS and A
 
 The product differentiator is the voice guidance: pre-recorded clips that bully the user, bundled in English (David, Yas) and Cebuano (Jam) packs. Map rendering, search, and routing use Mapbox; turn-by-turn guidance, rerouting, and voice playback are custom app code.
 
+Server-side features (accounts, categories, places, place submissions) are provided by the **ASP.NET Core Web API** in `../../backend/`; the Flutter client keeps its data on device until backend integration lands. See [TECH_STACK.md](TECH_STACK.md) for the backend API rules and [`../../backend/AGENTS.md`](../../backend/AGENTS.md) for the backend agent instructions.
+
 **Screens and features in the codebase today:**
 
 | Feature | What it does |
