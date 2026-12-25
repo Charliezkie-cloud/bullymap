@@ -4,11 +4,15 @@
 @placeCategoryCode = SAMPLE_PLACE_CATEGORY
 @placePublicId = replace-with-place-public-id
 @placeSubmissionPublicId = replace-with-place-submission-public-id
+@historyUserPublicId = replace-with-user-public-id
+@otherUserPublicId = replace-with-other-user-public-id
 
 GET {{backend_HostAddress}}/openapi/v1.json
 Accept: application/json
 
 ###
+
+#===== AUTH CONTROLLER =====
 
 # Registration creates an account and profile. Use a unique email for each run.
 POST {{backend_HostAddress}}/api/auth/register
@@ -40,10 +44,14 @@ Accept: application/json
 
 ###
 
+#===== WEATHER FORECAST ENDPOINT =====
+
 GET {{backend_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+#===== CATEGORIES CONTROLLER =====
 
 # Category reads are available to Members and Admins. Replace the token variables above with login tokens.
 GET {{backend_HostAddress}}/api/categories?includeInactive=true
@@ -110,6 +118,8 @@ Accept: application/json
 
 ###
 
+#===== PLACES CONTROLLER =====
+
 # Place reads are available to Members and Admins.
 GET {{backend_HostAddress}}/api/places
 Authorization: Bearer {{memberAccessToken}}
@@ -167,6 +177,8 @@ Authorization: Bearer {{adminAccessToken}}
 Accept: application/json
 
 ###
+
+#===== PLACE SUBMISSIONS CONTROLLER =====
 
 # Submission reads are scoped: Members receive only their own submissions; Admins receive all.
 GET {{backend_HostAddress}}/api/place-submissions
@@ -267,6 +279,82 @@ Accept: application/json
 # Members may delete only their own submissions; Admins may delete any.
 # Deletion is physical and does not modify the target place.
 DELETE {{backend_HostAddress}}/api/place-submissions/{{placeSubmissionPublicId}}
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json
+
+###
+
+#===== HISTORY CONTROLLER =====
+
+# Recording a view is allowed for Members and Admins. Members record only for
+# their own account; Admins may add userPublicId to record for another user.
+# Recording an active row increments ViewCount and updates LastViewedAt.
+# Recording a cleared row starts a fresh entry with ViewCount = 1.
+POST {{backend_HostAddress}}/api/history
+Authorization: Bearer {{memberAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "placePublicId": "{{placePublicId}}"
+}
+
+###
+
+# Members see only their own history; Admins see every user's rows.
+# includeDeleted=true includes view tombstones; rows for soft-deleted places
+# are always omitted.
+GET {{backend_HostAddress}}/api/history?includeDeleted=true
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json
+
+###
+
+# Read one history row by the user's and place's public IDs.
+GET {{backend_HostAddress}}/api/history/{{historyUserPublicId}}/{{placePublicId}}
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json
+
+###
+
+# Admins may record a view for another active user.
+POST {{backend_HostAddress}}/api/history
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "placePublicId": "{{placePublicId}}",
+  "userPublicId": "{{otherUserPublicId}}"
+}
+
+###
+
+# Admin updates are a full replacement of the mutable view fields.
+# isDeleted=false restores a tombstone; true soft-deletes the row.
+PUT {{backend_HostAddress}}/api/history/{{otherUserPublicId}}/{{placePublicId}}
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "firstViewedAt": "2026-12-25T08:00:00Z",
+  "lastViewedAt": "2026-12-25T12:00:00Z",
+  "viewCount": 2,
+  "isDeleted": false
+}
+
+###
+
+# Admins may soft-delete one history row.
+DELETE {{backend_HostAddress}}/api/history/{{otherUserPublicId}}/{{placePublicId}}
+Authorization: Bearer {{adminAccessToken}}
+Accept: application/json
+
+###
+
+# Members and Admins clear only their own history.
+DELETE {{backend_HostAddress}}/api/history
 Authorization: Bearer {{memberAccessToken}}
 Accept: application/json
 

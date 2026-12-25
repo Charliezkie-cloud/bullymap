@@ -25,6 +25,6 @@ namespace backend.Models
     public Category Category { get; set; } = null!;
     public ICollection<PlaceSubmission> PlaceSubmissions { get; set; } = new List<PlaceSubmission>();
     public ICollection<UserFavorite> Favorites { get; set; } = new List<UserFavorite>();
-    public ICollection<UserPlaceView> PlaceViews { get; set; } = new List<UserPlaceView>();
+    public ICollection<UserHistory> Histories { get; set; } = new List<UserHistory>();
   }
 }

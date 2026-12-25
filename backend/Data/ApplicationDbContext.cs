@@ -16,7 +16,7 @@ namespace backend.Data
     public DbSet<Place> Places { get; set; } = null!;
     public DbSet<PlaceSubmission> PlaceSubmissions { get; set; } = null!;
     public DbSet<UserFavorite> UserFavorites { get; set; } = null!;
-    public DbSet<UserPlaceView> UserPlaceViews { get; set; } = null!;
+    public DbSet<UserHistory> UserHistories { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

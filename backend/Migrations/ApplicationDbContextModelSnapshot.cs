@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224093910_AddPlaceSubmissionIsNewListing";
+    public override string LastMigrationId => "20261225131359_RenameUserPlaceViewsToUserHistories";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -462,7 +462,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("UserFavorites");
             });
 
-        modelBuilder.Entity("backend.Models.UserPlaceView", b =>
+        modelBuilder.Entity("backend.Models.UserHistory", b =>
             {
                 b.Property<long>("UserId")
                     .HasColumnType("bigint");
@@ -502,15 +502,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UserId", "PlaceId");
 
                 b.HasIndex("PlaceId")
-                    .HasDatabaseName("IX_UserPlaceViews_PlaceId");
+                    .HasDatabaseName("IX_UserHistories_PlaceId");
 
                 b.HasIndex("UserId", "LastViewedAt")
                     .IsDescending(false, true)
-                    .HasDatabaseName("IX_UserPlaceViews_User_LastViewed");
+                    .HasDatabaseName("IX_UserHistories_User_LastViewed");
 
-                b.ToTable("UserPlaceViews", t =>
+                b.ToTable("UserHistories", t =>
                     {
-                        t.HasCheckConstraint("CK_UserPlaceViews_ViewCount", "[ViewCount] >= 1");
+                        t.HasCheckConstraint("CK_UserHistories_ViewCount", "[ViewCount] >= 1");
                     });
             });
 
@@ -595,16 +595,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("User");
             });
 
-        modelBuilder.Entity("backend.Models.UserPlaceView", b =>
+        modelBuilder.Entity("backend.Models.UserHistory", b =>
             {
                 b.HasOne("backend.Models.Place", "Place")
-                    .WithMany("PlaceViews")
+                    .WithMany("Histories")
                     .HasForeignKey("PlaceId")
                     .OnDelete(DeleteBehavior.NoAction)
                     .IsRequired();
 
                 b.HasOne("backend.Models.User", "User")
-                    .WithMany("PlaceViews")
+                    .WithMany("Histories")
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
@@ -625,18 +625,18 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             {
                 b.Navigation("Favorites");
 
-                b.Navigation("PlaceSubmissions");
+                b.Navigation("Histories");
 
-                b.Navigation("PlaceViews");
+                b.Navigation("PlaceSubmissions");
             });
 
         modelBuilder.Entity("backend.Models.User", b =>
             {
                 b.Navigation("Favorites");
 
-                b.Navigation("OwnedPlaces");
+                b.Navigation("Histories");
 
-                b.Navigation("PlaceViews");
+                b.Navigation("OwnedPlaces");
 
                 b.Navigation("Profile");
 

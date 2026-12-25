@@ -1,6 +1,6 @@
 namespace backend.Models
 {
-  public class UserPlaceView
+  public class UserHistory
   {
     public long UserId { get; set; }
     public long PlaceId { get; set; }

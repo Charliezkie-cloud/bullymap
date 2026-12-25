@@ -52,6 +52,7 @@ namespace backend
       builder.Services.AddScoped<CategoryService>();
       builder.Services.AddScoped<PlaceService>();
       builder.Services.AddScoped<PlaceSubmissionService>();
+      builder.Services.AddScoped<HistoryService>();
 
       builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         .AddJwtBearer();
@@ -95,6 +96,16 @@ namespace backend
         options.AddPolicy(PlaceSubmissionPolicies.Delete, policy =>
           policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
         options.AddPolicy(PlaceSubmissionPolicies.Review, policy =>
+          policy.RequireRole(nameof(UserRole.Admin)));
+        options.AddPolicy(HistoryPolicies.Read, policy =>
+          policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
+        options.AddPolicy(HistoryPolicies.Create, policy =>
+          policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
+        options.AddPolicy(HistoryPolicies.Clear, policy =>
+          policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
+        options.AddPolicy(HistoryPolicies.Update, policy =>
+          policy.RequireRole(nameof(UserRole.Admin)));
+        options.AddPolicy(HistoryPolicies.Delete, policy =>
           policy.RequireRole(nameof(UserRole.Admin)));
       });
 
