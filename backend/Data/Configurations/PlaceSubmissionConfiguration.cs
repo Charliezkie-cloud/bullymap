@@ -87,6 +87,9 @@ namespace backend.Data.Configurations
         .IsRequired();
 
       builder.Property(submission => submission.ReviewedAt).HasColumnType("datetime2(3)");
+      builder.Property(submission => submission.IsNewListing)
+        .HasDefaultValue(false)
+        .IsRequired();
       builder.Property(submission => submission.RejectionReason).HasMaxLength(1000);
 
       builder.Property(submission => submission.CreatedAt)

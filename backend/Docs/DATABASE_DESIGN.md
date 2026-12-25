@@ -134,6 +134,7 @@ Table PlaceSubmissions {
   Id BIGINT [pk, increment]
   PublicId UNIQUEIDENTIFIER [not null, unique, note: 'UUIDv7; a client may supply it for an offline draft']
   PlaceId BIGINT [null, note: 'Target place for an edit; null for a new listing until approval completes']
+  IsNewListing BOOLEAN [not null, default: false, note: 'True when originally submitted without a target place; preserved after approval so review transitions can tell whether the submission created its place']
   SubmittedByUserId BIGINT [not null]
   CategoryId INT [not null]
   Name NVARCHAR(100) [not null]
@@ -241,11 +242,11 @@ The Flutter list in `map_category_chips.dart` is the source for this seed only. 
 
 ## Business Submission Workflow
 
-1. A signed-in member submits a new business or an update to a business they own. The proposed values are written to `PlaceSubmissions` with status `PENDING`. A new listing has a null `PlaceId`; an edit references the existing place.
-2. A pending submission does not appear on the map and does not change the live `Places` row. The submitter may replace a pending submission's proposed values before review; approved or rejected submissions cannot be edited, and a corrected submission must be created instead.
-3. An admin reviews pending submissions and records the reviewer, review time, and either approval or a rejection reason.
-4. Approving a new listing creates a `Places` row with the submitter as `OwnerUserId` and fills the submission's `PlaceId`. Approving an edit updates the live `Places` row. Both actions happen in one transaction and must re-check that the submission is still pending.
-5. Rejecting a submission sets `Status` to `REJECTED`, records the reviewer and reason, and leaves the currently approved place unchanged. A user may submit a new corrected submission.
+1. A signed-in member submits a new business or an update to a business they own. The proposed values are written to `PlaceSubmissions` with status `PENDING`. A new listing has a null `PlaceId` and `IsNewListing = true`; an edit references the existing place and keeps `IsNewListing = false`. The flag is preserved through review.
+2. A pending submission does not appear on the map and does not change the live `Places` row. The submitter may replace a pending submission's proposed values before review; approved or rejected submissions cannot be edited by submitters, and a corrected submission must be created instead.
+3. An admin reviews pending submissions and records the reviewer, review time, and either approval or a rejection reason. Admins may also re-review submissions as described below; each decision replaces the stored reviewer, review time, and rejection reason.
+4. Approving a pending or rejected new listing creates a `Places` row with the submitter as `OwnerUserId` and fills the submission's `PlaceId`. If that place was soft-deleted by an earlier rejection of the same submission, approval restores the same place by clearing `Places.DeletedAt` and re-applies the submission values. Approving an edit updates the target live `Places` row. Approval requires an active submission category, except that an edit may retain the target place's current inactive category, and an edit's target place must still be live. These changes happen in one transaction and must re-check that the submission is pending or rejected.
+5. Rejecting a pending or approved submission sets `Status` to `REJECTED` and records the reviewer and required reason. Rejecting an approved new-listing submission soft-deletes its place by setting `Places.DeletedAt`. An approved edit cannot be rejected because the place's previous values are not stored. A user may submit a new corrected submission.
 6. Only one pending submission for an existing place is allowed. The filtered unique index enforces this for edits. Duplicate new-listing submissions are prevented at the application layer.
 7. An approved business can be removed from the map by setting `Places.DeletedAt`. This preserves favorites, views, and the review trail.
 

@@ -5,6 +5,7 @@ namespace backend.Models
     public long Id { get; set; }
     public Guid PublicId { get; set; }
     public long? PlaceId { get; set; }
+    public bool IsNewListing { get; set; }
     public long SubmittedByUserId { get; set; }
     public long? ReviewedByUserId { get; set; }
     public int CategoryId { get; set; }

@@ -239,6 +239,31 @@ Accept: application/json
 
 ###
 
+# Approval is Admin-only and applies to pending or rejected submissions.
+# Approving a new listing creates a place; re-approving a rejected new listing
+# restores its soft-deleted place; approving or re-approving an edit updates
+# the target live place.
+POST {{backend_HostAddress}}/api/place-submissions/{{placeSubmissionPublicId}}/approve
+Authorization: Bearer {{adminAccessToken}}
+Accept: application/json
+
+###
+
+# Rejection is Admin-only and applies to pending or approved submissions.
+# It requires a reason. Rejecting an approved new listing soft-deletes its
+# place; rejecting an approved edit is refused because the previous place
+# values are not stored.
+POST {{backend_HostAddress}}/api/place-submissions/{{placeSubmissionPublicId}}/reject
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "rejectionReason": "The submitted details could not be verified."
+}
+
+###
+
 # Members may delete only their own submissions; Admins may delete any.
 # Deletion is physical and does not modify the target place.
 DELETE {{backend_HostAddress}}/api/place-submissions/{{placeSubmissionPublicId}}

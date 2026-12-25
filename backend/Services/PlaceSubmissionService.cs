@@ -15,6 +15,7 @@ namespace backend.Services
     private const int AddressMaxLength = 255;
     private const int PhoneMaxLength = 20;
     private const int EmailMaxLength = 254;
+    private const int RejectionReasonMaxLength = 1000;
     private const int CoordinateScale = 6;
 
     private static readonly Regex PhonePattern = new(
@@ -188,6 +189,7 @@ namespace backend.Services
       {
         PublicId = Guid.CreateVersion7(),
         PlaceId = targetPlace?.Id,
+        IsNewListing = targetPlace is null,
         SubmittedByUserId = submitter.Id,
         CategoryId = category.Id,
         Name = fields.Name,
@@ -347,6 +349,239 @@ namespace backend.Services
       }
 
       return PlaceSubmissionResult.Success();
+    }
+
+    public async Task<PlaceSubmissionResult> ApproveAsync(
+      Guid publicId,
+      Guid reviewerPublicId,
+      CancellationToken cancellationToken)
+    {
+      var reviewer = await FindActiveReviewerAsync(reviewerPublicId, cancellationToken);
+      if (reviewer is null)
+      {
+        return PlaceSubmissionResult.Unauthorized();
+      }
+
+      var placeSubmission = await FindSubmissionForReviewAsync(publicId, cancellationToken);
+      if (placeSubmission is null)
+      {
+        return PlaceSubmissionResult.NotFound();
+      }
+
+      if (placeSubmission.Status is not (PlaceSubmissionStatus.Pending or PlaceSubmissionStatus.Rejected))
+      {
+        return PlaceSubmissionResult.NotPending();
+      }
+
+      var isNewListing = placeSubmission.IsNewListing;
+      var place = placeSubmission.Place;
+      if (isNewListing)
+      {
+        if (!placeSubmission.Category.IsActive)
+        {
+          return PlaceSubmissionResult.CategoryInactive();
+        }
+
+        if (placeSubmission.PlaceId is not null && place is null)
+        {
+          return PlaceSubmissionResult.TargetPlaceUnavailable();
+        }
+      }
+      else
+      {
+        if (place is null || place.DeletedAt is not null)
+        {
+          return PlaceSubmissionResult.TargetPlaceUnavailable();
+        }
+
+        if (!placeSubmission.Category.IsActive && placeSubmission.CategoryId != place.CategoryId)
+        {
+          return PlaceSubmissionResult.CategoryInactive();
+        }
+      }
+
+      var now = DateTime.UtcNow;
+      Place targetPlace;
+      if (isNewListing && place is null)
+      {
+        targetPlace = new Place
+        {
+          PublicId = Guid.CreateVersion7(),
+          OwnerUserId = placeSubmission.SubmittedByUserId,
+          CategoryId = placeSubmission.CategoryId,
+          Name = placeSubmission.Name,
+          Latitude = placeSubmission.Latitude,
+          Longitude = placeSubmission.Longitude,
+          LogoKey = placeSubmission.LogoKey,
+          Address = placeSubmission.Address,
+          Phone = placeSubmission.Phone,
+          Email = placeSubmission.Email,
+          CreatedAt = now,
+          UpdatedAt = now
+        };
+        _dbContext.Places.Add(targetPlace);
+        placeSubmission.Place = targetPlace;
+      }
+      else
+      {
+        targetPlace = place!;
+        if (isNewListing)
+        {
+          targetPlace.DeletedAt = null;
+        }
+
+        targetPlace.CategoryId = placeSubmission.CategoryId;
+        targetPlace.Name = placeSubmission.Name;
+        targetPlace.Latitude = placeSubmission.Latitude;
+        targetPlace.Longitude = placeSubmission.Longitude;
+        targetPlace.Address = placeSubmission.Address;
+        targetPlace.Phone = placeSubmission.Phone;
+        targetPlace.Email = placeSubmission.Email;
+        targetPlace.UpdatedAt = now;
+      }
+
+      placeSubmission.Status = PlaceSubmissionStatus.Approved;
+      placeSubmission.ReviewedByUserId = reviewer.Id;
+      placeSubmission.ReviewedAt = now;
+      placeSubmission.RejectionReason = null;
+      placeSubmission.UpdatedAt = now;
+
+      try
+      {
+        await _dbContext.SaveChangesAsync(cancellationToken);
+      }
+      catch (DbUpdateConcurrencyException)
+      {
+        return PlaceSubmissionResult.ConcurrencyConflict();
+      }
+      catch (DbUpdateException exception) when (IsForeignKeyViolation(exception))
+      {
+        return PlaceSubmissionResult.ReferenceConflict();
+      }
+
+      return PlaceSubmissionResult.Success(ToResponse(
+        placeSubmission,
+        placeSubmission.Category.Code,
+        placeSubmission.SubmittedByUser.PublicId,
+        reviewer.PublicId,
+        targetPlace.PublicId));
+    }
+
+    public async Task<PlaceSubmissionResult> RejectAsync(
+      Guid publicId,
+      Guid reviewerPublicId,
+      RejectPlaceSubmissionRequestDto request,
+      CancellationToken cancellationToken)
+    {
+      var reviewer = await FindActiveReviewerAsync(reviewerPublicId, cancellationToken);
+      if (reviewer is null)
+      {
+        return PlaceSubmissionResult.Unauthorized();
+      }
+
+      var errors = new Dictionary<string, string[]>();
+      var rejectionReason = NormalizeRejectionReason(request.RejectionReason, errors);
+      if (rejectionReason is null)
+      {
+        return PlaceSubmissionResult.Validation(errors);
+      }
+
+      var placeSubmission = await FindSubmissionForReviewAsync(publicId, cancellationToken);
+      if (placeSubmission is null)
+      {
+        return PlaceSubmissionResult.NotFound();
+      }
+
+      if (placeSubmission.Status is not (PlaceSubmissionStatus.Pending or PlaceSubmissionStatus.Approved))
+      {
+        return PlaceSubmissionResult.NotPending();
+      }
+
+      var now = DateTime.UtcNow;
+      if (placeSubmission.Status == PlaceSubmissionStatus.Approved)
+      {
+        if (!placeSubmission.IsNewListing)
+        {
+          return PlaceSubmissionResult.NotReversible();
+        }
+
+        var place = placeSubmission.Place;
+        if (place is not null && place.DeletedAt is null)
+        {
+          place.DeletedAt = now;
+          place.UpdatedAt = now;
+        }
+      }
+
+      placeSubmission.Status = PlaceSubmissionStatus.Rejected;
+      placeSubmission.ReviewedByUserId = reviewer.Id;
+      placeSubmission.ReviewedAt = now;
+      placeSubmission.RejectionReason = rejectionReason;
+      placeSubmission.UpdatedAt = now;
+
+      try
+      {
+        await _dbContext.SaveChangesAsync(cancellationToken);
+      }
+      catch (DbUpdateConcurrencyException)
+      {
+        return PlaceSubmissionResult.ConcurrencyConflict();
+      }
+      catch (DbUpdateException exception) when (IsForeignKeyViolation(exception))
+      {
+        return PlaceSubmissionResult.ReferenceConflict();
+      }
+
+      return PlaceSubmissionResult.Success(ToResponse(
+        placeSubmission,
+        placeSubmission.Category.Code,
+        placeSubmission.SubmittedByUser.PublicId,
+        reviewer.PublicId,
+        placeSubmission.Place?.PublicId));
+    }
+
+    private async Task<User?> FindActiveReviewerAsync(
+      Guid reviewerPublicId,
+      CancellationToken cancellationToken)
+    {
+      return await _dbContext.Users
+        .AsNoTracking()
+        .FirstOrDefaultAsync(
+          user => user.PublicId == reviewerPublicId && user.DeletedAt == null,
+          cancellationToken);
+    }
+
+    private async Task<PlaceSubmission?> FindSubmissionForReviewAsync(
+      Guid publicId,
+      CancellationToken cancellationToken)
+    {
+      return await _dbContext.PlaceSubmissions
+        .Include(submission => submission.SubmittedByUser)
+        .Include(submission => submission.Category)
+        .Include(submission => submission.Place)
+        .FirstOrDefaultAsync(
+          submission => submission.PublicId == publicId,
+          cancellationToken);
+    }
+
+    private static string? NormalizeRejectionReason(
+      string? rawReason,
+      IDictionary<string, string[]> errors)
+    {
+      var reason = rawReason?.Trim() ?? string.Empty;
+      if (string.IsNullOrEmpty(reason))
+      {
+        errors["rejectionReason"] = ["Rejection reason is required."];
+        return null;
+      }
+
+      if (reason.Length > RejectionReasonMaxLength)
+      {
+        errors["rejectionReason"] = [$"Rejection reason must be at most {RejectionReasonMaxLength} characters."];
+        return null;
+      }
+
+      return reason;
     }
 
     private static string? NormalizeCategoryCode(

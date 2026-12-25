@@ -8,6 +8,9 @@ namespace backend.Services
     Forbidden,
     NotFound,
     NotPending,
+    NotReversible,
+    TargetPlaceUnavailable,
+    CategoryInactive,
     PendingSubmissionExists,
     ReferenceConflict,
     ConcurrencyConflict

@@ -94,6 +94,8 @@ namespace backend
           policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
         options.AddPolicy(PlaceSubmissionPolicies.Delete, policy =>
           policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
+        options.AddPolicy(PlaceSubmissionPolicies.Review, policy =>
+          policy.RequireRole(nameof(UserRole.Admin)));
       });
 
       builder.Services.AddRateLimiter(options =>

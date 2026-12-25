@@ -6,5 +6,6 @@ namespace backend.Authorization
     public const string Create = "PlaceSubmissionsCreate";
     public const string Update = "PlaceSubmissionsUpdate";
     public const string Delete = "PlaceSubmissionsDelete";
+    public const string Review = "PlaceSubmissionsReview";
   }
 }

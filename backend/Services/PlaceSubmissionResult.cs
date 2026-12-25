@@ -71,6 +71,30 @@ namespace backend.Services
         new Dictionary<string, string[]>());
     }
 
+    public static PlaceSubmissionResult NotReversible()
+    {
+      return new PlaceSubmissionResult(
+        PlaceSubmissionFailure.NotReversible,
+        null,
+        new Dictionary<string, string[]>());
+    }
+
+    public static PlaceSubmissionResult TargetPlaceUnavailable()
+    {
+      return new PlaceSubmissionResult(
+        PlaceSubmissionFailure.TargetPlaceUnavailable,
+        null,
+        new Dictionary<string, string[]>());
+    }
+
+    public static PlaceSubmissionResult CategoryInactive()
+    {
+      return new PlaceSubmissionResult(
+        PlaceSubmissionFailure.CategoryInactive,
+        null,
+        new Dictionary<string, string[]>());
+    }
+
     public static PlaceSubmissionResult PendingSubmissionExists()
     {
       return new PlaceSubmissionResult(
