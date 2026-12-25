@@ -1,0 +1,61 @@
+# API Endpoints
+
+This page documents the current HTTP endpoints and their observable behavior. Authorization policies, ownership checks, and review transitions are described in [Authorization](AUTHORIZATION.md) and [Authentication](AUTHENTICATION.md).
+
+## Health
+
+- `GET /api/health` → `200 OK` with body `{"status":"Ok"}`, produced from `HealthResponseDto`.
+
+## Authentication
+
+- `POST /api/auth/register` → `201 Created` with a JWT and the new user/profile; validation failures return `400`, an active duplicate email returns `409`.
+- `POST /api/auth/login` → `200 OK` with the same JWT response shape; missing fields return `400`, bad or deleted credentials return one generic `401`.
+
+## Categories
+
+- `GET /api/categories` → `200 OK` with active categories ordered by `SortOrder`, then `Name`, then `Code`. `includeInactive=true` includes inactive categories. Both Members and Admins can read.
+- `GET /api/categories/{code}` → `200 OK` for a category in any active state, or `404`. Both Members and Admins can read.
+- `POST /api/categories` → `201 Created` for an Admin, with validation failures returning `400` and duplicate codes returning `409`.
+- `PUT /api/categories/{code}` → `200 OK` for an Admin; `400` for validation, `404` when absent, and `409` for save conflicts. `Code` is immutable; update requests contain only mutable fields.
+- `DELETE /api/categories/{code}` → `204 No Content` for an unreferenced category, `404` when absent, and `409` when a place or submission references it. Deactivate referenced categories instead.
+
+## Places
+
+- `GET /api/places` → `200 OK` with live places ordered by `Name`, then `PublicId`. Both Members and Admins can read.
+- `GET /api/places/{publicId}` → `200 OK` for a live place, or `404` when absent or soft-deleted. Both Members and Admins can read.
+- `POST /api/places` → `201 Created` for an Admin, with validation failures returning `400` and a concurrently removed referenced record returning `409`. `OwnerUserId` is optional.
+- `PUT /api/places/{publicId}` → `200 OK` for an Admin with the full set of mutable fields; `400` for validation, `404` when absent or soft-deleted, and `409` for concurrency or referenced-record removal conflicts. Logo key is preserved. Supplying `OwnerUserId` changes ownership; omitting it or sending null preserves the current owner.
+- `DELETE /api/places/{publicId}` → `204 No Content` for an Admin; soft-deletes the place so favorites, histories, and submissions retain their references. Returns `404` when absent or already deleted, and `409` for concurrent changes.
+
+## Place Submissions
+
+- `GET /api/place-submissions` → `200 OK` with submissions ordered by `CreatedAt` descending, then `PublicId` descending. Members receive only their own submissions; Admins receive all submissions.
+- `GET /api/place-submissions/{publicId}` → `200 OK` for an Admin or the submitter. A Member requesting another user's submission receives `404` so its existence is not revealed.
+- `POST /api/place-submissions` → `201 Created` for a Member or Admin. The authenticated caller is the submitter, `Status` starts as `PENDING`, and the server generates a UUIDv7. A new listing has no `PlacePublicId`; an edit must target a live place. Members may target only places they own, while Admins may target any live place. Validation failures return `400`, a non-owned Member target returns `403`, a referenced record removed concurrently returns `409`, and a place that already has a pending submission returns `409`.
+- `PUT /api/place-submissions/{publicId}` → `200 OK` for an Admin or the submitter with the full set of mutable submission content. Members may update only their own pending submissions; a Member requesting another user's submission receives `404`, and a Member updating a non-pending submission receives `409`. Admins may update any submission in any status. Target place, submitter, status, review data, and logo key are preserved. Returns `400` for validation, `404` when absent, and `409` for concurrency or a concurrently removed category. An inactive category is accepted only when it is the submission's current category.
+- `POST /api/place-submissions/{publicId}/approve` → `200 OK` for an Admin with the reviewed submission. Pending and rejected submissions can be approved. Approving a new listing creates a live `Place` with the submitter as owner and fills the submission's `PlaceId`; re-approving a previously approved new listing clears `Places.DeletedAt` on its existing place and re-applies the submission values; approving an edit updates the target live `Place`. Re-approval of a rejected edit requires its target place to still be live. Both actions happen in one transaction; approval requires the submission category to be active, except that an edit may retain the target place's current inactive category. `IsNewListing` is set when the submission is created and preserved through review. Returns `404` when absent and `409` when the status is neither pending nor rejected, the target place was removed, the category is inactive, or a concurrency or referenced-record conflict occurs.
+- `POST /api/place-submissions/{publicId}/reject` → `200 OK` for an Admin with a required `rejectionReason` (at most 1000 characters). Pending and approved submissions can be rejected. Rejecting an approved submission sets `Places.DeletedAt` on its place, but only when `IsNewListing` is true; rejecting an approved edit returns `409`. Rejection records the reviewer, time, and reason and otherwise leaves places unchanged. Returns `400` for a missing or invalid reason, `404` when absent, and `409` when the status is neither pending nor approved, for an approved edit, or for concurrency or referenced-record conflicts.
+- `DELETE /api/place-submissions/{publicId}` → `204 No Content` for an Admin or the submitter. A Member requesting deletion of another user's submission receives `404`. Deletion is physical, permitted in any status, and leaves the target place unchanged. Returns `404` when absent and `409` for concurrent changes.
+
+## History
+
+- `GET /api/history` → `200 OK` with viewed places ordered by `LastViewedAt` descending. Members receive only their own rows; Admins receive all rows. `includeDeleted=true` includes view tombstones. Rows whose place is soft-deleted are omitted. Both Members and Admins can read.
+- `GET /api/history/{userPublicId}/{placePublicId}` → `200 OK` for an Admin or the row's owner. A Member requesting another user's row receives `404`. `includeDeleted=true` includes a view tombstone. Rows whose place is soft-deleted return `404`.
+- `POST /api/history` → `201 Created` for a new or cleared row and `200 OK` when an existing active row records another view. The body has `placePublicId` and an optional `userPublicId`. Members record only for their own account; Admins may target another active user. Recording another view updates `LastViewedAt`, increments `ViewCount`, and preserves `FirstViewedAt`. Recording a cleared row starts a fresh entry with `FirstViewedAt` and `LastViewedAt` at the current time, `ViewCount` at 1, and `DeletedAt` cleared.
+- `PUT /api/history/{userPublicId}/{placePublicId}` → `200 OK` for an Admin with required `firstViewedAt`, `lastViewedAt`, and `viewCount`. `firstViewedAt` must not be after `lastViewedAt`, and `viewCount` must be at least 1. Optional `isDeleted` restores or soft-deletes the row. The pair `(UserId, PlaceId)` and `UpdatedAt` are server-controlled. Returns `400` for validation, `404` when the row or place is unavailable, and `409` for concurrency or referenced-record conflicts.
+- `DELETE /api/history/{userPublicId}/{placePublicId}` → `204 No Content` for an Admin; soft-deletes one active row even when its place is already soft-deleted. Returns `404` when absent or already deleted, and `409` for concurrent changes.
+- `DELETE /api/history` → `204 No Content` for a Member or Admin; soft-deletes every active history row for the caller and leaves other users' rows untouched. Clearing an empty history also returns `204`.
+
+## API Surface Notes
+
+- OpenAPI document: `/openapi/v1.json`. `AddOpenApi()` is registered always; `MapOpenApi()` and the document endpoint exist only in Development. There is no Swagger UI.
+- The health endpoint is a normal controller action. It is not ASP.NET Core Health Checks; `AddHealthChecks()` and `MapHealthChecks()` are not used.
+- `backend.http` contains auth, category, place, place submission, and history examples plus a leftover `/weatherforecast/` request from the template. That endpoint does not exist.
+
+## Related Documentation
+
+- [Documentation index](README.md)
+- [Authorization](AUTHORIZATION.md)
+- [Authentication](AUTHENTICATION.md)
+- [Request Pipeline](REQUEST_PIPELINE.md)
+- [Controllers, DTOs, and HTTP](CONTROLLERS_DTOS_AND_HTTP.md)
