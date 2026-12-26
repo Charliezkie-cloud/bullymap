@@ -13,6 +13,7 @@ namespace backend.Services
     CategoryInactive,
     PendingSubmissionExists,
     ReferenceConflict,
-    ConcurrencyConflict
+    ConcurrencyConflict,
+    StorageUnavailable
   }
 }

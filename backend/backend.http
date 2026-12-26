@@ -1,6 +1,9 @@
 @backend_HostAddress = https://localhost:7052
 @memberAccessToken = replace-with-member-access-token
 @adminAccessToken = replace-with-admin-access-token
+# Required by every place and submission example. Run the "POST /api/categories"
+# request in the Categories section to create it, or set this to an existing
+# active category code.
 @placeCategoryCode = SAMPLE_PLACE_CATEGORY
 @placePublicId = replace-with-place-public-id
 @placeSubmissionPublicId = replace-with-place-submission-public-id
@@ -429,6 +432,159 @@ Accept: application/json
 
 # Clear all favorites for the caller. Admins clear only their own through this route.
 DELETE {{backend_HostAddress}}/api/favorites
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json
+
+###
+
+#===== PLACE AND SUBMISSION LOGOS =====
+
+# Create a place with an optional logo using multipart/form-data. JSON create
+# requests remain supported, but cannot include an image. The image must be
+# JPEG, PNG, or WebP, at most 5 MiB, and at most one "file" part is allowed.
+# This example uses an existing PNG from the repository as its sample file.
+# categoryCode, name, latitude, and longitude are required; ownerUserId,
+# address, phone, and email are optional. categoryCode must reference an
+# existing active category. Run the "POST /api/categories" request in the
+# Categories section to create {{placeCategoryCode}}; otherwise the API returns
+# 400 with "Category was not found." under categoryCode.
+POST {{backend_HostAddress}}/api/places
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: multipart/form-data; boundary=logoBoundary
+
+--logoBoundary
+Content-Disposition: form-data; name="categoryCode"
+
+{{placeCategoryCode}}
+--logoBoundary
+Content-Disposition: form-data; name="name"
+
+Logo Upload Example Place
+--logoBoundary
+Content-Disposition: form-data; name="latitude"
+
+10.3157
+--logoBoundary
+Content-Disposition: form-data; name="longitude"
+
+123.8854
+--logoBoundary
+Content-Disposition: form-data; name="address"
+
+123 Sample Street, Cebu City
+--logoBoundary
+Content-Disposition: form-data; name="phone"
+
++639171234567
+--logoBoundary
+Content-Disposition: form-data; name="email"
+
+sample.place@example.com
+--logoBoundary
+Content-Disposition: form-data; name="file"; filename="ic_launcher.png"
+Content-Type: image/png
+
+< ../flutter-client/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+--logoBoundary--
+
+###
+
+# Update a place with a new logo. Multipart without the file part preserves the
+# existing logo; JSON update bodies also preserve it. Removing a logo requires
+# the DELETE action below.
+PUT {{backend_HostAddress}}/api/places/{{placePublicId}}
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: multipart/form-data; boundary=logoBoundary
+
+--logoBoundary
+Content-Disposition: form-data; name="categoryCode"
+
+{{placeCategoryCode}}
+--logoBoundary
+Content-Disposition: form-data; name="name"
+
+Logo Upload Example Place
+--logoBoundary
+Content-Disposition: form-data; name="latitude"
+
+10.3157
+--logoBoundary
+Content-Disposition: form-data; name="longitude"
+
+123.8854
+--logoBoundary
+Content-Disposition: form-data; name="address"
+
+456 Updated Street, Cebu City
+--logoBoundary
+Content-Disposition: form-data; name="phone"
+
++639171234567
+--logoBoundary
+Content-Disposition: form-data; name="email"
+
+updated.place@example.com
+--logoBoundary
+Content-Disposition: form-data; name="file"; filename="ic_launcher.png"
+Content-Type: image/png
+
+< ../flutter-client/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+--logoBoundary--
+
+###
+
+DELETE {{backend_HostAddress}}/api/places/{{placePublicId}}/logo
+Authorization: Bearer {{adminAccessToken}}
+Accept: application/json
+
+###
+
+# Members can upload a logo with their own pending submission. The image uses
+# the same limits and part name as place logos. Required fields are
+# categoryCode, name, latitude, and longitude; placePublicId, address, phone,
+# and email are optional. Omit placePublicId to submit a new listing.
+POST {{backend_HostAddress}}/api/place-submissions
+Authorization: Bearer {{memberAccessToken}}
+Content-Type: multipart/form-data; boundary=logoBoundary
+
+--logoBoundary
+Content-Disposition: form-data; name="categoryCode"
+
+{{placeCategoryCode}}
+--logoBoundary
+Content-Disposition: form-data; name="name"
+
+Logo Upload Example Submission
+--logoBoundary
+Content-Disposition: form-data; name="latitude"
+
+10.3157
+--logoBoundary
+Content-Disposition: form-data; name="longitude"
+
+123.8854
+--logoBoundary
+Content-Disposition: form-data; name="address"
+
+123 Sample Street, Cebu City
+--logoBoundary
+Content-Disposition: form-data; name="phone"
+
++639171234567
+--logoBoundary
+Content-Disposition: form-data; name="email"
+
+sample.submission@example.com
+--logoBoundary
+Content-Disposition: form-data; name="file"; filename="ic_launcher.png"
+Content-Type: image/png
+
+< ../flutter-client/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+--logoBoundary--
+
+###
+
+DELETE {{backend_HostAddress}}/api/place-submissions/{{placeSubmissionPublicId}}/logo
 Authorization: Bearer {{memberAccessToken}}
 Accept: application/json
 

@@ -13,7 +13,7 @@ The design assumes:
 ## Implementation Status and Guardrails
 
 - The schema is modeled by `Models/` and `Data/`, has EF Core migrations in `Migrations/`, and EF Core is registered against `DefaultConnection` from `appsettings.Development.json`.
-- Registration, login, category CRUD, place CRUD, place submission CRUD, Admin submission approval and rejection, history CRUD with member clear-history, and favorite CRUD with member clear-favorites use the account, profile, category, place, submission, history, and favorite tables. Category seed data and sync code do not exist. Do not mistake the design for current behavior.
+- Registration, login, category CRUD, place CRUD, place submission CRUD, Admin submission approval and rejection, history CRUD with member clear-history, and favorite CRUD with member clear-favorites use the account, profile, category, place, submission, history, and favorite tables. S3-backed logo upload, replacement, approval copy, and safe removal use the existing `LogoKey` columns; no media-assets table was added. Category seed data and sync code do not exist. Do not mistake the design for current behavior.
 - EF Core cannot represent SQL Server spatial indexes in the model. The `Places.Geo` computed column is mapped, but `SIX_Places_Geo` must be created with explicit SQL in the migration that creates the schema.
 - Read this design before adding persistence, entity models, migrations, authentication, or database-backed API contracts.
 - Follow these key decisions: UUIDv7 public IDs, account-scoped ownership, admin-only catalog and category management, moderated business submissions, view-based history, and soft deletes with explicit tombstones.
@@ -277,7 +277,7 @@ A business submission's public contact email is separate from the submitter's ac
 - `CustomLocations` is a local draft/offline collection. It is not a backend table. A submitted draft becomes a `PlaceSubmissions` row; after approval its fields are represented by a `Places` row.
 - Its integer `id` is local. The backend identity is `PlaceSubmissions.PublicId` for the submission and `Places.PublicId` for an approved place. The client must store those server IDs and the submission status if it wants to show submitted and pending listings.
 - `category` currently stores a display label. The backend uses a `Categories` foreign key and exposes the category's `Code`/`Name`. The client must map or migrate labels to codes.
-- `logoUrl` is currently entered as a URL. The backend requires an uploaded object and stores a `LogoKey`; the API resolves the key to an image URL when returning place data.
+- `logoUrl` is currently entered as a URL in the client. The backend requires an uploaded JPEG, PNG, or WebP object and stores a `LogoKey`; the API resolves the key to a CloudFront image URL when returning place and submission data. Create and update accept an optional multipart file, and a separate endpoint removes the logo. See [Image Storage](IMAGE_STORAGE.md).
 - `name`, `latitude`, `longitude`, `address`, `phone`, and `email` map directly into the submission and, once approved, the place.
 - The local table has no owner, submission status, rejection reason, or timestamps. Those are server-managed and require client-side fields or separate local tables when submission sync is implemented.
 
@@ -323,7 +323,7 @@ The backend does not store Mapbox place snapshots or external provider reference
 
 - **Incremental sync and conflicts:** UUIDv7 IDs, timestamps, row versions, and tombstones prepare the schema, but the sync API and conflict-resolution policy are not defined. In particular, `ROWVERSION` is not a portable cursor across devices.
 - **External place resolution:** There is no provider-reference table or reliable way to resolve a Mapbox search result to a catalog place. Add that only with an explicit product decision and a storage-terms review.
-- **Media lifecycle:** `LogoKey` assumes server-managed uploads, but there is no media-assets table, upload-session table, malware scanning record, or orphan-cleanup policy. Upload validation and retention must be designed before exposing upload endpoints.
+- **Media lifecycle:** Logos are uploaded through the API, validated, stripped of metadata, stored in a private S3 bucket, and served through CloudFront. There is still no media-assets table, durable orphan-cleanup queue, upload rate limit or quota, malware-scanning record, or CloudFront invalidation. Replaced or removed objects are deleted on a best-effort basis, and a copy is made on approval so the submission and place do not share an object. See [Image Storage](IMAGE_STORAGE.md).
 - **Admin audit:** Submission decisions retain reviewer and timestamp data, but direct admin edits to catalog places and categories are not attributed to an administrator. Add an audit log if that accountability is required.
 - **Ownership and duplicates:** A user cannot claim an existing catalog place, merge duplicates, or verify business ownership. An admin may assign or change an owner manually, but business ownership verification is still absent.
 - **Authentication lifecycle:** Email verification, password recovery, refresh tokens, session revocation, and account deletion/retention are not modeled. The current schema only stores credentials and a role.
@@ -336,4 +336,5 @@ The backend does not store Mapbox place snapshots or external provider reference
 - [Project Overview](PROJECT_OVERVIEW.md)
 - [API Endpoints](API_ENDPOINTS.md)
 - [Authorization](AUTHORIZATION.md)
+- [Image Storage](IMAGE_STORAGE.md)
 - [Backend README](../README.md)

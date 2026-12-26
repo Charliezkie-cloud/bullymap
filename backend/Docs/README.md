@@ -13,6 +13,7 @@ Current behavior is defined by the source code, configuration, and EF Core migra
 | [Commands](COMMANDS.md) | Build, run, format, EF Core inspection, local conventions, and verification expectations |
 | [Database Design](DATABASE_DESIGN.md) | Target-state schema, relationships, invariants, review workflow, Flutter client mapping, implementation status, and known gaps |
 | [API Endpoints](API_ENDPOINTS.md) | Current HTTP routes, request behavior, status codes, and response contracts |
+| [Image Storage](IMAGE_STORAGE.md) | Current S3 and CloudFront logo flow, image rules, configuration, lifecycle, and limitations |
 | [Authorization](AUTHORIZATION.md) | Role policies, ownership checks, service-level enforcement, and public identifier rules |
 | [Authentication](AUTHENTICATION.md) | Registration, login, password hashing, JWT configuration, and input validation |
 | [Request Pipeline](REQUEST_PIPELINE.md) | Middleware and service registration order plus pipeline composition rules |
@@ -28,6 +29,7 @@ Current behavior is defined by the source code, configuration, and EF Core migra
 
 - **New to the backend:** Read [Project Overview](PROJECT_OVERVIEW.md), [Project Structure](PROJECT_STRUCTURE.md), [Commands](COMMANDS.md), and [Database Design](DATABASE_DESIGN.md) before making changes.
 - **Changing the API:** Read [API Endpoints](API_ENDPOINTS.md), [Authorization](AUTHORIZATION.md), [Authentication](AUTHENTICATION.md), [Request Pipeline](REQUEST_PIPELINE.md), and [Controllers, DTOs, and HTTP](CONTROLLERS_DTOS_AND_HTTP.md).
+- **Changing images or storage:** Read [Image Storage](IMAGE_STORAGE.md), [API Endpoints](API_ENDPOINTS.md), and [Database Design](DATABASE_DESIGN.md).
 - **Changing persistence:** Read [Database Design](DATABASE_DESIGN.md), including its implementation status, before changing entity models, migrations, or database-backed contracts.
 - **Preparing a change:** Follow [Code Style](CODE_STYLE.md), [Control Flow](CONTROL_FLOW.md), [Middleware and Dependency Injection](MIDDLEWARE_AND_DEPENDENCY_INJECTION.md), [Validation, Errors, Security, and Configuration](VALIDATION_ERRORS_SECURITY_AND_CONFIGURATION.md), and [Testing](TESTING.md).
 - **Before committing:** Review [Git and Maintenance](GIT_AND_MAINTENANCE.md) and update any affected documentation.
@@ -61,5 +63,5 @@ When behavior and documentation disagree, fix the affected document in the same 
 ## Related Resources
 
 - [Backend README](../README.md): setup, configuration, feature summary, and project status
-- [backend.http](../backend.http): ready-made local requests for auth, categories, places, submissions, history, and favorites
+- [backend.http](../backend.http): ready-made local requests for auth, categories, places, submissions, logos, history, and favorites
 - [ASP.NET Core documentation](https://learn.microsoft.com/en-us/aspnet/core/?view=aspnetcore-11.0)

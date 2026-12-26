@@ -6,6 +6,7 @@ namespace backend.Services
     Validation,
     NotFound,
     ReferenceConflict,
-    ConcurrencyConflict
+    ConcurrencyConflict,
+    StorageUnavailable
   }
 }

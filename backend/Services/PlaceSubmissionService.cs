@@ -5,6 +5,7 @@ using backend.DTOs.PlaceSubmissions;
 using backend.Models;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace backend.Services
 {
@@ -36,6 +37,7 @@ namespace backend.Services
         Name = submission.Name,
         Latitude = submission.Latitude,
         Longitude = submission.Longitude,
+        LogoKey = submission.LogoKey,
         Address = submission.Address,
         Phone = submission.Phone,
         Email = submission.Email,
@@ -50,10 +52,20 @@ namespace backend.Services
       };
 
     private readonly ApplicationDbContext _dbContext;
+    private readonly IImageStorage _imageStorage;
+    private readonly LogoImageProcessor _imageProcessor;
+    private readonly ILogger<PlaceSubmissionService> _logger;
 
-    public PlaceSubmissionService(ApplicationDbContext dbContext)
+    public PlaceSubmissionService(
+      ApplicationDbContext dbContext,
+      IImageStorage imageStorage,
+      LogoImageProcessor imageProcessor,
+      ILogger<PlaceSubmissionService> logger)
     {
       _dbContext = dbContext;
+      _imageStorage = imageStorage;
+      _imageProcessor = imageProcessor;
+      _logger = logger;
     }
 
     public async Task<IReadOnlyList<PlaceSubmissionResponseDto>> GetAsync(
@@ -77,6 +89,7 @@ namespace backend.Services
       foreach (var submission in submissions)
       {
         NormalizeTimestamps(submission);
+        ResolveLogoUrl(submission);
       }
 
       return submissions;
@@ -99,6 +112,7 @@ namespace backend.Services
       if (submission is not null)
       {
         NormalizeTimestamps(submission);
+        ResolveLogoUrl(submission);
       }
 
       return submission;
@@ -108,6 +122,7 @@ namespace backend.Services
       Guid requesterPublicId,
       bool isAdmin,
       CreatePlaceSubmissionRequestDto request,
+      Stream? logoContent,
       CancellationToken cancellationToken)
     {
       var submitter = await _dbContext.Users
@@ -184,6 +199,23 @@ namespace backend.Services
         }
       }
 
+      string? logoKey = null;
+      if (logoContent is not null)
+      {
+        var logoUpload = await UploadLogoAsync(logoContent, cancellationToken);
+        if (logoUpload.Errors is not null)
+        {
+          return PlaceSubmissionResult.Validation(logoUpload.Errors);
+        }
+
+        if (logoUpload.StorageUnavailable)
+        {
+          return PlaceSubmissionResult.StorageUnavailable();
+        }
+
+        logoKey = logoUpload.Key;
+      }
+
       var now = DateTime.UtcNow;
       var placeSubmission = new PlaceSubmission
       {
@@ -195,6 +227,7 @@ namespace backend.Services
         Name = fields.Name,
         Latitude = fields.Latitude,
         Longitude = fields.Longitude,
+        LogoKey = logoKey,
         Address = fields.Address,
         Phone = fields.Phone,
         Email = fields.Email,
@@ -211,11 +244,18 @@ namespace backend.Services
       }
       catch (DbUpdateException exception) when (IsForeignKeyViolation(exception))
       {
+        await DeleteUploadedLogoAsync(logoKey);
         return PlaceSubmissionResult.ReferenceConflict();
       }
       catch (DbUpdateException exception) when (IsPendingSubmissionConflict(exception))
       {
+        await DeleteUploadedLogoAsync(logoKey);
         return PlaceSubmissionResult.PendingSubmissionExists();
+      }
+      catch
+      {
+        await DeleteUploadedLogoAsync(logoKey);
+        throw;
       }
 
       return PlaceSubmissionResult.Success(ToResponse(
@@ -231,6 +271,7 @@ namespace backend.Services
       Guid requesterPublicId,
       bool isAdmin,
       UpdatePlaceSubmissionRequestDto request,
+      Stream? logoContent,
       CancellationToken cancellationToken)
     {
       var errors = new Dictionary<string, string[]>();
@@ -287,10 +328,33 @@ namespace backend.Services
         return PlaceSubmissionResult.Validation(errors);
       }
 
+      string? newLogoKey = null;
+      if (logoContent is not null)
+      {
+        var logoUpload = await UploadLogoAsync(logoContent, cancellationToken);
+        if (logoUpload.Errors is not null)
+        {
+          return PlaceSubmissionResult.Validation(logoUpload.Errors);
+        }
+
+        if (logoUpload.StorageUnavailable)
+        {
+          return PlaceSubmissionResult.StorageUnavailable();
+        }
+
+        newLogoKey = logoUpload.Key;
+      }
+
+      var oldLogoKey = placeSubmission.LogoKey;
       placeSubmission.CategoryId = category.Id;
       placeSubmission.Name = fields.Name;
       placeSubmission.Latitude = fields.Latitude;
       placeSubmission.Longitude = fields.Longitude;
+      if (newLogoKey is not null)
+      {
+        placeSubmission.LogoKey = newLogoKey;
+      }
+
       placeSubmission.Address = fields.Address;
       placeSubmission.Phone = fields.Phone;
       placeSubmission.Email = fields.Email;
@@ -302,11 +366,23 @@ namespace backend.Services
       }
       catch (DbUpdateConcurrencyException)
       {
+        await DeleteUploadedLogoAsync(newLogoKey);
         return PlaceSubmissionResult.ConcurrencyConflict();
       }
       catch (DbUpdateException exception) when (IsForeignKeyViolation(exception))
       {
+        await DeleteUploadedLogoAsync(newLogoKey);
         return PlaceSubmissionResult.ReferenceConflict();
+      }
+      catch
+      {
+        await DeleteUploadedLogoAsync(newLogoKey);
+        throw;
+      }
+
+      if (!string.Equals(oldLogoKey, placeSubmission.LogoKey, StringComparison.Ordinal))
+      {
+        await DeleteUnreferencedLogoAsync(oldLogoKey);
       }
 
       return PlaceSubmissionResult.Success(ToResponse(
@@ -337,6 +413,7 @@ namespace backend.Services
         return PlaceSubmissionResult.NotFound();
       }
 
+      var logoKey = placeSubmission.LogoKey;
       _dbContext.PlaceSubmissions.Remove(placeSubmission);
 
       try
@@ -348,6 +425,54 @@ namespace backend.Services
         return PlaceSubmissionResult.ConcurrencyConflict();
       }
 
+      await DeleteUnreferencedLogoAsync(logoKey);
+      return PlaceSubmissionResult.Success();
+    }
+
+    public async Task<PlaceSubmissionResult> RemoveLogoAsync(
+      Guid publicId,
+      Guid requesterPublicId,
+      bool isAdmin,
+      CancellationToken cancellationToken)
+    {
+      var query = _dbContext.PlaceSubmissions
+        .Where(submission => submission.PublicId == publicId);
+      if (!isAdmin)
+      {
+        query = query.Where(
+          submission => submission.SubmittedByUser.PublicId == requesterPublicId);
+      }
+
+      var placeSubmission = await query.FirstOrDefaultAsync(cancellationToken);
+      if (placeSubmission is null)
+      {
+        return PlaceSubmissionResult.NotFound();
+      }
+
+      if (!isAdmin && placeSubmission.Status != PlaceSubmissionStatus.Pending)
+      {
+        return PlaceSubmissionResult.NotPending();
+      }
+
+      if (string.IsNullOrEmpty(placeSubmission.LogoKey))
+      {
+        return PlaceSubmissionResult.Success();
+      }
+
+      var logoKey = placeSubmission.LogoKey;
+      placeSubmission.LogoKey = null;
+      placeSubmission.UpdatedAt = DateTime.UtcNow;
+
+      try
+      {
+        await _dbContext.SaveChangesAsync(cancellationToken);
+      }
+      catch (DbUpdateConcurrencyException)
+      {
+        return PlaceSubmissionResult.ConcurrencyConflict();
+      }
+
+      await DeleteUnreferencedLogoAsync(logoKey);
       return PlaceSubmissionResult.Success();
     }
 
@@ -400,6 +525,23 @@ namespace backend.Services
         }
       }
 
+      string? newPlaceLogoKey = null;
+      if (!string.IsNullOrEmpty(placeSubmission.LogoKey))
+      {
+        try
+        {
+          newPlaceLogoKey = await _imageStorage.CopyAsync(
+            placeSubmission.LogoKey,
+            cancellationToken);
+        }
+        catch (ImageStorageException exception)
+        {
+          _logger.LogWarning(exception, "A submitted logo could not be copied for approval.");
+          return PlaceSubmissionResult.StorageUnavailable();
+        }
+      }
+
+      var oldPlaceLogoKey = place?.LogoKey;
       var now = DateTime.UtcNow;
       Place targetPlace;
       if (isNewListing && place is null)
@@ -412,7 +554,7 @@ namespace backend.Services
           Name = placeSubmission.Name,
           Latitude = placeSubmission.Latitude,
           Longitude = placeSubmission.Longitude,
-          LogoKey = placeSubmission.LogoKey,
+          LogoKey = newPlaceLogoKey,
           Address = placeSubmission.Address,
           Phone = placeSubmission.Phone,
           Email = placeSubmission.Email,
@@ -434,6 +576,11 @@ namespace backend.Services
         targetPlace.Name = placeSubmission.Name;
         targetPlace.Latitude = placeSubmission.Latitude;
         targetPlace.Longitude = placeSubmission.Longitude;
+        if (isNewListing || newPlaceLogoKey is not null)
+        {
+          targetPlace.LogoKey = newPlaceLogoKey;
+        }
+
         targetPlace.Address = placeSubmission.Address;
         targetPlace.Phone = placeSubmission.Phone;
         targetPlace.Email = placeSubmission.Email;
@@ -452,11 +599,23 @@ namespace backend.Services
       }
       catch (DbUpdateConcurrencyException)
       {
+        await DeleteUploadedLogoAsync(newPlaceLogoKey);
         return PlaceSubmissionResult.ConcurrencyConflict();
       }
       catch (DbUpdateException exception) when (IsForeignKeyViolation(exception))
       {
+        await DeleteUploadedLogoAsync(newPlaceLogoKey);
         return PlaceSubmissionResult.ReferenceConflict();
+      }
+      catch
+      {
+        await DeleteUploadedLogoAsync(newPlaceLogoKey);
+        throw;
+      }
+
+      if (!string.Equals(oldPlaceLogoKey, targetPlace.LogoKey, StringComparison.Ordinal))
+      {
+        await DeleteUnreferencedLogoAsync(oldPlaceLogoKey);
       }
 
       return PlaceSubmissionResult.Success(ToResponse(
@@ -562,6 +721,88 @@ namespace backend.Services
         .FirstOrDefaultAsync(
           submission => submission.PublicId == publicId,
           cancellationToken);
+    }
+
+    private async Task<LogoUploadOutcome> UploadLogoAsync(
+      Stream content,
+      CancellationToken cancellationToken)
+    {
+      var processed = await _imageProcessor.ProcessAsync(content, cancellationToken);
+      if (!processed.IsSuccess)
+      {
+        var logoErrors = new Dictionary<string, string[]>
+        {
+          ["file"] = [processed.Error ?? "Logo image is not valid."]
+        };
+        return new LogoUploadOutcome(null, logoErrors, false);
+      }
+
+      try
+      {
+        using var sanitized = new MemoryStream(processed.Content!, writable: false);
+        var key = await _imageStorage.UploadAsync(
+          sanitized,
+          processed.Extension!,
+          processed.ContentType!,
+          cancellationToken);
+        return new LogoUploadOutcome(key, null, false);
+      }
+      catch (ImageStorageException exception)
+      {
+        _logger.LogWarning(exception, "A logo image could not be uploaded.");
+        return new LogoUploadOutcome(null, null, true);
+      }
+    }
+
+    private async Task DeleteUploadedLogoAsync(string? logoKey)
+    {
+      if (string.IsNullOrEmpty(logoKey))
+      {
+        return;
+      }
+
+      try
+      {
+        await _imageStorage.DeleteAsync(logoKey, CancellationToken.None);
+      }
+      catch (Exception exception)
+      {
+        _logger.LogWarning(
+          exception,
+          "A newly uploaded logo image could not be deleted after a failed save: {LogoKey}.",
+          logoKey);
+      }
+    }
+
+    private async Task DeleteUnreferencedLogoAsync(string? logoKey)
+    {
+      if (string.IsNullOrEmpty(logoKey))
+      {
+        return;
+      }
+
+      try
+      {
+        var isReferenced = await _dbContext.Places
+            .AsNoTracking()
+            .AnyAsync(place => place.LogoKey == logoKey, CancellationToken.None) ||
+          await _dbContext.PlaceSubmissions
+            .AsNoTracking()
+            .AnyAsync(submission => submission.LogoKey == logoKey, CancellationToken.None);
+        if (isReferenced)
+        {
+          return;
+        }
+
+        await _imageStorage.DeleteAsync(logoKey, CancellationToken.None);
+      }
+      catch (Exception exception)
+      {
+        _logger.LogWarning(
+          exception,
+          "A replaced or removed logo image could not be cleaned up: {LogoKey}.",
+          logoKey);
+      }
     }
 
     private static string? NormalizeRejectionReason(
@@ -759,7 +1000,7 @@ namespace backend.Services
       return email;
     }
 
-    private static PlaceSubmissionResponseDto ToResponse(
+    private PlaceSubmissionResponseDto ToResponse(
       PlaceSubmission submission,
       string categoryCode,
       Guid submittedByUserId,
@@ -775,6 +1016,7 @@ namespace backend.Services
         Name = submission.Name,
         Latitude = submission.Latitude,
         Longitude = submission.Longitude,
+        LogoUrl = GetLogoUrl(submission.LogoKey),
         Address = submission.Address,
         Phone = submission.Phone,
         Email = submission.Email,
@@ -792,6 +1034,21 @@ namespace backend.Services
       submission.CreatedAt = DateTime.SpecifyKind(submission.CreatedAt, DateTimeKind.Utc);
       submission.UpdatedAt = DateTime.SpecifyKind(submission.UpdatedAt, DateTimeKind.Utc);
       submission.ReviewedAt = NormalizeTimestamp(submission.ReviewedAt);
+    }
+
+    private void ResolveLogoUrl(PlaceSubmissionResponseDto submission)
+    {
+      submission.LogoUrl = GetLogoUrl(submission.LogoKey);
+    }
+
+    private string? GetLogoUrl(string? logoKey)
+    {
+      if (string.IsNullOrEmpty(logoKey))
+      {
+        return null;
+      }
+
+      return _imageStorage.GetUrl(logoKey);
     }
 
     private static DateTime? NormalizeTimestamp(DateTime? value)
@@ -816,6 +1073,11 @@ namespace backend.Services
           "UX_PlaceSubmissions_PendingPerPlace",
           StringComparison.Ordinal);
     }
+
+    private sealed record LogoUploadOutcome(
+      string? Key,
+      IReadOnlyDictionary<string, string[]>? Errors,
+      bool StorageUnavailable);
 
     private sealed class PlaceFields
     {

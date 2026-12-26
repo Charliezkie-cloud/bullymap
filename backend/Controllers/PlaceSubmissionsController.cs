@@ -63,6 +63,7 @@ namespace backend.Controllers
 
     [HttpPost]
     [Authorize(Policy = PlaceSubmissionPolicies.Create)]
+    [Consumes("application/json")]
     public async Task<IActionResult> Create(
       [FromBody] CreatePlaceSubmissionRequestDto request,
       CancellationToken cancellationToken)
@@ -72,42 +73,57 @@ namespace backend.Controllers
         return Unauthorized();
       }
 
-      var result = await _placeSubmissionService.CreateAsync(
+      return await CreateCoreAsync(
         requesterPublicId,
         isAdmin,
         request,
+        null,
         cancellationToken);
-      var submission = result.Submission;
-      if (result.Failure == PlaceSubmissionFailure.None && submission is not null)
+    }
+
+    [HttpPost]
+    [Authorize(Policy = PlaceSubmissionPolicies.Create)]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(ImageUploadLimits.MaxRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = ImageUploadLimits.MaxRequestBytes)]
+    public async Task<IActionResult> CreateWithLogo(
+      [FromForm] CreatePlaceSubmissionRequestDto request,
+      [FromForm(Name = ImageUploadLimits.FilePartName)] IFormFile? file,
+      CancellationToken cancellationToken)
+    {
+      if (!TryGetRequester(out var requesterPublicId, out var isAdmin))
       {
-        return CreatedAtAction(
-          nameof(GetByPublicId),
-          new { publicId = submission.PublicId },
-          submission);
+        return Unauthorized();
       }
 
-      return result.Failure switch
+      var fileError = ValidateLogoPart(file);
+      if (fileError is not null)
       {
-        PlaceSubmissionFailure.Validation => ValidationError(result.Errors),
-        PlaceSubmissionFailure.Unauthorized => Unauthorized(),
-        PlaceSubmissionFailure.Forbidden => Problem(
-          statusCode: StatusCodes.Status403Forbidden,
-          title: "Place not owned",
-          detail: "Members can submit updates only for places they own."),
-        PlaceSubmissionFailure.PendingSubmissionExists => Problem(
-          statusCode: StatusCodes.Status409Conflict,
-          title: "Pending submission exists",
-          detail: "A pending submission already exists for this place."),
-        PlaceSubmissionFailure.ReferenceConflict => Problem(
-          statusCode: StatusCodes.Status409Conflict,
-          title: "Referenced record unavailable",
-          detail: "The selected category, place, or submitter was removed by another request. Reload it and try again."),
-        _ => throw new InvalidOperationException("Unexpected place submission creation result.")
-      };
+        return fileError;
+      }
+
+      if (file is null)
+      {
+        return await CreateCoreAsync(
+          requesterPublicId,
+          isAdmin,
+          request,
+          null,
+          cancellationToken);
+      }
+
+      await using var logoContent = file.OpenReadStream();
+      return await CreateCoreAsync(
+        requesterPublicId,
+        isAdmin,
+        request,
+        logoContent,
+        cancellationToken);
     }
 
     [HttpPut("{publicId:guid}")]
     [Authorize(Policy = PlaceSubmissionPolicies.Update)]
+    [Consumes("application/json")]
     public async Task<IActionResult> Update(
       [FromRoute] Guid publicId,
       [FromBody] UpdatePlaceSubmissionRequestDto request,
@@ -118,36 +134,56 @@ namespace backend.Controllers
         return Unauthorized();
       }
 
-      var result = await _placeSubmissionService.UpdateAsync(
+      return await UpdateCoreAsync(
         publicId,
         requesterPublicId,
         isAdmin,
         request,
+        null,
         cancellationToken);
-      var submission = result.Submission;
-      if (result.Failure == PlaceSubmissionFailure.None && submission is not null)
+    }
+
+    [HttpPut("{publicId:guid}")]
+    [Authorize(Policy = PlaceSubmissionPolicies.Update)]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(ImageUploadLimits.MaxRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = ImageUploadLimits.MaxRequestBytes)]
+    public async Task<IActionResult> UpdateWithLogo(
+      [FromRoute] Guid publicId,
+      [FromForm] UpdatePlaceSubmissionRequestDto request,
+      [FromForm(Name = ImageUploadLimits.FilePartName)] IFormFile? file,
+      CancellationToken cancellationToken)
+    {
+      if (!TryGetRequester(out var requesterPublicId, out var isAdmin))
       {
-        return Ok(submission);
+        return Unauthorized();
       }
 
-      return result.Failure switch
+      var fileError = ValidateLogoPart(file);
+      if (fileError is not null)
       {
-        PlaceSubmissionFailure.Validation => ValidationError(result.Errors),
-        PlaceSubmissionFailure.NotFound => PlaceSubmissionNotFound(publicId),
-        PlaceSubmissionFailure.NotPending => Problem(
-          statusCode: StatusCodes.Status409Conflict,
-          title: "Place submission not pending",
-          detail: "Members can update only pending submissions. Create a new submission instead."),
-        PlaceSubmissionFailure.ReferenceConflict => Problem(
-          statusCode: StatusCodes.Status409Conflict,
-          title: "Referenced record unavailable",
-          detail: "The selected category was removed by another request. Reload it and try again."),
-        PlaceSubmissionFailure.ConcurrencyConflict => Problem(
-          statusCode: StatusCodes.Status409Conflict,
-          title: "Place submission conflict",
-          detail: "The place submission was modified by another request. Reload it and try again."),
-        _ => throw new InvalidOperationException("Unexpected place submission update result.")
-      };
+        return fileError;
+      }
+
+      if (file is null)
+      {
+        return await UpdateCoreAsync(
+          publicId,
+          requesterPublicId,
+          isAdmin,
+          request,
+          null,
+          cancellationToken);
+      }
+
+      await using var logoContent = file.OpenReadStream();
+      return await UpdateCoreAsync(
+        publicId,
+        requesterPublicId,
+        isAdmin,
+        request,
+        logoContent,
+        cancellationToken);
     }
 
     [HttpPost("{publicId:guid}/approve")]
@@ -195,6 +231,7 @@ namespace backend.Controllers
           statusCode: StatusCodes.Status409Conflict,
           title: "Place submission conflict",
           detail: "The submission or its place was modified by another request. Reload it and try again."),
+        PlaceSubmissionFailure.StorageUnavailable => ImageStorageUnavailable(),
         _ => throw new InvalidOperationException("Unexpected place submission approval result.")
       };
     }
@@ -273,6 +310,161 @@ namespace backend.Controllers
           detail: "The place submission was modified by another request. Reload it and try again."),
         _ => throw new InvalidOperationException("Unexpected place submission deletion result.")
       };
+    }
+
+    [HttpDelete("{publicId:guid}/logo")]
+    [Authorize(Policy = PlaceSubmissionPolicies.Update)]
+    public async Task<IActionResult> RemoveLogo(
+      [FromRoute] Guid publicId,
+      CancellationToken cancellationToken)
+    {
+      if (!TryGetRequester(out var requesterPublicId, out var isAdmin))
+      {
+        return Unauthorized();
+      }
+
+      var result = await _placeSubmissionService.RemoveLogoAsync(
+        publicId,
+        requesterPublicId,
+        isAdmin,
+        cancellationToken);
+      return result.Failure switch
+      {
+        PlaceSubmissionFailure.None => NoContent(),
+        PlaceSubmissionFailure.NotFound => PlaceSubmissionNotFound(publicId),
+        PlaceSubmissionFailure.NotPending => Problem(
+          statusCode: StatusCodes.Status409Conflict,
+          title: "Place submission not pending",
+          detail: "Members can update only pending submissions. Create a new submission instead."),
+        PlaceSubmissionFailure.ConcurrencyConflict => Problem(
+          statusCode: StatusCodes.Status409Conflict,
+          title: "Place submission conflict",
+          detail: "The place submission was modified by another request. Reload it and try again."),
+        _ => throw new InvalidOperationException("Unexpected place submission logo removal result.")
+      };
+    }
+
+    private async Task<IActionResult> CreateCoreAsync(
+      Guid requesterPublicId,
+      bool isAdmin,
+      CreatePlaceSubmissionRequestDto request,
+      Stream? logoContent,
+      CancellationToken cancellationToken)
+    {
+      var result = await _placeSubmissionService.CreateAsync(
+        requesterPublicId,
+        isAdmin,
+        request,
+        logoContent,
+        cancellationToken);
+      var submission = result.Submission;
+      if (result.Failure == PlaceSubmissionFailure.None && submission is not null)
+      {
+        return CreatedAtAction(
+          nameof(GetByPublicId),
+          new { publicId = submission.PublicId },
+          submission);
+      }
+
+      return result.Failure switch
+      {
+        PlaceSubmissionFailure.Validation => ValidationError(result.Errors),
+        PlaceSubmissionFailure.Unauthorized => Unauthorized(),
+        PlaceSubmissionFailure.Forbidden => Problem(
+          statusCode: StatusCodes.Status403Forbidden,
+          title: "Place not owned",
+          detail: "Members can submit updates only for places they own."),
+        PlaceSubmissionFailure.PendingSubmissionExists => Problem(
+          statusCode: StatusCodes.Status409Conflict,
+          title: "Pending submission exists",
+          detail: "A pending submission already exists for this place."),
+        PlaceSubmissionFailure.ReferenceConflict => Problem(
+          statusCode: StatusCodes.Status409Conflict,
+          title: "Referenced record unavailable",
+          detail: "The selected category, place, or submitter was removed by another request. Reload it and try again."),
+        PlaceSubmissionFailure.StorageUnavailable => ImageStorageUnavailable(),
+        _ => throw new InvalidOperationException("Unexpected place submission creation result.")
+      };
+    }
+
+    private async Task<IActionResult> UpdateCoreAsync(
+      Guid publicId,
+      Guid requesterPublicId,
+      bool isAdmin,
+      UpdatePlaceSubmissionRequestDto request,
+      Stream? logoContent,
+      CancellationToken cancellationToken)
+    {
+      var result = await _placeSubmissionService.UpdateAsync(
+        publicId,
+        requesterPublicId,
+        isAdmin,
+        request,
+        logoContent,
+        cancellationToken);
+      var submission = result.Submission;
+      if (result.Failure == PlaceSubmissionFailure.None && submission is not null)
+      {
+        return Ok(submission);
+      }
+
+      return result.Failure switch
+      {
+        PlaceSubmissionFailure.Validation => ValidationError(result.Errors),
+        PlaceSubmissionFailure.NotFound => PlaceSubmissionNotFound(publicId),
+        PlaceSubmissionFailure.NotPending => Problem(
+          statusCode: StatusCodes.Status409Conflict,
+          title: "Place submission not pending",
+          detail: "Members can update only pending submissions. Create a new submission instead."),
+        PlaceSubmissionFailure.ReferenceConflict => Problem(
+          statusCode: StatusCodes.Status409Conflict,
+          title: "Referenced record unavailable",
+          detail: "The selected category was removed by another request. Reload it and try again."),
+        PlaceSubmissionFailure.ConcurrencyConflict => Problem(
+          statusCode: StatusCodes.Status409Conflict,
+          title: "Place submission conflict",
+          detail: "The place submission was modified by another request. Reload it and try again."),
+        PlaceSubmissionFailure.StorageUnavailable => ImageStorageUnavailable(),
+        _ => throw new InvalidOperationException("Unexpected place submission update result.")
+      };
+    }
+
+    private IActionResult? ValidateLogoPart(IFormFile? file)
+    {
+      if (Request.Form.Files.Count > 1)
+      {
+        return LogoFileError("Only one logo file is allowed.");
+      }
+
+      if (Request.Form.Files.Count == 1 && file is null)
+      {
+        return LogoFileError("The logo file part must be named 'file'.");
+      }
+
+      if (file is not null && file.Length > ImageUploadLimits.MaxFileBytes)
+      {
+        return Problem(
+          statusCode: StatusCodes.Status413PayloadTooLarge,
+          title: "Logo image too large",
+          detail: "Logo image must be at most 5 MB.");
+      }
+
+      return null;
+    }
+
+    private IActionResult LogoFileError(string message)
+    {
+      var modelState = new ModelStateDictionary();
+      modelState.AddModelError(ImageUploadLimits.FilePartName, message);
+      return ValidationProblem(modelState);
+    }
+
+    private ObjectResult ImageStorageUnavailable()
+    {
+      return Problem(
+        statusCode: StatusCodes.Status503ServiceUnavailable,
+        title: "Image storage unavailable",
+        detail: "The logo image could not be stored. Try again later.");
     }
 
     private bool TryGetRequester(out Guid requesterPublicId, out bool isAdmin)

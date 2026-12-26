@@ -1,6 +1,7 @@
 
 using System.Text;
 using System.Threading.RateLimiting;
+using Amazon.S3;
 using backend.Authorization;
 using backend.Data;
 using backend.Middleware;
@@ -31,6 +32,21 @@ namespace backend
       builder.Services.AddDbContext<ApplicationDbContext>(options =>
         options.UseSqlServer(connectionString, sqlServerOptions => sqlServerOptions.UseNetTopologySuite()));
 
+      builder.Services.AddDefaultAWSOptions(builder.Configuration.GetAWSOptions());
+      builder.Services.AddAWSService<IAmazonS3>();
+      builder.Services.AddOptions<StorageOptions>()
+        .Bind(builder.Configuration.GetSection(StorageOptions.SectionName))
+        .Validate(
+          options => !string.IsNullOrWhiteSpace(options.Bucket),
+          "Storage:Bucket is required.")
+        .Validate(
+          options => Uri.TryCreate(options.PublicBaseUrl, UriKind.Absolute, out var publicBaseUri) &&
+            publicBaseUri.Scheme == Uri.UriSchemeHttps,
+          "Storage:PublicBaseUrl must be an absolute HTTPS URL.")
+        .ValidateOnStart();
+      builder.Services.AddSingleton<LogoImageProcessor>();
+      builder.Services.AddScoped<IImageStorage, S3ImageStorage>();
+
       builder.Services.AddOptions<JwtOptions>()
         .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
         .Validate(
@@ -54,6 +70,7 @@ namespace backend
       builder.Services.AddScoped<PlaceSubmissionService>();
       builder.Services.AddScoped<HistoryService>();
       builder.Services.AddScoped<UserFavoriteService>();
+      builder.Services.AddScoped<ProfileService>();
 
       builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         .AddJwtBearer();
@@ -117,6 +134,14 @@ namespace backend
         options.AddPolicy(UserFavoritePolicies.Delete, policy =>
           policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
         options.AddPolicy(UserFavoritePolicies.Clear, policy =>
+          policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
+        options.AddPolicy(ProfilePolicies.Read, policy =>
+          policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
+        options.AddPolicy(ProfilePolicies.Create, policy =>
+          policy.RequireRole(nameof(UserRole.Admin)));
+        options.AddPolicy(ProfilePolicies.Update, policy =>
+          policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
+        options.AddPolicy(ProfilePolicies.Delete, policy =>
           policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
       });
 

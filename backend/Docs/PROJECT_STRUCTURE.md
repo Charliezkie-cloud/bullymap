@@ -21,19 +21,22 @@ Docs/                          Official backend documentation
 Middleware/                    Custom middleware and registration extensions
 Migrations/                    EF Core migrations
 Models/                        Domain/entity and enum models for the database design
-Services/                      Application services, including authentication, categories, places, submissions, history, favorites, and JWT settings
+Services/                      Application services, image processing and S3 storage, authentication, categories, places, submissions, history, favorites, and JWT settings
 Properties/launchSettings.json Launch profiles (http, https)
 appsettings.json               Base configuration
 appsettings.Development.json   Development overrides
 backend.csproj                 Project configuration and package references
 backend.slnx                   Solution
 backend.http                   Ready-made requests for local testing
+../backend.Tests/              xUnit tests, fake image storage, and in-memory test host
 ```
 
 ## Structure Rules
 
 - Preserve this structure unless a change is necessary.
-- `Services/` contains application services kept out of controllers, including authentication, categories, places, place submissions, history, and favorites. Add a service only when there is real behavior to own.
+- `Services/` contains application services kept out of controllers, including authentication, categories, places, place submissions, history, favorites, image validation, and S3 access. Add a service only when there is real behavior to own.
+- Keep S3 access behind `IImageStorage`; controllers and application services must not depend on `IAmazonS3`. See [Image Storage](IMAGE_STORAGE.md).
+- Tests live in the separate `backend.Tests` project and use fakes and in-memory data rather than production services. See [Testing](TESTING.md).
 - Do not delete the `Models/DO NOT DELETE` placeholder file.
 - Put backend documentation in `Docs/` and register it in the [documentation index](README.md).
 

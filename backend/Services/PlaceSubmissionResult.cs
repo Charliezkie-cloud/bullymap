@@ -118,5 +118,13 @@ namespace backend.Services
         null,
         new Dictionary<string, string[]>());
     }
+
+    public static PlaceSubmissionResult StorageUnavailable()
+    {
+      return new PlaceSubmissionResult(
+        PlaceSubmissionFailure.StorageUnavailable,
+        null,
+        new Dictionary<string, string[]>());
+    }
   }
 }
