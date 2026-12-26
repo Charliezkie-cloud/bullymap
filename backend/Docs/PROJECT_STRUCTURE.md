@@ -15,12 +15,13 @@ DTOs/
   Places/                      Place request and response contracts
   PlaceSubmissions/            Place submission request and response contracts
   History/                     Viewed-place history request and response contracts
+  UserFavorites/               Favorite request and response contracts
 Data/                          ApplicationDbContext and per-entity EF Core configurations
 Docs/                          Official backend documentation
 Middleware/                    Custom middleware and registration extensions
 Migrations/                    EF Core migrations
 Models/                        Domain/entity and enum models for the database design
-Services/                      Application services, including authentication, categories, places, submissions, history, and JWT settings
+Services/                      Application services, including authentication, categories, places, submissions, history, favorites, and JWT settings
 Properties/launchSettings.json Launch profiles (http, https)
 appsettings.json               Base configuration
 appsettings.Development.json   Development overrides
@@ -32,7 +33,7 @@ backend.http                   Ready-made requests for local testing
 ## Structure Rules
 
 - Preserve this structure unless a change is necessary.
-- `Services/` contains application services kept out of controllers, including authentication, categories, places, place submissions, and history. Add a service only when there is real behavior to own.
+- `Services/` contains application services kept out of controllers, including authentication, categories, places, place submissions, history, and favorites. Add a service only when there is real behavior to own.
 - Do not delete the `Models/DO NOT DELETE` placeholder file.
 - Put backend documentation in `Docs/` and register it in the [documentation index](README.md).
 

@@ -61,5 +61,5 @@ When behavior and documentation disagree, fix the affected document in the same 
 ## Related Resources
 
 - [Backend README](../README.md): setup, configuration, feature summary, and project status
-- [backend.http](../backend.http): ready-made local requests for auth, categories, places, submissions, and history
+- [backend.http](../backend.http): ready-made local requests for auth, categories, places, submissions, history, and favorites
 - [ASP.NET Core documentation](https://learn.microsoft.com/en-us/aspnet/core/?view=aspnetcore-11.0)

@@ -19,7 +19,7 @@ Server-side API and database for the Bully Map mobile navigation app.
 
 Bully Map is a mobile navigation app for iOS and Android where the voice guidance bullies you in English, Tagalog, and Cebuano. The Flutter client keeps its data on the device today. This backend is the server-side home for accounts, categories, places, business submissions, favorites, and viewed-place history.
 
-Accounts and sign-in are live. So are categories, places, business submissions, and viewed-place history: signed-in users can browse, record views, and clear their own history; admins can manage the catalog, review submissions, and manage history. Image uploads and syncing with the mobile app are still to come. The official backend documentation starts at [Docs/README.md](Docs/README.md); the full database design, including what is still planned, is in [Docs/DATABASE_DESIGN.md](Docs/DATABASE_DESIGN.md).
+Accounts and sign-in are live. So are categories, places, business submissions, viewed-place history, and favorites: signed-in users can browse, save and remove their own favorites, record views, and clear their own history; admins can manage the catalog, review submissions, manage history, and manage every user's favorites. Image uploads and syncing with the mobile app are still to come. The official backend documentation starts at [Docs/README.md](Docs/README.md); the full database design, including what is still planned, is in [Docs/DATABASE_DESIGN.md](Docs/DATABASE_DESIGN.md).
 
 This project is client work. The source code is closed.
 
@@ -27,6 +27,9 @@ This project is client work. The source code is closed.
 
 - Create an account and sign in with an email and password
 - Browse categories and places as a signed-in user
+- Save, read, restore, and remove favorite places
+- Clear your own favorites
+- Admins can manage every user's favorites
 - Manage categories and catalog places as an admin
 - Submit a new business, or a correction to a business you own, for review
 - Edit or delete a pending submission of your own
@@ -47,12 +50,19 @@ This project is client work. The source code is closed.
 | View and edit own submissions | Yes | Yes |
 | View and manage all submissions | No | Yes |
 | Review submissions (approve or reject) | No | Yes |
+| Save a favorite | Own account | Any account |
+| Read favorites | Own account | All accounts |
+| Update a favorite | Own account | Any account |
+| Delete a favorite | Own account | Any account |
+| Clear favorites | Own favorites | Own favorites |
 | Record a viewed place | Own account | Any account |
 | Read viewed-place history | Own account | All accounts |
 | Update or delete one history row | No | Yes |
 | Clear history | Own history | Own history |
 
 Submissions start as pending and stay out of the live listings until an admin approves them. Approval publishes a new business or applies the proposed edit; rejection records the reason and leaves the place as it was.
+
+Favorites are soft-deleted so other devices can observe removals. Updating a favorite toggles its tombstone, and clearing favorites affects only the caller's own rows.
 
 ## Tech Stack
 
@@ -77,7 +87,7 @@ DTOs/                     Request and response shapes, grouped by feature
 Data/                     Database context and entity configurations
 Middleware/               Custom request middleware
 Models/                   Entities and enums for the database design
-Services/                 Business logic for auth, categories, places, submissions, and history
+Services/                 Business logic for auth, categories, places, submissions, history, and favorites
 Properties/               Local launch profiles
 Docs/                     Official backend documentation
 Migrations/               Database schema changes
@@ -109,7 +119,7 @@ Access to this repository is restricted to the client and authorized developers.
    ```bash
    dotnet run --launch-profile http
    ```
-4. Open `http://localhost:5194/api/health` to confirm it is running. The `backend.http` file has example requests for auth, categories, places, submissions, and history.
+4. Open `http://localhost:5194/api/health` to confirm it is running. The `backend.http` file has example requests for auth, categories, places, submissions, history, and favorites.
 
 The HTTPS profile runs on `https://localhost:7052` and also listens on `http://localhost:5194`.
 
@@ -135,13 +145,15 @@ Admins review pending submissions. Approving a new listing creates the live plac
 
 History rows record when a place was viewed, not completed navigation trips. Recording a view for an existing row updates the last-viewed time and increments the view count; clearing history soft-deletes the user's rows. Admins can manage every user's history.
 
+Favorites attach a user to a live place by their pair of public IDs. Saving an active favorite is idempotent. Removing a favorite sets a tombstone, and an update can restore or tombstone it; clearing favorites affects only the caller's account. Favorites for soft-deleted places are unavailable.
+
 Public identifiers are UUIDv7, generated by the API. Internal numeric IDs stay inside the database. The full schema, approval workflow, and the list of known gaps are in [Docs/DATABASE_DESIGN.md](Docs/DATABASE_DESIGN.md).
 
 ## Project Status
 
 Status: In development.
 
-Accounts, categories, places, place submissions, admin review, and history work end to end. Image uploads, email verification, password recovery, refresh tokens, category seed data, and client sync are still to come. There is no automated test project yet.
+Accounts, categories, places, place submissions, admin review, history, and favorites work end to end. Image uploads, email verification, password recovery, refresh tokens, category seed data, and client sync are still to come. There is no automated test project yet.
 
 ## License
 

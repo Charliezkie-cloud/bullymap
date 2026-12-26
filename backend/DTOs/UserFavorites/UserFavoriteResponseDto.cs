@@ -1,0 +1,19 @@
+namespace backend.DTOs.UserFavorites
+{
+  public class UserFavoriteResponseDto
+  {
+    public Guid UserPublicId { get; set; }
+    public Guid PlacePublicId { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+    public DateTime? DeletedAt { get; set; }
+    public string PlaceName { get; set; } = string.Empty;
+    public string? PlaceAddress { get; set; }
+    public decimal PlaceLatitude { get; set; }
+    public decimal PlaceLongitude { get; set; }
+    public string? PlacePhone { get; set; }
+    public string? PlaceEmail { get; set; }
+    public string CategoryCode { get; set; } = string.Empty;
+    public Guid? OwnerUserId { get; set; }
+  }
+}

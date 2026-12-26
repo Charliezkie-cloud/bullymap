@@ -46,11 +46,20 @@ This page documents the current HTTP endpoints and their observable behavior. Au
 - `DELETE /api/history/{userPublicId}/{placePublicId}` → `204 No Content` for an Admin; soft-deletes one active row even when its place is already soft-deleted. Returns `404` when absent or already deleted, and `409` for concurrent changes.
 - `DELETE /api/history` → `204 No Content` for a Member or Admin; soft-deletes every active history row for the caller and leaves other users' rows untouched. Clearing an empty history also returns `204`.
 
+## Favorites
+
+- `GET /api/favorites` → `200 OK` with favorites ordered by `CreatedAt` descending, then place and user public IDs. Members receive only their own rows; Admins receive all rows. `includeDeleted=true` includes favorite tombstones. Rows whose place is soft-deleted are omitted. Both Members and Admins can read.
+- `GET /api/favorites/{userPublicId}/{placePublicId}` → `200 OK` for an Admin or the row's owner. A Member requesting another user's row receives `404`. `includeDeleted=true` includes a favorite tombstone. Rows whose place is soft-deleted return `404`.
+- `POST /api/favorites` → `201 Created` for a new or restored favorite and `200 OK` for an already-active favorite. The body has `placePublicId` and an optional `userPublicId`. Members save only for their own account; Admins may target another active user. Saving an active favorite again is idempotent and preserves its timestamps. Restoring a removed favorite resets `CreatedAt`, sets `UpdatedAt` to now, and clears `DeletedAt`. The place must be live. A Member targeting another account receives `403`, and validation failures return `400`.
+- `PUT /api/favorites/{userPublicId}/{placePublicId}` → `200 OK` with required `isDeleted`. A Member may toggle only their own row; an Admin may toggle any row. `isDeleted=true` sets `DeletedAt` when needed, while `isDeleted=false` restores the row. The place must be live. Restoring preserves `CreatedAt`; every update refreshes `UpdatedAt`. A Member requesting another user's row receives `404`; the endpoint returns `400` for a missing flag and `404` when the row or place is unavailable.
+- `DELETE /api/favorites/{userPublicId}/{placePublicId}` → `204 No Content` for a Member's own row or any row for an Admin; soft-deletes one active favorite even when its place is soft-deleted. A Member requesting another user's row receives `404`. Returns `404` when absent or already deleted and `409` for concurrent changes.
+- `DELETE /api/favorites` → `204 No Content` for a Member or Admin; soft-deletes every active favorite for the caller and leaves other users' rows untouched. Clearing an empty favorites list also returns `204`.
+
 ## API Surface Notes
 
 - OpenAPI document: `/openapi/v1.json`. `AddOpenApi()` is registered always; `MapOpenApi()` and the document endpoint exist only in Development. There is no Swagger UI.
 - The health endpoint is a normal controller action. It is not ASP.NET Core Health Checks; `AddHealthChecks()` and `MapHealthChecks()` are not used.
-- `backend.http` contains auth, category, place, place submission, and history examples plus a leftover `/weatherforecast/` request from the template. That endpoint does not exist.
+- `backend.http` contains auth, category, place, place submission, history, and favorite examples plus a leftover `/weatherforecast/` request from the template. That endpoint does not exist.
 
 ## Related Documentation
 
