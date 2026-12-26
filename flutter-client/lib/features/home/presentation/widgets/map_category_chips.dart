@@ -1,27 +1,30 @@
+import 'package:bullymap/material_icon_catalog.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MapCategory {
   final String label;
-  final IconData icon;
+  final String? iconKey;
 
   const MapCategory({
     required this.label,
-    required this.icon,
+    this.iconKey,
   });
+
+  IconData get icon => MaterialIconCatalog.resolve(iconKey);
 }
 
 class MapCategoryChips extends StatelessWidget {
   static const List<MapCategory> defaultCategories = [
-    MapCategory(label: 'Restaurants', icon: Icons.restaurant),
-    MapCategory(label: 'Gas Stations', icon: Icons.local_gas_station),
-    MapCategory(label: 'Hotels', icon: Icons.hotel),
-    MapCategory(label: 'Parking', icon: Icons.local_parking),
-    MapCategory(label: 'School', icon: Icons.school),
-    MapCategory(label: 'Bar', icon: Icons.local_bar),
-    MapCategory(label: 'Salon', icon: Icons.content_cut),
-    MapCategory(label: 'Market', icon: Icons.storefront),
-    MapCategory(label: 'Mall', icon: Icons.local_mall),
-    MapCategory(label: 'Store', icon: Icons.shopping_bag),
+    MapCategory(label: 'Restaurants', iconKey: 'restaurant'),
+    MapCategory(label: 'Gas Stations', iconKey: 'local_gas_station'),
+    MapCategory(label: 'Hotels', iconKey: 'hotel'),
+    MapCategory(label: 'Parking', iconKey: 'local_parking'),
+    MapCategory(label: 'School', iconKey: 'school'),
+    MapCategory(label: 'Bar', iconKey: 'local_bar'),
+    MapCategory(label: 'Salon', iconKey: 'content_cut'),
+    MapCategory(label: 'Market', iconKey: 'storefront'),
+    MapCategory(label: 'Mall', iconKey: 'local_mall'),
+    MapCategory(label: 'Store', iconKey: 'shopping_bag'),
   ];
 
   final ValueChanged<MapCategory> onCategorySelected;
