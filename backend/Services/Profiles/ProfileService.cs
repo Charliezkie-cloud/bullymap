@@ -1,11 +1,12 @@
 using backend.Data;
 using backend.DTOs.Profiles;
 using backend.Models;
+using backend.Services.Auth;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
-namespace backend.Services
+namespace backend.Services.Profiles
 {
   public class ProfileService
   {

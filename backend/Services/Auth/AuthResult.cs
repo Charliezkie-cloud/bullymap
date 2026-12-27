@@ -1,6 +1,6 @@
 using backend.DTOs.Auth;
 
-namespace backend.Services
+namespace backend.Services.Auth
 {
   public class AuthResult
   {

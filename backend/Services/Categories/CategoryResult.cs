@@ -1,6 +1,6 @@
 using backend.DTOs.Categories;
 
-namespace backend.Services
+namespace backend.Services.Categories
 {
   public class CategoryResult
   {

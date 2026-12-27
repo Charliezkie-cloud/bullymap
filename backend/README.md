@@ -102,7 +102,7 @@ DTOs/                     Request and response shapes, grouped by feature
 Data/                     Database context and entity configurations
 Middleware/               Custom request middleware
 Models/                   Entities and enums for the database design
-Services/                 Application logic, S3 storage, image validation, auth, profiles, categories, places, submissions, history, and favorites
+Services/                 Application logic, S3 storage, and image validation, grouped by feature (Auth, Categories, History, ImageStorage, Places, PlaceSubmissions, Profiles, UserFavorites)
 Properties/               Local launch profiles
 Docs/                     Official backend documentation
 Migrations/               Database schema changes

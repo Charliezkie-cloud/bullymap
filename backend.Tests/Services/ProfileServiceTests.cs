@@ -1,7 +1,7 @@
 using backend.Data;
 using backend.DTOs.Profiles;
 using backend.Models;
-using backend.Services;
+using backend.Services.Profiles;
 using backend.Tests.Infrastructure;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;

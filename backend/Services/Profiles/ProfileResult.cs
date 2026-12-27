@@ -1,6 +1,6 @@
 using backend.DTOs.Profiles;
 
-namespace backend.Services
+namespace backend.Services.Profiles
 {
   public class ProfileResult
   {

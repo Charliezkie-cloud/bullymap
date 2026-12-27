@@ -1,6 +1,6 @@
 using backend.DTOs.Places;
 
-namespace backend.Services
+namespace backend.Services.Places
 {
   public class PlaceResult
   {

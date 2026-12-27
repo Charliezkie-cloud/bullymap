@@ -3,7 +3,7 @@ using Amazon.S3;
 using Amazon.S3.Model;
 using Microsoft.Extensions.Options;
 
-namespace backend.Services
+namespace backend.Services.ImageStorage
 {
   public class S3ImageStorage : IImageStorage
   {

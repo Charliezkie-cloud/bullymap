@@ -1,4 +1,4 @@
-using backend.Services;
+using backend.Services.ImageStorage;
 using backend.Tests.Infrastructure;
 using SkiaSharp;
 using Xunit;

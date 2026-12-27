@@ -1,6 +1,6 @@
 using backend.DTOs.UserFavorites;
 
-namespace backend.Services
+namespace backend.Services.UserFavorites
 {
   public class UserFavoriteResult
   {

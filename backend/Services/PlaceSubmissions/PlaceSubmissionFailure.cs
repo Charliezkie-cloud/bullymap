@@ -1,4 +1,4 @@
-namespace backend.Services
+namespace backend.Services.PlaceSubmissions
 {
   public enum PlaceSubmissionFailure
   {

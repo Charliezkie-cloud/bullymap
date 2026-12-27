@@ -5,7 +5,7 @@ using backend.Models;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
-namespace backend.Services
+namespace backend.Services.History
 {
   public class HistoryService
   {

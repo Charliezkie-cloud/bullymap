@@ -1,6 +1,6 @@
 using backend.DTOs.History;
 
-namespace backend.Services
+namespace backend.Services.History
 {
   public class HistoryResult
   {

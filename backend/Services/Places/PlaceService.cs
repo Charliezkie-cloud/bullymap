@@ -3,11 +3,12 @@ using System.Text.RegularExpressions;
 using backend.Data;
 using backend.DTOs.Places;
 using backend.Models;
+using backend.Services.ImageStorage;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
-namespace backend.Services
+namespace backend.Services.Places
 {
   public class PlaceService
   {

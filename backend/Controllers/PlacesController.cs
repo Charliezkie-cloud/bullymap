@@ -1,6 +1,7 @@
 using backend.Authorization;
 using backend.DTOs.Places;
-using backend.Services;
+using backend.Services.ImageStorage;
+using backend.Services.Places;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;

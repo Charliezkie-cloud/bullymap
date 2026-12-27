@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace backend.Services
+namespace backend.Services.Auth
 {
   public static class AccountValidation
   {

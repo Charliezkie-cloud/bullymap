@@ -1,6 +1,6 @@
 using backend.DTOs.PlaceSubmissions;
 
-namespace backend.Services
+namespace backend.Services.PlaceSubmissions
 {
   public class PlaceSubmissionResult
   {

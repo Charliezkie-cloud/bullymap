@@ -2,7 +2,7 @@ using System.Security.Claims;
 using backend.Authorization;
 using backend.DTOs.Profiles;
 using backend.Models;
-using backend.Services;
+using backend.Services.Profiles;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;

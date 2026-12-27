@@ -1,4 +1,4 @@
-using backend.Services;
+using backend.Services.ImageStorage;
 
 namespace backend.Tests.Infrastructure
 {

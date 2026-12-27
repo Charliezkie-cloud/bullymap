@@ -1,6 +1,6 @@
 using SkiaSharp;
 
-namespace backend.Services
+namespace backend.Services.ImageStorage
 {
   public class LogoImageProcessor
   {

@@ -1,7 +1,8 @@
 using backend.Data;
 using backend.DTOs.Places;
 using backend.Models;
-using backend.Services;
+using backend.Services.ImageStorage;
+using backend.Services.Places;
 using backend.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;

@@ -22,7 +22,15 @@ Docs/                          Official backend documentation
 Middleware/                    Custom middleware and registration extensions
 Migrations/                    EF Core migrations
 Models/                        Domain/entity and enum models for the database design
-Services/                      Application services, image processing and S3 storage, authentication, profiles, categories, places, submissions, history, favorites, and JWT settings
+Services/                      Application services and supporting types, grouped by feature
+  Auth/                        Authentication, account validation, and JWT settings
+  Categories/                  Category service, results, and failure types
+  History/                     History service, results, and failure types
+  ImageStorage/                Image processing, validation, S3 storage, and storage settings
+  Places/                      Place service, results, and failure types
+  PlaceSubmissions/            Place submission service, results, and failure types
+  Profiles/                    Profile service, results, and failure types
+  UserFavorites/               Favorite service, results, and failure types
 Properties/launchSettings.json Launch profiles (http, https)
 appsettings.json               Base configuration
 appsettings.Development.json   Development overrides
@@ -35,7 +43,7 @@ HTTP/                          Per-controller .http request files for local test
 ## Structure Rules
 
 - Preserve this structure unless a change is necessary.
-- `Services/` contains application services kept out of controllers, including authentication, profiles, categories, places, place submissions, history, favorites, image validation, and S3 access. Add a service only when there is real behavior to own.
+- `Services/` contains application services kept out of controllers, grouped by feature. Each folder holds the service with its result/failure enums, options, and interfaces, and its namespace mirrors the folder (for example `backend.Services.Auth`). Shared image validation, processing, and S3 access live under `Services/ImageStorage/`. Add a service only when there is real behavior to own.
 - Keep S3 access behind `IImageStorage`; controllers and application services must not depend on `IAmazonS3`. See [Image Storage](IMAGE_STORAGE.md).
 - Tests live in the separate `backend.Tests` project and use fakes and in-memory data rather than production services. See [Testing](TESTING.md).
 - Do not delete the `Models/DO NOT DELETE` placeholder file.

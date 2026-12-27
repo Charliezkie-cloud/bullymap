@@ -1,5 +1,5 @@
 using backend.DTOs.Auth;
-using backend.Services;
+using backend.Services.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
