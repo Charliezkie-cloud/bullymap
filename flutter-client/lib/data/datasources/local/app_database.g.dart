@@ -3,93 +3,27 @@
 part of 'app_database.dart';
 
 // ignore_for_file: type=lint
-class $CustomLocationsTable extends CustomLocations
-    with TableInfo<$CustomLocationsTable, CustomLocation> {
+class $UsersTable extends Users with TableInfo<$UsersTable, UserRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $CustomLocationsTable(this.attachedDatabase, [this._alias]);
+  $UsersTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
     aliasedName,
     false,
-    hasAutoIncrement: true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'PRIMARY KEY AUTOINCREMENT',
-    ),
-  );
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
-  @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _categoryMeta = const VerificationMeta(
-    'category',
-  );
-  @override
-  late final GeneratedColumn<String> category = GeneratedColumn<String>(
-    'category',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _latitudeMeta = const VerificationMeta(
-    'latitude',
-  );
-  @override
-  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
-    'latitude',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _longitudeMeta = const VerificationMeta(
-    'longitude',
-  );
-  @override
-  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
-    'longitude',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _logoUrlMeta = const VerificationMeta(
-    'logoUrl',
-  );
-  @override
-  late final GeneratedColumn<String> logoUrl = GeneratedColumn<String>(
-    'logo_url',
-    aliasedName,
-    true,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
+    clientDefault: () => const Uuid().v7(),
   );
-  static const VerificationMeta _addressMeta = const VerificationMeta(
-    'address',
+  static const VerificationMeta _publicIdMeta = const VerificationMeta(
+    'publicId',
   );
   @override
-  late final GeneratedColumn<String> address = GeneratedColumn<String>(
-    'address',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _phoneMeta = const VerificationMeta('phone');
-  @override
-  late final GeneratedColumn<String> phone = GeneratedColumn<String>(
-    'phone',
+  late final GeneratedColumn<String> publicId = GeneratedColumn<String>(
+    'public_id',
     aliasedName,
     true,
     type: DriftSqlType.string,
@@ -109,25 +43,67 @@ class $CustomLocationsTable extends CustomLocations
     requiredDuringInsert: true,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<UserRole, String> role =
+      GeneratedColumn<String>(
+        'role',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<UserRole>($UsersTable.$converterrole);
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
   List<GeneratedColumn> get $columns => [
     id,
-    name,
-    category,
-    latitude,
-    longitude,
-    logoUrl,
-    address,
-    phone,
+    publicId,
     email,
+    role,
+    deletedAt,
+    createdAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'custom_locations';
+  static const String $name = 'Users';
   @override
   VerificationContext validateIntegrity(
-    Insertable<CustomLocation> instance, {
+    Insertable<UserRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -135,54 +111,10 @@ class $CustomLocationsTable extends CustomLocations
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
-    if (data.containsKey('name')) {
+    if (data.containsKey('public_id')) {
       context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_nameMeta);
-    }
-    if (data.containsKey('category')) {
-      context.handle(
-        _categoryMeta,
-        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_categoryMeta);
-    }
-    if (data.containsKey('latitude')) {
-      context.handle(
-        _latitudeMeta,
-        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_latitudeMeta);
-    }
-    if (data.containsKey('longitude')) {
-      context.handle(
-        _longitudeMeta,
-        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_longitudeMeta);
-    }
-    if (data.containsKey('logo_url')) {
-      context.handle(
-        _logoUrlMeta,
-        logoUrl.isAcceptableOrUnknown(data['logo_url']!, _logoUrlMeta),
-      );
-    }
-    if (data.containsKey('address')) {
-      context.handle(
-        _addressMeta,
-        address.isAcceptableOrUnknown(data['address']!, _addressMeta),
-      );
-    }
-    if (data.containsKey('phone')) {
-      context.handle(
-        _phoneMeta,
-        phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta),
+        _publicIdMeta,
+        publicId.isAcceptableOrUnknown(data['public_id']!, _publicIdMeta),
       );
     }
     if (data.containsKey('email')) {
@@ -193,314 +125,290 @@ class $CustomLocationsTable extends CustomLocations
     } else if (isInserting) {
       context.missing(_emailMeta);
     }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  CustomLocation map(Map<String, dynamic> data, {String? tablePrefix}) {
+  UserRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return CustomLocation(
+    return UserRow(
       id: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
+        DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
-      name: attachedDatabase.typeMapping.read(
+      publicId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
-      category: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}category'],
-      )!,
-      latitude: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}latitude'],
-      )!,
-      longitude: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}longitude'],
-      )!,
-      logoUrl: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}logo_url'],
-      ),
-      address: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}address'],
-      ),
-      phone: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}phone'],
+        data['${effectivePrefix}public_id'],
       ),
       email: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}email'],
       )!,
+      role: $UsersTable.$converterrole.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}role'],
+        )!,
+      ),
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
   @override
-  $CustomLocationsTable createAlias(String alias) {
-    return $CustomLocationsTable(attachedDatabase, alias);
+  $UsersTable createAlias(String alias) {
+    return $UsersTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<UserRole, String, String> $converterrole =
+      const EnumNameConverter<UserRole>(UserRole.values);
 }
 
-class CustomLocation extends DataClass implements Insertable<CustomLocation> {
-  final int id;
-  final String name;
-  final String category;
-  final double latitude;
-  final double longitude;
-  final String? logoUrl;
-  final String? address;
-  final String? phone;
+class UserRow extends DataClass implements Insertable<UserRow> {
+  final String id;
+  final String? publicId;
   final String email;
-  const CustomLocation({
+  final UserRole role;
+  final DateTime? deletedAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const UserRow({
     required this.id,
-    required this.name,
-    required this.category,
-    required this.latitude,
-    required this.longitude,
-    this.logoUrl,
-    this.address,
-    this.phone,
+    this.publicId,
     required this.email,
+    required this.role,
+    this.deletedAt,
+    required this.createdAt,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['name'] = Variable<String>(name);
-    map['category'] = Variable<String>(category);
-    map['latitude'] = Variable<double>(latitude);
-    map['longitude'] = Variable<double>(longitude);
-    if (!nullToAbsent || logoUrl != null) {
-      map['logo_url'] = Variable<String>(logoUrl);
-    }
-    if (!nullToAbsent || address != null) {
-      map['address'] = Variable<String>(address);
-    }
-    if (!nullToAbsent || phone != null) {
-      map['phone'] = Variable<String>(phone);
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || publicId != null) {
+      map['public_id'] = Variable<String>(publicId);
     }
     map['email'] = Variable<String>(email);
+    {
+      map['role'] = Variable<String>($UsersTable.$converterrole.toSql(role));
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
-  CustomLocationsCompanion toCompanion(bool nullToAbsent) {
-    return CustomLocationsCompanion(
+  UsersCompanion toCompanion(bool nullToAbsent) {
+    return UsersCompanion(
       id: Value(id),
-      name: Value(name),
-      category: Value(category),
-      latitude: Value(latitude),
-      longitude: Value(longitude),
-      logoUrl: logoUrl == null && nullToAbsent
+      publicId: publicId == null && nullToAbsent
           ? const Value.absent()
-          : Value(logoUrl),
-      address: address == null && nullToAbsent
-          ? const Value.absent()
-          : Value(address),
-      phone: phone == null && nullToAbsent
-          ? const Value.absent()
-          : Value(phone),
+          : Value(publicId),
       email: Value(email),
+      role: Value(role),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
-  factory CustomLocation.fromJson(
+  factory UserRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return CustomLocation(
-      id: serializer.fromJson<int>(json['id']),
-      name: serializer.fromJson<String>(json['name']),
-      category: serializer.fromJson<String>(json['category']),
-      latitude: serializer.fromJson<double>(json['latitude']),
-      longitude: serializer.fromJson<double>(json['longitude']),
-      logoUrl: serializer.fromJson<String?>(json['logoUrl']),
-      address: serializer.fromJson<String?>(json['address']),
-      phone: serializer.fromJson<String?>(json['phone']),
+    return UserRow(
+      id: serializer.fromJson<String>(json['id']),
+      publicId: serializer.fromJson<String?>(json['publicId']),
       email: serializer.fromJson<String>(json['email']),
+      role: $UsersTable.$converterrole.fromJson(
+        serializer.fromJson<String>(json['role']),
+      ),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
-      'id': serializer.toJson<int>(id),
-      'name': serializer.toJson<String>(name),
-      'category': serializer.toJson<String>(category),
-      'latitude': serializer.toJson<double>(latitude),
-      'longitude': serializer.toJson<double>(longitude),
-      'logoUrl': serializer.toJson<String?>(logoUrl),
-      'address': serializer.toJson<String?>(address),
-      'phone': serializer.toJson<String?>(phone),
+      'id': serializer.toJson<String>(id),
+      'publicId': serializer.toJson<String?>(publicId),
       'email': serializer.toJson<String>(email),
+      'role': serializer.toJson<String>(
+        $UsersTable.$converterrole.toJson(role),
+      ),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
-  CustomLocation copyWith({
-    int? id,
-    String? name,
-    String? category,
-    double? latitude,
-    double? longitude,
-    Value<String?> logoUrl = const Value.absent(),
-    Value<String?> address = const Value.absent(),
-    Value<String?> phone = const Value.absent(),
+  UserRow copyWith({
+    String? id,
+    Value<String?> publicId = const Value.absent(),
     String? email,
-  }) => CustomLocation(
+    UserRole? role,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => UserRow(
     id: id ?? this.id,
-    name: name ?? this.name,
-    category: category ?? this.category,
-    latitude: latitude ?? this.latitude,
-    longitude: longitude ?? this.longitude,
-    logoUrl: logoUrl.present ? logoUrl.value : this.logoUrl,
-    address: address.present ? address.value : this.address,
-    phone: phone.present ? phone.value : this.phone,
+    publicId: publicId.present ? publicId.value : this.publicId,
     email: email ?? this.email,
+    role: role ?? this.role,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
-  CustomLocation copyWithCompanion(CustomLocationsCompanion data) {
-    return CustomLocation(
+  UserRow copyWithCompanion(UsersCompanion data) {
+    return UserRow(
       id: data.id.present ? data.id.value : this.id,
-      name: data.name.present ? data.name.value : this.name,
-      category: data.category.present ? data.category.value : this.category,
-      latitude: data.latitude.present ? data.latitude.value : this.latitude,
-      longitude: data.longitude.present ? data.longitude.value : this.longitude,
-      logoUrl: data.logoUrl.present ? data.logoUrl.value : this.logoUrl,
-      address: data.address.present ? data.address.value : this.address,
-      phone: data.phone.present ? data.phone.value : this.phone,
+      publicId: data.publicId.present ? data.publicId.value : this.publicId,
       email: data.email.present ? data.email.value : this.email,
+      role: data.role.present ? data.role.value : this.role,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
   @override
   String toString() {
-    return (StringBuffer('CustomLocation(')
+    return (StringBuffer('UserRow(')
           ..write('id: $id, ')
-          ..write('name: $name, ')
-          ..write('category: $category, ')
-          ..write('latitude: $latitude, ')
-          ..write('longitude: $longitude, ')
-          ..write('logoUrl: $logoUrl, ')
-          ..write('address: $address, ')
-          ..write('phone: $phone, ')
-          ..write('email: $email')
+          ..write('publicId: $publicId, ')
+          ..write('email: $email, ')
+          ..write('role: $role, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    name,
-    category,
-    latitude,
-    longitude,
-    logoUrl,
-    address,
-    phone,
-    email,
-  );
+  int get hashCode =>
+      Object.hash(id, publicId, email, role, deletedAt, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is CustomLocation &&
+      (other is UserRow &&
           other.id == this.id &&
-          other.name == this.name &&
-          other.category == this.category &&
-          other.latitude == this.latitude &&
-          other.longitude == this.longitude &&
-          other.logoUrl == this.logoUrl &&
-          other.address == this.address &&
-          other.phone == this.phone &&
-          other.email == this.email);
+          other.publicId == this.publicId &&
+          other.email == this.email &&
+          other.role == this.role &&
+          other.deletedAt == this.deletedAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
-class CustomLocationsCompanion extends UpdateCompanion<CustomLocation> {
-  final Value<int> id;
-  final Value<String> name;
-  final Value<String> category;
-  final Value<double> latitude;
-  final Value<double> longitude;
-  final Value<String?> logoUrl;
-  final Value<String?> address;
-  final Value<String?> phone;
+class UsersCompanion extends UpdateCompanion<UserRow> {
+  final Value<String> id;
+  final Value<String?> publicId;
   final Value<String> email;
-  const CustomLocationsCompanion({
+  final Value<UserRole> role;
+  final Value<DateTime?> deletedAt;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const UsersCompanion({
     this.id = const Value.absent(),
-    this.name = const Value.absent(),
-    this.category = const Value.absent(),
-    this.latitude = const Value.absent(),
-    this.longitude = const Value.absent(),
-    this.logoUrl = const Value.absent(),
-    this.address = const Value.absent(),
-    this.phone = const Value.absent(),
+    this.publicId = const Value.absent(),
     this.email = const Value.absent(),
+    this.role = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
   });
-  CustomLocationsCompanion.insert({
+  UsersCompanion.insert({
     this.id = const Value.absent(),
-    required String name,
-    required String category,
-    required double latitude,
-    required double longitude,
-    this.logoUrl = const Value.absent(),
-    this.address = const Value.absent(),
-    this.phone = const Value.absent(),
+    this.publicId = const Value.absent(),
     required String email,
-  }) : name = Value(name),
-       category = Value(category),
-       latitude = Value(latitude),
-       longitude = Value(longitude),
-       email = Value(email);
-  static Insertable<CustomLocation> custom({
-    Expression<int>? id,
-    Expression<String>? name,
-    Expression<String>? category,
-    Expression<double>? latitude,
-    Expression<double>? longitude,
-    Expression<String>? logoUrl,
-    Expression<String>? address,
-    Expression<String>? phone,
+    required UserRole role,
+    this.deletedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : email = Value(email),
+       role = Value(role);
+  static Insertable<UserRow> custom({
+    Expression<String>? id,
+    Expression<String>? publicId,
     Expression<String>? email,
+    Expression<String>? role,
+    Expression<DateTime>? deletedAt,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (name != null) 'name': name,
-      if (category != null) 'category': category,
-      if (latitude != null) 'latitude': latitude,
-      if (longitude != null) 'longitude': longitude,
-      if (logoUrl != null) 'logo_url': logoUrl,
-      if (address != null) 'address': address,
-      if (phone != null) 'phone': phone,
+      if (publicId != null) 'public_id': publicId,
       if (email != null) 'email': email,
+      if (role != null) 'role': role,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
     });
   }
 
-  CustomLocationsCompanion copyWith({
-    Value<int>? id,
-    Value<String>? name,
-    Value<String>? category,
-    Value<double>? latitude,
-    Value<double>? longitude,
-    Value<String?>? logoUrl,
-    Value<String?>? address,
-    Value<String?>? phone,
+  UsersCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? publicId,
     Value<String>? email,
+    Value<UserRole>? role,
+    Value<DateTime?>? deletedAt,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
   }) {
-    return CustomLocationsCompanion(
+    return UsersCompanion(
       id: id ?? this.id,
-      name: name ?? this.name,
-      category: category ?? this.category,
-      latitude: latitude ?? this.latitude,
-      longitude: longitude ?? this.longitude,
-      logoUrl: logoUrl ?? this.logoUrl,
-      address: address ?? this.address,
-      phone: phone ?? this.phone,
+      publicId: publicId ?? this.publicId,
       email: email ?? this.email,
+      role: role ?? this.role,
+      deletedAt: deletedAt ?? this.deletedAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
     );
   }
 
@@ -508,47 +416,45 @@ class CustomLocationsCompanion extends UpdateCompanion<CustomLocation> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (id.present) {
-      map['id'] = Variable<int>(id.value);
+      map['id'] = Variable<String>(id.value);
     }
-    if (name.present) {
-      map['name'] = Variable<String>(name.value);
-    }
-    if (category.present) {
-      map['category'] = Variable<String>(category.value);
-    }
-    if (latitude.present) {
-      map['latitude'] = Variable<double>(latitude.value);
-    }
-    if (longitude.present) {
-      map['longitude'] = Variable<double>(longitude.value);
-    }
-    if (logoUrl.present) {
-      map['logo_url'] = Variable<String>(logoUrl.value);
-    }
-    if (address.present) {
-      map['address'] = Variable<String>(address.value);
-    }
-    if (phone.present) {
-      map['phone'] = Variable<String>(phone.value);
+    if (publicId.present) {
+      map['public_id'] = Variable<String>(publicId.value);
     }
     if (email.present) {
       map['email'] = Variable<String>(email.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(
+        $UsersTable.$converterrole.toSql(role.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
     }
     return map;
   }
 
   @override
   String toString() {
-    return (StringBuffer('CustomLocationsCompanion(')
+    return (StringBuffer('UsersCompanion(')
           ..write('id: $id, ')
-          ..write('name: $name, ')
-          ..write('category: $category, ')
-          ..write('latitude: $latitude, ')
-          ..write('longitude: $longitude, ')
-          ..write('logoUrl: $logoUrl, ')
-          ..write('address: $address, ')
-          ..write('phone: $phone, ')
-          ..write('email: $email')
+          ..write('publicId: $publicId, ')
+          ..write('email: $email, ')
+          ..write('role: $role, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -560,15 +466,14 @@ class $ProfilesTable extends Profiles
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $ProfilesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
     aliasedName,
     false,
     type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    clientDefault: () => const Uuid().v7(),
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _firstNameMeta = const VerificationMeta(
     'firstName',
@@ -633,26 +538,13 @@ class $ProfilesTable extends Profiles
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _emailMeta = const VerificationMeta('email');
-  @override
-  late final GeneratedColumn<String> email = GeneratedColumn<String>(
-    'email',
-    aliasedName,
-    false,
-    additionalChecks: GeneratedColumn.checkTextLength(
-      minTextLength: 3,
-      maxTextLength: 254,
-    ),
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
   static const VerificationMeta _phoneMeta = const VerificationMeta('phone');
   @override
   late final GeneratedColumn<String> phone = GeneratedColumn<String>(
     'phone',
     aliasedName,
     true,
-    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 30),
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 20),
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
@@ -694,13 +586,12 @@ class $ProfilesTable extends Profiles
   );
   @override
   List<GeneratedColumn> get $columns => [
-    id,
+    userId,
     firstName,
     middleName,
     lastName,
     suffix,
     birthDate,
-    email,
     phone,
     location,
     createdAt,
@@ -710,7 +601,7 @@ class $ProfilesTable extends Profiles
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'profiles';
+  static const String $name = 'Profiles';
   @override
   VerificationContext validateIntegrity(
     Insertable<ProfileRow> instance, {
@@ -718,8 +609,13 @@ class $ProfilesTable extends Profiles
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
     }
     if (data.containsKey('first_name')) {
       context.handle(
@@ -755,14 +651,6 @@ class $ProfilesTable extends Profiles
         birthDate.isAcceptableOrUnknown(data['birth_date']!, _birthDateMeta),
       );
     }
-    if (data.containsKey('email')) {
-      context.handle(
-        _emailMeta,
-        email.isAcceptableOrUnknown(data['email']!, _emailMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_emailMeta);
-    }
     if (data.containsKey('phone')) {
       context.handle(
         _phoneMeta,
@@ -791,14 +679,14 @@ class $ProfilesTable extends Profiles
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {id};
+  Set<GeneratedColumn> get $primaryKey => {userId};
   @override
   ProfileRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return ProfileRow(
-      id: attachedDatabase.typeMapping.read(
+      userId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}id'],
+        data['${effectivePrefix}user_id'],
       )!,
       firstName: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -820,10 +708,6 @@ class $ProfilesTable extends Profiles
         DriftSqlType.dateTime,
         data['${effectivePrefix}birth_date'],
       ),
-      email: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}email'],
-      )!,
       phone: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}phone'],
@@ -850,25 +734,23 @@ class $ProfilesTable extends Profiles
 }
 
 class ProfileRow extends DataClass implements Insertable<ProfileRow> {
-  final String id;
+  final String userId;
   final String firstName;
   final String? middleName;
   final String lastName;
   final String? suffix;
   final DateTime? birthDate;
-  final String email;
   final String? phone;
   final String? location;
   final DateTime createdAt;
   final DateTime updatedAt;
   const ProfileRow({
-    required this.id,
+    required this.userId,
     required this.firstName,
     this.middleName,
     required this.lastName,
     this.suffix,
     this.birthDate,
-    required this.email,
     this.phone,
     this.location,
     required this.createdAt,
@@ -877,7 +759,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
     map['first_name'] = Variable<String>(firstName);
     if (!nullToAbsent || middleName != null) {
       map['middle_name'] = Variable<String>(middleName);
@@ -889,7 +771,6 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
     if (!nullToAbsent || birthDate != null) {
       map['birth_date'] = Variable<DateTime>(birthDate);
     }
-    map['email'] = Variable<String>(email);
     if (!nullToAbsent || phone != null) {
       map['phone'] = Variable<String>(phone);
     }
@@ -903,7 +784,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
 
   ProfilesCompanion toCompanion(bool nullToAbsent) {
     return ProfilesCompanion(
-      id: Value(id),
+      userId: Value(userId),
       firstName: Value(firstName),
       middleName: middleName == null && nullToAbsent
           ? const Value.absent()
@@ -915,7 +796,6 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
       birthDate: birthDate == null && nullToAbsent
           ? const Value.absent()
           : Value(birthDate),
-      email: Value(email),
       phone: phone == null && nullToAbsent
           ? const Value.absent()
           : Value(phone),
@@ -933,13 +813,12 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return ProfileRow(
-      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
       firstName: serializer.fromJson<String>(json['firstName']),
       middleName: serializer.fromJson<String?>(json['middleName']),
       lastName: serializer.fromJson<String>(json['lastName']),
       suffix: serializer.fromJson<String?>(json['suffix']),
       birthDate: serializer.fromJson<DateTime?>(json['birthDate']),
-      email: serializer.fromJson<String>(json['email']),
       phone: serializer.fromJson<String?>(json['phone']),
       location: serializer.fromJson<String?>(json['location']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -950,13 +829,12 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
       'firstName': serializer.toJson<String>(firstName),
       'middleName': serializer.toJson<String?>(middleName),
       'lastName': serializer.toJson<String>(lastName),
       'suffix': serializer.toJson<String?>(suffix),
       'birthDate': serializer.toJson<DateTime?>(birthDate),
-      'email': serializer.toJson<String>(email),
       'phone': serializer.toJson<String?>(phone),
       'location': serializer.toJson<String?>(location),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -965,25 +843,23 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
   }
 
   ProfileRow copyWith({
-    String? id,
+    String? userId,
     String? firstName,
     Value<String?> middleName = const Value.absent(),
     String? lastName,
     Value<String?> suffix = const Value.absent(),
     Value<DateTime?> birthDate = const Value.absent(),
-    String? email,
     Value<String?> phone = const Value.absent(),
     Value<String?> location = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => ProfileRow(
-    id: id ?? this.id,
+    userId: userId ?? this.userId,
     firstName: firstName ?? this.firstName,
     middleName: middleName.present ? middleName.value : this.middleName,
     lastName: lastName ?? this.lastName,
     suffix: suffix.present ? suffix.value : this.suffix,
     birthDate: birthDate.present ? birthDate.value : this.birthDate,
-    email: email ?? this.email,
     phone: phone.present ? phone.value : this.phone,
     location: location.present ? location.value : this.location,
     createdAt: createdAt ?? this.createdAt,
@@ -991,7 +867,7 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
   );
   ProfileRow copyWithCompanion(ProfilesCompanion data) {
     return ProfileRow(
-      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
       firstName: data.firstName.present ? data.firstName.value : this.firstName,
       middleName: data.middleName.present
           ? data.middleName.value
@@ -999,7 +875,6 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
       lastName: data.lastName.present ? data.lastName.value : this.lastName,
       suffix: data.suffix.present ? data.suffix.value : this.suffix,
       birthDate: data.birthDate.present ? data.birthDate.value : this.birthDate,
-      email: data.email.present ? data.email.value : this.email,
       phone: data.phone.present ? data.phone.value : this.phone,
       location: data.location.present ? data.location.value : this.location,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
@@ -1010,13 +885,12 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
   @override
   String toString() {
     return (StringBuffer('ProfileRow(')
-          ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('firstName: $firstName, ')
           ..write('middleName: $middleName, ')
           ..write('lastName: $lastName, ')
           ..write('suffix: $suffix, ')
           ..write('birthDate: $birthDate, ')
-          ..write('email: $email, ')
           ..write('phone: $phone, ')
           ..write('location: $location, ')
           ..write('createdAt: $createdAt, ')
@@ -1027,13 +901,12 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
 
   @override
   int get hashCode => Object.hash(
-    id,
+    userId,
     firstName,
     middleName,
     lastName,
     suffix,
     birthDate,
-    email,
     phone,
     location,
     createdAt,
@@ -1043,13 +916,12 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ProfileRow &&
-          other.id == this.id &&
+          other.userId == this.userId &&
           other.firstName == this.firstName &&
           other.middleName == this.middleName &&
           other.lastName == this.lastName &&
           other.suffix == this.suffix &&
           other.birthDate == this.birthDate &&
-          other.email == this.email &&
           other.phone == this.phone &&
           other.location == this.location &&
           other.createdAt == this.createdAt &&
@@ -1057,26 +929,24 @@ class ProfileRow extends DataClass implements Insertable<ProfileRow> {
 }
 
 class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
-  final Value<String> id;
+  final Value<String> userId;
   final Value<String> firstName;
   final Value<String?> middleName;
   final Value<String> lastName;
   final Value<String?> suffix;
   final Value<DateTime?> birthDate;
-  final Value<String> email;
   final Value<String?> phone;
   final Value<String?> location;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const ProfilesCompanion({
-    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
     this.firstName = const Value.absent(),
     this.middleName = const Value.absent(),
     this.lastName = const Value.absent(),
     this.suffix = const Value.absent(),
     this.birthDate = const Value.absent(),
-    this.email = const Value.absent(),
     this.phone = const Value.absent(),
     this.location = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -1084,29 +954,27 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     this.rowid = const Value.absent(),
   });
   ProfilesCompanion.insert({
-    this.id = const Value.absent(),
+    required String userId,
     required String firstName,
     this.middleName = const Value.absent(),
     required String lastName,
     this.suffix = const Value.absent(),
     this.birthDate = const Value.absent(),
-    required String email,
     this.phone = const Value.absent(),
     this.location = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : firstName = Value(firstName),
-       lastName = Value(lastName),
-       email = Value(email);
+  }) : userId = Value(userId),
+       firstName = Value(firstName),
+       lastName = Value(lastName);
   static Insertable<ProfileRow> custom({
-    Expression<String>? id,
+    Expression<String>? userId,
     Expression<String>? firstName,
     Expression<String>? middleName,
     Expression<String>? lastName,
     Expression<String>? suffix,
     Expression<DateTime>? birthDate,
-    Expression<String>? email,
     Expression<String>? phone,
     Expression<String>? location,
     Expression<DateTime>? createdAt,
@@ -1114,13 +982,12 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
-      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
       if (firstName != null) 'first_name': firstName,
       if (middleName != null) 'middle_name': middleName,
       if (lastName != null) 'last_name': lastName,
       if (suffix != null) 'suffix': suffix,
       if (birthDate != null) 'birth_date': birthDate,
-      if (email != null) 'email': email,
       if (phone != null) 'phone': phone,
       if (location != null) 'location': location,
       if (createdAt != null) 'created_at': createdAt,
@@ -1130,13 +997,12 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
   }
 
   ProfilesCompanion copyWith({
-    Value<String>? id,
+    Value<String>? userId,
     Value<String>? firstName,
     Value<String?>? middleName,
     Value<String>? lastName,
     Value<String?>? suffix,
     Value<DateTime?>? birthDate,
-    Value<String>? email,
     Value<String?>? phone,
     Value<String?>? location,
     Value<DateTime>? createdAt,
@@ -1144,13 +1010,12 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     Value<int>? rowid,
   }) {
     return ProfilesCompanion(
-      id: id ?? this.id,
+      userId: userId ?? this.userId,
       firstName: firstName ?? this.firstName,
       middleName: middleName ?? this.middleName,
       lastName: lastName ?? this.lastName,
       suffix: suffix ?? this.suffix,
       birthDate: birthDate ?? this.birthDate,
-      email: email ?? this.email,
       phone: phone ?? this.phone,
       location: location ?? this.location,
       createdAt: createdAt ?? this.createdAt,
@@ -1162,8 +1027,8 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
     }
     if (firstName.present) {
       map['first_name'] = Variable<String>(firstName.value);
@@ -1179,9 +1044,6 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
     }
     if (birthDate.present) {
       map['birth_date'] = Variable<DateTime>(birthDate.value);
-    }
-    if (email.present) {
-      map['email'] = Variable<String>(email.value);
     }
     if (phone.present) {
       map['phone'] = Variable<String>(phone.value);
@@ -1204,13 +1066,12 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
   @override
   String toString() {
     return (StringBuffer('ProfilesCompanion(')
-          ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('firstName: $firstName, ')
           ..write('middleName: $middleName, ')
           ..write('lastName: $lastName, ')
           ..write('suffix: $suffix, ')
           ..write('birthDate: $birthDate, ')
-          ..write('email: $email, ')
           ..write('phone: $phone, ')
           ..write('location: $location, ')
           ..write('createdAt: $createdAt, ')
@@ -1221,20 +1082,24 @@ class ProfilesCompanion extends UpdateCompanion<ProfileRow> {
   }
 }
 
-class $HistoryTable extends History with TableInfo<$HistoryTable, HistoryRow> {
+class $CategoriesTable extends Categories
+    with TableInfo<$CategoriesTable, CategoryRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $HistoryTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  $CategoriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _codeMeta = const VerificationMeta('code');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
+  late final GeneratedColumn<String> code = GeneratedColumn<String>(
+    'code',
     aliasedName,
     false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 50,
+    ),
     type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    clientDefault: () => const Uuid().v7(),
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
@@ -1242,99 +1107,52 @@ class $HistoryTable extends History with TableInfo<$HistoryTable, HistoryRow> {
     'name',
     aliasedName,
     false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 100,
+    ),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _addressMeta = const VerificationMeta(
-    'address',
+  static const VerificationMeta _iconKeyMeta = const VerificationMeta(
+    'iconKey',
   );
   @override
-  late final GeneratedColumn<String> address = GeneratedColumn<String>(
-    'address',
+  late final GeneratedColumn<String> iconKey = GeneratedColumn<String>(
+    'icon_key',
     aliasedName,
     true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 50),
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _latitudeMeta = const VerificationMeta(
-    'latitude',
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
   );
   @override
-  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
-    'latitude',
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
     aliasedName,
     false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _longitudeMeta = const VerificationMeta(
-    'longitude',
-  );
-  @override
-  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
-    'longitude',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _phoneMeta = const VerificationMeta('phone');
-  @override
-  late final GeneratedColumn<String> phone = GeneratedColumn<String>(
-    'phone',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
+    type: DriftSqlType.int,
     requiredDuringInsert: false,
+    defaultValue: const Constant(0),
   );
-  static const VerificationMeta _emailMeta = const VerificationMeta('email');
-  @override
-  late final GeneratedColumn<String> email = GeneratedColumn<String>(
-    'email',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _logoUrlMeta = const VerificationMeta(
-    'logoUrl',
+  static const VerificationMeta _isActiveMeta = const VerificationMeta(
+    'isActive',
   );
   @override
-  late final GeneratedColumn<String> logoUrl = GeneratedColumn<String>(
-    'logo_url',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _isCustomLocationMeta = const VerificationMeta(
-    'isCustomLocation',
-  );
-  @override
-  late final GeneratedColumn<bool> isCustomLocation = GeneratedColumn<bool>(
-    'is_custom_location',
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+    'is_active',
     aliasedName,
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_custom_location" IN (0, 1))',
+      'CHECK ("is_active" IN (0, 1))',
     ),
-    defaultValue: const Constant(false),
+    defaultValue: const Constant(true),
   );
-  static const VerificationMeta _lastVisitedAtMeta = const VerificationMeta(
-    'lastVisitedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> lastVisitedAt =
-      GeneratedColumn<DateTime>(
-        'last_visited_at',
-        aliasedName,
-        false,
-        type: DriftSqlType.dateTime,
-        requiredDuringInsert: false,
-        defaultValue: currentDateAndTime,
-      );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1361,16 +1179,11 @@ class $HistoryTable extends History with TableInfo<$HistoryTable, HistoryRow> {
   );
   @override
   List<GeneratedColumn> get $columns => [
-    id,
+    code,
     name,
-    address,
-    latitude,
-    longitude,
-    phone,
-    email,
-    logoUrl,
-    isCustomLocation,
-    lastVisitedAt,
+    iconKey,
+    sortOrder,
+    isActive,
     createdAt,
     updatedAt,
   ];
@@ -1378,16 +1191,21 @@ class $HistoryTable extends History with TableInfo<$HistoryTable, HistoryRow> {
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'history';
+  static const String $name = 'Categories';
   @override
   VerificationContext validateIntegrity(
-    Insertable<HistoryRow> instance, {
+    Insertable<CategoryRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    if (data.containsKey('code')) {
+      context.handle(
+        _codeMeta,
+        code.isAcceptableOrUnknown(data['code']!, _codeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_codeMeta);
     }
     if (data.containsKey('name')) {
       context.handle(
@@ -1397,62 +1215,22 @@ class $HistoryTable extends History with TableInfo<$HistoryTable, HistoryRow> {
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
-    if (data.containsKey('address')) {
+    if (data.containsKey('icon_key')) {
       context.handle(
-        _addressMeta,
-        address.isAcceptableOrUnknown(data['address']!, _addressMeta),
+        _iconKeyMeta,
+        iconKey.isAcceptableOrUnknown(data['icon_key']!, _iconKeyMeta),
       );
     }
-    if (data.containsKey('latitude')) {
+    if (data.containsKey('sort_order')) {
       context.handle(
-        _latitudeMeta,
-        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_latitudeMeta);
-    }
-    if (data.containsKey('longitude')) {
-      context.handle(
-        _longitudeMeta,
-        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_longitudeMeta);
-    }
-    if (data.containsKey('phone')) {
-      context.handle(
-        _phoneMeta,
-        phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta),
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
       );
     }
-    if (data.containsKey('email')) {
+    if (data.containsKey('is_active')) {
       context.handle(
-        _emailMeta,
-        email.isAcceptableOrUnknown(data['email']!, _emailMeta),
-      );
-    }
-    if (data.containsKey('logo_url')) {
-      context.handle(
-        _logoUrlMeta,
-        logoUrl.isAcceptableOrUnknown(data['logo_url']!, _logoUrlMeta),
-      );
-    }
-    if (data.containsKey('is_custom_location')) {
-      context.handle(
-        _isCustomLocationMeta,
-        isCustomLocation.isAcceptableOrUnknown(
-          data['is_custom_location']!,
-          _isCustomLocationMeta,
-        ),
-      );
-    }
-    if (data.containsKey('last_visited_at')) {
-      context.handle(
-        _lastVisitedAtMeta,
-        lastVisitedAt.isAcceptableOrUnknown(
-          data['last_visited_at']!,
-          _lastVisitedAtMeta,
-        ),
+        _isActiveMeta,
+        isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
       );
     }
     if (data.containsKey('created_at')) {
@@ -1471,50 +1249,30 @@ class $HistoryTable extends History with TableInfo<$HistoryTable, HistoryRow> {
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {id};
+  Set<GeneratedColumn> get $primaryKey => {code};
   @override
-  HistoryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+  CategoryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return HistoryRow(
-      id: attachedDatabase.typeMapping.read(
+    return CategoryRow(
+      code: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}id'],
+        data['${effectivePrefix}code'],
       )!,
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
-      address: attachedDatabase.typeMapping.read(
+      iconKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}address'],
+        data['${effectivePrefix}icon_key'],
       ),
-      latitude: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}latitude'],
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
       )!,
-      longitude: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}longitude'],
-      )!,
-      phone: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}phone'],
-      ),
-      email: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}email'],
-      ),
-      logoUrl: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}logo_url'],
-      ),
-      isCustomLocation: attachedDatabase.typeMapping.read(
+      isActive: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
-        data['${effectivePrefix}is_custom_location'],
-      )!,
-      lastVisitedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}last_visited_at'],
+        data['${effectivePrefix}is_active'],
       )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
@@ -1528,105 +1286,68 @@ class $HistoryTable extends History with TableInfo<$HistoryTable, HistoryRow> {
   }
 
   @override
-  $HistoryTable createAlias(String alias) {
-    return $HistoryTable(attachedDatabase, alias);
+  $CategoriesTable createAlias(String alias) {
+    return $CategoriesTable(attachedDatabase, alias);
   }
 }
 
-class HistoryRow extends DataClass implements Insertable<HistoryRow> {
-  final String id;
+class CategoryRow extends DataClass implements Insertable<CategoryRow> {
+  final String code;
   final String name;
-  final String? address;
-  final double latitude;
-  final double longitude;
-  final String? phone;
-  final String? email;
-  final String? logoUrl;
-  final bool isCustomLocation;
-  final DateTime lastVisitedAt;
+  final String? iconKey;
+  final int sortOrder;
+  final bool isActive;
   final DateTime createdAt;
   final DateTime updatedAt;
-  const HistoryRow({
-    required this.id,
+  const CategoryRow({
+    required this.code,
     required this.name,
-    this.address,
-    required this.latitude,
-    required this.longitude,
-    this.phone,
-    this.email,
-    this.logoUrl,
-    required this.isCustomLocation,
-    required this.lastVisitedAt,
+    this.iconKey,
+    required this.sortOrder,
+    required this.isActive,
     required this.createdAt,
     required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
+    map['code'] = Variable<String>(code);
     map['name'] = Variable<String>(name);
-    if (!nullToAbsent || address != null) {
-      map['address'] = Variable<String>(address);
+    if (!nullToAbsent || iconKey != null) {
+      map['icon_key'] = Variable<String>(iconKey);
     }
-    map['latitude'] = Variable<double>(latitude);
-    map['longitude'] = Variable<double>(longitude);
-    if (!nullToAbsent || phone != null) {
-      map['phone'] = Variable<String>(phone);
-    }
-    if (!nullToAbsent || email != null) {
-      map['email'] = Variable<String>(email);
-    }
-    if (!nullToAbsent || logoUrl != null) {
-      map['logo_url'] = Variable<String>(logoUrl);
-    }
-    map['is_custom_location'] = Variable<bool>(isCustomLocation);
-    map['last_visited_at'] = Variable<DateTime>(lastVisitedAt);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['is_active'] = Variable<bool>(isActive);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
-  HistoryCompanion toCompanion(bool nullToAbsent) {
-    return HistoryCompanion(
-      id: Value(id),
+  CategoriesCompanion toCompanion(bool nullToAbsent) {
+    return CategoriesCompanion(
+      code: Value(code),
       name: Value(name),
-      address: address == null && nullToAbsent
+      iconKey: iconKey == null && nullToAbsent
           ? const Value.absent()
-          : Value(address),
-      latitude: Value(latitude),
-      longitude: Value(longitude),
-      phone: phone == null && nullToAbsent
-          ? const Value.absent()
-          : Value(phone),
-      email: email == null && nullToAbsent
-          ? const Value.absent()
-          : Value(email),
-      logoUrl: logoUrl == null && nullToAbsent
-          ? const Value.absent()
-          : Value(logoUrl),
-      isCustomLocation: Value(isCustomLocation),
-      lastVisitedAt: Value(lastVisitedAt),
+          : Value(iconKey),
+      sortOrder: Value(sortOrder),
+      isActive: Value(isActive),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
   }
 
-  factory HistoryRow.fromJson(
+  factory CategoryRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return HistoryRow(
-      id: serializer.fromJson<String>(json['id']),
+    return CategoryRow(
+      code: serializer.fromJson<String>(json['code']),
       name: serializer.fromJson<String>(json['name']),
-      address: serializer.fromJson<String?>(json['address']),
-      latitude: serializer.fromJson<double>(json['latitude']),
-      longitude: serializer.fromJson<double>(json['longitude']),
-      phone: serializer.fromJson<String?>(json['phone']),
-      email: serializer.fromJson<String?>(json['email']),
-      logoUrl: serializer.fromJson<String?>(json['logoUrl']),
-      isCustomLocation: serializer.fromJson<bool>(json['isCustomLocation']),
-      lastVisitedAt: serializer.fromJson<DateTime>(json['lastVisitedAt']),
+      iconKey: serializer.fromJson<String?>(json['iconKey']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -1635,64 +1356,40 @@ class HistoryRow extends DataClass implements Insertable<HistoryRow> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
+      'code': serializer.toJson<String>(code),
       'name': serializer.toJson<String>(name),
-      'address': serializer.toJson<String?>(address),
-      'latitude': serializer.toJson<double>(latitude),
-      'longitude': serializer.toJson<double>(longitude),
-      'phone': serializer.toJson<String?>(phone),
-      'email': serializer.toJson<String?>(email),
-      'logoUrl': serializer.toJson<String?>(logoUrl),
-      'isCustomLocation': serializer.toJson<bool>(isCustomLocation),
-      'lastVisitedAt': serializer.toJson<DateTime>(lastVisitedAt),
+      'iconKey': serializer.toJson<String?>(iconKey),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'isActive': serializer.toJson<bool>(isActive),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
-  HistoryRow copyWith({
-    String? id,
+  CategoryRow copyWith({
+    String? code,
     String? name,
-    Value<String?> address = const Value.absent(),
-    double? latitude,
-    double? longitude,
-    Value<String?> phone = const Value.absent(),
-    Value<String?> email = const Value.absent(),
-    Value<String?> logoUrl = const Value.absent(),
-    bool? isCustomLocation,
-    DateTime? lastVisitedAt,
+    Value<String?> iconKey = const Value.absent(),
+    int? sortOrder,
+    bool? isActive,
     DateTime? createdAt,
     DateTime? updatedAt,
-  }) => HistoryRow(
-    id: id ?? this.id,
+  }) => CategoryRow(
+    code: code ?? this.code,
     name: name ?? this.name,
-    address: address.present ? address.value : this.address,
-    latitude: latitude ?? this.latitude,
-    longitude: longitude ?? this.longitude,
-    phone: phone.present ? phone.value : this.phone,
-    email: email.present ? email.value : this.email,
-    logoUrl: logoUrl.present ? logoUrl.value : this.logoUrl,
-    isCustomLocation: isCustomLocation ?? this.isCustomLocation,
-    lastVisitedAt: lastVisitedAt ?? this.lastVisitedAt,
+    iconKey: iconKey.present ? iconKey.value : this.iconKey,
+    sortOrder: sortOrder ?? this.sortOrder,
+    isActive: isActive ?? this.isActive,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
-  HistoryRow copyWithCompanion(HistoryCompanion data) {
-    return HistoryRow(
-      id: data.id.present ? data.id.value : this.id,
+  CategoryRow copyWithCompanion(CategoriesCompanion data) {
+    return CategoryRow(
+      code: data.code.present ? data.code.value : this.code,
       name: data.name.present ? data.name.value : this.name,
-      address: data.address.present ? data.address.value : this.address,
-      latitude: data.latitude.present ? data.latitude.value : this.latitude,
-      longitude: data.longitude.present ? data.longitude.value : this.longitude,
-      phone: data.phone.present ? data.phone.value : this.phone,
-      email: data.email.present ? data.email.value : this.email,
-      logoUrl: data.logoUrl.present ? data.logoUrl.value : this.logoUrl,
-      isCustomLocation: data.isCustomLocation.present
-          ? data.isCustomLocation.value
-          : this.isCustomLocation,
-      lastVisitedAt: data.lastVisitedAt.present
-          ? data.lastVisitedAt.value
-          : this.lastVisitedAt,
+      iconKey: data.iconKey.present ? data.iconKey.value : this.iconKey,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -1700,17 +1397,12 @@ class HistoryRow extends DataClass implements Insertable<HistoryRow> {
 
   @override
   String toString() {
-    return (StringBuffer('HistoryRow(')
-          ..write('id: $id, ')
+    return (StringBuffer('CategoryRow(')
+          ..write('code: $code, ')
           ..write('name: $name, ')
-          ..write('address: $address, ')
-          ..write('latitude: $latitude, ')
-          ..write('longitude: $longitude, ')
-          ..write('phone: $phone, ')
-          ..write('email: $email, ')
-          ..write('logoUrl: $logoUrl, ')
-          ..write('isCustomLocation: $isCustomLocation, ')
-          ..write('lastVisitedAt: $lastVisitedAt, ')
+          ..write('iconKey: $iconKey, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('isActive: $isActive, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -1719,141 +1411,95 @@ class HistoryRow extends DataClass implements Insertable<HistoryRow> {
 
   @override
   int get hashCode => Object.hash(
-    id,
+    code,
     name,
-    address,
-    latitude,
-    longitude,
-    phone,
-    email,
-    logoUrl,
-    isCustomLocation,
-    lastVisitedAt,
+    iconKey,
+    sortOrder,
+    isActive,
     createdAt,
     updatedAt,
   );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is HistoryRow &&
-          other.id == this.id &&
+      (other is CategoryRow &&
+          other.code == this.code &&
           other.name == this.name &&
-          other.address == this.address &&
-          other.latitude == this.latitude &&
-          other.longitude == this.longitude &&
-          other.phone == this.phone &&
-          other.email == this.email &&
-          other.logoUrl == this.logoUrl &&
-          other.isCustomLocation == this.isCustomLocation &&
-          other.lastVisitedAt == this.lastVisitedAt &&
+          other.iconKey == this.iconKey &&
+          other.sortOrder == this.sortOrder &&
+          other.isActive == this.isActive &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
 
-class HistoryCompanion extends UpdateCompanion<HistoryRow> {
-  final Value<String> id;
+class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
+  final Value<String> code;
   final Value<String> name;
-  final Value<String?> address;
-  final Value<double> latitude;
-  final Value<double> longitude;
-  final Value<String?> phone;
-  final Value<String?> email;
-  final Value<String?> logoUrl;
-  final Value<bool> isCustomLocation;
-  final Value<DateTime> lastVisitedAt;
+  final Value<String?> iconKey;
+  final Value<int> sortOrder;
+  final Value<bool> isActive;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
-  const HistoryCompanion({
-    this.id = const Value.absent(),
+  const CategoriesCompanion({
+    this.code = const Value.absent(),
     this.name = const Value.absent(),
-    this.address = const Value.absent(),
-    this.latitude = const Value.absent(),
-    this.longitude = const Value.absent(),
-    this.phone = const Value.absent(),
-    this.email = const Value.absent(),
-    this.logoUrl = const Value.absent(),
-    this.isCustomLocation = const Value.absent(),
-    this.lastVisitedAt = const Value.absent(),
+    this.iconKey = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.isActive = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
-  HistoryCompanion.insert({
-    this.id = const Value.absent(),
+  CategoriesCompanion.insert({
+    required String code,
     required String name,
-    this.address = const Value.absent(),
-    required double latitude,
-    required double longitude,
-    this.phone = const Value.absent(),
-    this.email = const Value.absent(),
-    this.logoUrl = const Value.absent(),
-    this.isCustomLocation = const Value.absent(),
-    this.lastVisitedAt = const Value.absent(),
+    this.iconKey = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.isActive = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : name = Value(name),
-       latitude = Value(latitude),
-       longitude = Value(longitude);
-  static Insertable<HistoryRow> custom({
-    Expression<String>? id,
+  }) : code = Value(code),
+       name = Value(name);
+  static Insertable<CategoryRow> custom({
+    Expression<String>? code,
     Expression<String>? name,
-    Expression<String>? address,
-    Expression<double>? latitude,
-    Expression<double>? longitude,
-    Expression<String>? phone,
-    Expression<String>? email,
-    Expression<String>? logoUrl,
-    Expression<bool>? isCustomLocation,
-    Expression<DateTime>? lastVisitedAt,
+    Expression<String>? iconKey,
+    Expression<int>? sortOrder,
+    Expression<bool>? isActive,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
-      if (id != null) 'id': id,
+      if (code != null) 'code': code,
       if (name != null) 'name': name,
-      if (address != null) 'address': address,
-      if (latitude != null) 'latitude': latitude,
-      if (longitude != null) 'longitude': longitude,
-      if (phone != null) 'phone': phone,
-      if (email != null) 'email': email,
-      if (logoUrl != null) 'logo_url': logoUrl,
-      if (isCustomLocation != null) 'is_custom_location': isCustomLocation,
-      if (lastVisitedAt != null) 'last_visited_at': lastVisitedAt,
+      if (iconKey != null) 'icon_key': iconKey,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (isActive != null) 'is_active': isActive,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
-  HistoryCompanion copyWith({
-    Value<String>? id,
+  CategoriesCompanion copyWith({
+    Value<String>? code,
     Value<String>? name,
-    Value<String?>? address,
-    Value<double>? latitude,
-    Value<double>? longitude,
-    Value<String?>? phone,
-    Value<String?>? email,
-    Value<String?>? logoUrl,
-    Value<bool>? isCustomLocation,
-    Value<DateTime>? lastVisitedAt,
+    Value<String?>? iconKey,
+    Value<int>? sortOrder,
+    Value<bool>? isActive,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
-    return HistoryCompanion(
-      id: id ?? this.id,
+    return CategoriesCompanion(
+      code: code ?? this.code,
       name: name ?? this.name,
-      address: address ?? this.address,
-      latitude: latitude ?? this.latitude,
-      longitude: longitude ?? this.longitude,
-      phone: phone ?? this.phone,
-      email: email ?? this.email,
-      logoUrl: logoUrl ?? this.logoUrl,
-      isCustomLocation: isCustomLocation ?? this.isCustomLocation,
-      lastVisitedAt: lastVisitedAt ?? this.lastVisitedAt,
+      iconKey: iconKey ?? this.iconKey,
+      sortOrder: sortOrder ?? this.sortOrder,
+      isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -1863,35 +1509,20 @@ class HistoryCompanion extends UpdateCompanion<HistoryRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
+    if (code.present) {
+      map['code'] = Variable<String>(code.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
-    if (address.present) {
-      map['address'] = Variable<String>(address.value);
+    if (iconKey.present) {
+      map['icon_key'] = Variable<String>(iconKey.value);
     }
-    if (latitude.present) {
-      map['latitude'] = Variable<double>(latitude.value);
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
     }
-    if (longitude.present) {
-      map['longitude'] = Variable<double>(longitude.value);
-    }
-    if (phone.present) {
-      map['phone'] = Variable<String>(phone.value);
-    }
-    if (email.present) {
-      map['email'] = Variable<String>(email.value);
-    }
-    if (logoUrl.present) {
-      map['logo_url'] = Variable<String>(logoUrl.value);
-    }
-    if (isCustomLocation.present) {
-      map['is_custom_location'] = Variable<bool>(isCustomLocation.value);
-    }
-    if (lastVisitedAt.present) {
-      map['last_visited_at'] = Variable<DateTime>(lastVisitedAt.value);
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -1907,17 +1538,12 @@ class HistoryCompanion extends UpdateCompanion<HistoryRow> {
 
   @override
   String toString() {
-    return (StringBuffer('HistoryCompanion(')
-          ..write('id: $id, ')
+    return (StringBuffer('CategoriesCompanion(')
+          ..write('code: $code, ')
           ..write('name: $name, ')
-          ..write('address: $address, ')
-          ..write('latitude: $latitude, ')
-          ..write('longitude: $longitude, ')
-          ..write('phone: $phone, ')
-          ..write('email: $email, ')
-          ..write('logoUrl: $logoUrl, ')
-          ..write('isCustomLocation: $isCustomLocation, ')
-          ..write('lastVisitedAt: $lastVisitedAt, ')
+          ..write('iconKey: $iconKey, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('isActive: $isActive, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -1926,12 +1552,11 @@ class HistoryCompanion extends UpdateCompanion<HistoryRow> {
   }
 }
 
-class $FavoritesTable extends Favorites
-    with TableInfo<$FavoritesTable, FavoriteRow> {
+class $PlacesTable extends Places with TableInfo<$PlacesTable, PlaceRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $FavoritesTable(this.attachedDatabase, [this._alias]);
+  $PlacesTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
@@ -1942,25 +1567,51 @@ class $FavoritesTable extends Favorites
     requiredDuringInsert: false,
     clientDefault: () => const Uuid().v7(),
   );
+  static const VerificationMeta _publicIdMeta = const VerificationMeta(
+    'publicId',
+  );
+  @override
+  late final GeneratedColumn<String> publicId = GeneratedColumn<String>(
+    'public_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ownerUserIdMeta = const VerificationMeta(
+    'ownerUserId',
+  );
+  @override
+  late final GeneratedColumn<String> ownerUserId = GeneratedColumn<String>(
+    'owner_user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryCodeMeta = const VerificationMeta(
+    'categoryCode',
+  );
+  @override
+  late final GeneratedColumn<String> categoryCode = GeneratedColumn<String>(
+    'category_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
     'name',
     aliasedName,
     false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 100,
+    ),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-  );
-  static const VerificationMeta _addressMeta = const VerificationMeta(
-    'address',
-  );
-  @override
-  late final GeneratedColumn<String> address = GeneratedColumn<String>(
-    'address',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
   );
   static const VerificationMeta _latitudeMeta = const VerificationMeta(
     'latitude',
@@ -1984,24 +1635,6 @@ class $FavoritesTable extends Favorites
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _phoneMeta = const VerificationMeta('phone');
-  @override
-  late final GeneratedColumn<String> phone = GeneratedColumn<String>(
-    'phone',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _emailMeta = const VerificationMeta('email');
-  @override
-  late final GeneratedColumn<String> email = GeneratedColumn<String>(
-    'email',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
   static const VerificationMeta _logoUrlMeta = const VerificationMeta(
     'logoUrl',
   );
@@ -2013,20 +1646,57 @@ class $FavoritesTable extends Favorites
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _isCustomLocationMeta = const VerificationMeta(
-    'isCustomLocation',
+  static const VerificationMeta _addressMeta = const VerificationMeta(
+    'address',
   );
   @override
-  late final GeneratedColumn<bool> isCustomLocation = GeneratedColumn<bool>(
-    'is_custom_location',
+  late final GeneratedColumn<String> address = GeneratedColumn<String>(
+    'address',
     aliasedName,
-    false,
-    type: DriftSqlType.bool,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 255),
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_custom_location" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _phoneMeta = const VerificationMeta('phone');
+  @override
+  late final GeneratedColumn<String> phone = GeneratedColumn<String>(
+    'phone',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 20),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _emailMeta = const VerificationMeta('email');
+  @override
+  late final GeneratedColumn<String> email = GeneratedColumn<String>(
+    'email',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 254),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<PlaceSource, String> source =
+      GeneratedColumn<String>(
+        'source',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<PlaceSource>($PlacesTable.$convertersource);
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
@@ -2055,14 +1725,18 @@ class $FavoritesTable extends Favorites
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    publicId,
+    ownerUserId,
+    categoryCode,
     name,
-    address,
     latitude,
     longitude,
+    logoUrl,
+    address,
     phone,
     email,
-    logoUrl,
-    isCustomLocation,
+    source,
+    deletedAt,
     createdAt,
     updatedAt,
   ];
@@ -2070,16 +1744,40 @@ class $FavoritesTable extends Favorites
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'favorites';
+  static const String $name = 'Places';
   @override
   VerificationContext validateIntegrity(
-    Insertable<FavoriteRow> instance, {
+    Insertable<PlaceRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('public_id')) {
+      context.handle(
+        _publicIdMeta,
+        publicId.isAcceptableOrUnknown(data['public_id']!, _publicIdMeta),
+      );
+    }
+    if (data.containsKey('owner_user_id')) {
+      context.handle(
+        _ownerUserIdMeta,
+        ownerUserId.isAcceptableOrUnknown(
+          data['owner_user_id']!,
+          _ownerUserIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('category_code')) {
+      context.handle(
+        _categoryCodeMeta,
+        categoryCode.isAcceptableOrUnknown(
+          data['category_code']!,
+          _categoryCodeMeta,
+        ),
+      );
     }
     if (data.containsKey('name')) {
       context.handle(
@@ -2088,12 +1786,6 @@ class $FavoritesTable extends Favorites
       );
     } else if (isInserting) {
       context.missing(_nameMeta);
-    }
-    if (data.containsKey('address')) {
-      context.handle(
-        _addressMeta,
-        address.isAcceptableOrUnknown(data['address']!, _addressMeta),
-      );
     }
     if (data.containsKey('latitude')) {
       context.handle(
@@ -2111,6 +1803,18 @@ class $FavoritesTable extends Favorites
     } else if (isInserting) {
       context.missing(_longitudeMeta);
     }
+    if (data.containsKey('logo_url')) {
+      context.handle(
+        _logoUrlMeta,
+        logoUrl.isAcceptableOrUnknown(data['logo_url']!, _logoUrlMeta),
+      );
+    }
+    if (data.containsKey('address')) {
+      context.handle(
+        _addressMeta,
+        address.isAcceptableOrUnknown(data['address']!, _addressMeta),
+      );
+    }
     if (data.containsKey('phone')) {
       context.handle(
         _phoneMeta,
@@ -2123,18 +1827,969 @@ class $FavoritesTable extends Favorites
         email.isAcceptableOrUnknown(data['email']!, _emailMeta),
       );
     }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PlaceRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlaceRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      publicId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}public_id'],
+      ),
+      ownerUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_user_id'],
+      ),
+      categoryCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_code'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      latitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}latitude'],
+      )!,
+      longitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}longitude'],
+      )!,
+      logoUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}logo_url'],
+      ),
+      address: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}address'],
+      ),
+      phone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}phone'],
+      ),
+      email: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}email'],
+      ),
+      source: $PlacesTable.$convertersource.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}source'],
+        )!,
+      ),
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PlacesTable createAlias(String alias) {
+    return $PlacesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<PlaceSource, String, String> $convertersource =
+      const EnumNameConverter<PlaceSource>(PlaceSource.values);
+}
+
+class PlaceRow extends DataClass implements Insertable<PlaceRow> {
+  final String id;
+  final String? publicId;
+  final String? ownerUserId;
+  final String? categoryCode;
+  final String name;
+  final double latitude;
+  final double longitude;
+  final String? logoUrl;
+  final String? address;
+  final String? phone;
+  final String? email;
+  final PlaceSource source;
+  final DateTime? deletedAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const PlaceRow({
+    required this.id,
+    this.publicId,
+    this.ownerUserId,
+    this.categoryCode,
+    required this.name,
+    required this.latitude,
+    required this.longitude,
+    this.logoUrl,
+    this.address,
+    this.phone,
+    this.email,
+    required this.source,
+    this.deletedAt,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || publicId != null) {
+      map['public_id'] = Variable<String>(publicId);
+    }
+    if (!nullToAbsent || ownerUserId != null) {
+      map['owner_user_id'] = Variable<String>(ownerUserId);
+    }
+    if (!nullToAbsent || categoryCode != null) {
+      map['category_code'] = Variable<String>(categoryCode);
+    }
+    map['name'] = Variable<String>(name);
+    map['latitude'] = Variable<double>(latitude);
+    map['longitude'] = Variable<double>(longitude);
+    if (!nullToAbsent || logoUrl != null) {
+      map['logo_url'] = Variable<String>(logoUrl);
+    }
+    if (!nullToAbsent || address != null) {
+      map['address'] = Variable<String>(address);
+    }
+    if (!nullToAbsent || phone != null) {
+      map['phone'] = Variable<String>(phone);
+    }
+    if (!nullToAbsent || email != null) {
+      map['email'] = Variable<String>(email);
+    }
+    {
+      map['source'] = Variable<String>(
+        $PlacesTable.$convertersource.toSql(source),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  PlacesCompanion toCompanion(bool nullToAbsent) {
+    return PlacesCompanion(
+      id: Value(id),
+      publicId: publicId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(publicId),
+      ownerUserId: ownerUserId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ownerUserId),
+      categoryCode: categoryCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryCode),
+      name: Value(name),
+      latitude: Value(latitude),
+      longitude: Value(longitude),
+      logoUrl: logoUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(logoUrl),
+      address: address == null && nullToAbsent
+          ? const Value.absent()
+          : Value(address),
+      phone: phone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(phone),
+      email: email == null && nullToAbsent
+          ? const Value.absent()
+          : Value(email),
+      source: Value(source),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory PlaceRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlaceRow(
+      id: serializer.fromJson<String>(json['id']),
+      publicId: serializer.fromJson<String?>(json['publicId']),
+      ownerUserId: serializer.fromJson<String?>(json['ownerUserId']),
+      categoryCode: serializer.fromJson<String?>(json['categoryCode']),
+      name: serializer.fromJson<String>(json['name']),
+      latitude: serializer.fromJson<double>(json['latitude']),
+      longitude: serializer.fromJson<double>(json['longitude']),
+      logoUrl: serializer.fromJson<String?>(json['logoUrl']),
+      address: serializer.fromJson<String?>(json['address']),
+      phone: serializer.fromJson<String?>(json['phone']),
+      email: serializer.fromJson<String?>(json['email']),
+      source: $PlacesTable.$convertersource.fromJson(
+        serializer.fromJson<String>(json['source']),
+      ),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'publicId': serializer.toJson<String?>(publicId),
+      'ownerUserId': serializer.toJson<String?>(ownerUserId),
+      'categoryCode': serializer.toJson<String?>(categoryCode),
+      'name': serializer.toJson<String>(name),
+      'latitude': serializer.toJson<double>(latitude),
+      'longitude': serializer.toJson<double>(longitude),
+      'logoUrl': serializer.toJson<String?>(logoUrl),
+      'address': serializer.toJson<String?>(address),
+      'phone': serializer.toJson<String?>(phone),
+      'email': serializer.toJson<String?>(email),
+      'source': serializer.toJson<String>(
+        $PlacesTable.$convertersource.toJson(source),
+      ),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  PlaceRow copyWith({
+    String? id,
+    Value<String?> publicId = const Value.absent(),
+    Value<String?> ownerUserId = const Value.absent(),
+    Value<String?> categoryCode = const Value.absent(),
+    String? name,
+    double? latitude,
+    double? longitude,
+    Value<String?> logoUrl = const Value.absent(),
+    Value<String?> address = const Value.absent(),
+    Value<String?> phone = const Value.absent(),
+    Value<String?> email = const Value.absent(),
+    PlaceSource? source,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => PlaceRow(
+    id: id ?? this.id,
+    publicId: publicId.present ? publicId.value : this.publicId,
+    ownerUserId: ownerUserId.present ? ownerUserId.value : this.ownerUserId,
+    categoryCode: categoryCode.present ? categoryCode.value : this.categoryCode,
+    name: name ?? this.name,
+    latitude: latitude ?? this.latitude,
+    longitude: longitude ?? this.longitude,
+    logoUrl: logoUrl.present ? logoUrl.value : this.logoUrl,
+    address: address.present ? address.value : this.address,
+    phone: phone.present ? phone.value : this.phone,
+    email: email.present ? email.value : this.email,
+    source: source ?? this.source,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  PlaceRow copyWithCompanion(PlacesCompanion data) {
+    return PlaceRow(
+      id: data.id.present ? data.id.value : this.id,
+      publicId: data.publicId.present ? data.publicId.value : this.publicId,
+      ownerUserId: data.ownerUserId.present
+          ? data.ownerUserId.value
+          : this.ownerUserId,
+      categoryCode: data.categoryCode.present
+          ? data.categoryCode.value
+          : this.categoryCode,
+      name: data.name.present ? data.name.value : this.name,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
+      logoUrl: data.logoUrl.present ? data.logoUrl.value : this.logoUrl,
+      address: data.address.present ? data.address.value : this.address,
+      phone: data.phone.present ? data.phone.value : this.phone,
+      email: data.email.present ? data.email.value : this.email,
+      source: data.source.present ? data.source.value : this.source,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaceRow(')
+          ..write('id: $id, ')
+          ..write('publicId: $publicId, ')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('categoryCode: $categoryCode, ')
+          ..write('name: $name, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
+          ..write('logoUrl: $logoUrl, ')
+          ..write('address: $address, ')
+          ..write('phone: $phone, ')
+          ..write('email: $email, ')
+          ..write('source: $source, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    publicId,
+    ownerUserId,
+    categoryCode,
+    name,
+    latitude,
+    longitude,
+    logoUrl,
+    address,
+    phone,
+    email,
+    source,
+    deletedAt,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlaceRow &&
+          other.id == this.id &&
+          other.publicId == this.publicId &&
+          other.ownerUserId == this.ownerUserId &&
+          other.categoryCode == this.categoryCode &&
+          other.name == this.name &&
+          other.latitude == this.latitude &&
+          other.longitude == this.longitude &&
+          other.logoUrl == this.logoUrl &&
+          other.address == this.address &&
+          other.phone == this.phone &&
+          other.email == this.email &&
+          other.source == this.source &&
+          other.deletedAt == this.deletedAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class PlacesCompanion extends UpdateCompanion<PlaceRow> {
+  final Value<String> id;
+  final Value<String?> publicId;
+  final Value<String?> ownerUserId;
+  final Value<String?> categoryCode;
+  final Value<String> name;
+  final Value<double> latitude;
+  final Value<double> longitude;
+  final Value<String?> logoUrl;
+  final Value<String?> address;
+  final Value<String?> phone;
+  final Value<String?> email;
+  final Value<PlaceSource> source;
+  final Value<DateTime?> deletedAt;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const PlacesCompanion({
+    this.id = const Value.absent(),
+    this.publicId = const Value.absent(),
+    this.ownerUserId = const Value.absent(),
+    this.categoryCode = const Value.absent(),
+    this.name = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
+    this.logoUrl = const Value.absent(),
+    this.address = const Value.absent(),
+    this.phone = const Value.absent(),
+    this.email = const Value.absent(),
+    this.source = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlacesCompanion.insert({
+    this.id = const Value.absent(),
+    this.publicId = const Value.absent(),
+    this.ownerUserId = const Value.absent(),
+    this.categoryCode = const Value.absent(),
+    required String name,
+    required double latitude,
+    required double longitude,
+    this.logoUrl = const Value.absent(),
+    this.address = const Value.absent(),
+    this.phone = const Value.absent(),
+    this.email = const Value.absent(),
+    required PlaceSource source,
+    this.deletedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : name = Value(name),
+       latitude = Value(latitude),
+       longitude = Value(longitude),
+       source = Value(source);
+  static Insertable<PlaceRow> custom({
+    Expression<String>? id,
+    Expression<String>? publicId,
+    Expression<String>? ownerUserId,
+    Expression<String>? categoryCode,
+    Expression<String>? name,
+    Expression<double>? latitude,
+    Expression<double>? longitude,
+    Expression<String>? logoUrl,
+    Expression<String>? address,
+    Expression<String>? phone,
+    Expression<String>? email,
+    Expression<String>? source,
+    Expression<DateTime>? deletedAt,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (publicId != null) 'public_id': publicId,
+      if (ownerUserId != null) 'owner_user_id': ownerUserId,
+      if (categoryCode != null) 'category_code': categoryCode,
+      if (name != null) 'name': name,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+      if (logoUrl != null) 'logo_url': logoUrl,
+      if (address != null) 'address': address,
+      if (phone != null) 'phone': phone,
+      if (email != null) 'email': email,
+      if (source != null) 'source': source,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlacesCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? publicId,
+    Value<String?>? ownerUserId,
+    Value<String?>? categoryCode,
+    Value<String>? name,
+    Value<double>? latitude,
+    Value<double>? longitude,
+    Value<String?>? logoUrl,
+    Value<String?>? address,
+    Value<String?>? phone,
+    Value<String?>? email,
+    Value<PlaceSource>? source,
+    Value<DateTime?>? deletedAt,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return PlacesCompanion(
+      id: id ?? this.id,
+      publicId: publicId ?? this.publicId,
+      ownerUserId: ownerUserId ?? this.ownerUserId,
+      categoryCode: categoryCode ?? this.categoryCode,
+      name: name ?? this.name,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      logoUrl: logoUrl ?? this.logoUrl,
+      address: address ?? this.address,
+      phone: phone ?? this.phone,
+      email: email ?? this.email,
+      source: source ?? this.source,
+      deletedAt: deletedAt ?? this.deletedAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (publicId.present) {
+      map['public_id'] = Variable<String>(publicId.value);
+    }
+    if (ownerUserId.present) {
+      map['owner_user_id'] = Variable<String>(ownerUserId.value);
+    }
+    if (categoryCode.present) {
+      map['category_code'] = Variable<String>(categoryCode.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (latitude.present) {
+      map['latitude'] = Variable<double>(latitude.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<double>(longitude.value);
+    }
+    if (logoUrl.present) {
+      map['logo_url'] = Variable<String>(logoUrl.value);
+    }
+    if (address.present) {
+      map['address'] = Variable<String>(address.value);
+    }
+    if (phone.present) {
+      map['phone'] = Variable<String>(phone.value);
+    }
+    if (email.present) {
+      map['email'] = Variable<String>(email.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(
+        $PlacesTable.$convertersource.toSql(source.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlacesCompanion(')
+          ..write('id: $id, ')
+          ..write('publicId: $publicId, ')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('categoryCode: $categoryCode, ')
+          ..write('name: $name, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
+          ..write('logoUrl: $logoUrl, ')
+          ..write('address: $address, ')
+          ..write('phone: $phone, ')
+          ..write('email: $email, ')
+          ..write('source: $source, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlaceSubmissionsTable extends PlaceSubmissions
+    with TableInfo<$PlaceSubmissionsTable, PlaceSubmissionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlaceSubmissionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => const Uuid().v7(),
+  );
+  static const VerificationMeta _publicIdMeta = const VerificationMeta(
+    'publicId',
+  );
+  @override
+  late final GeneratedColumn<String> publicId = GeneratedColumn<String>(
+    'public_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _placeIdMeta = const VerificationMeta(
+    'placeId',
+  );
+  @override
+  late final GeneratedColumn<String> placeId = GeneratedColumn<String>(
+    'place_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isNewListingMeta = const VerificationMeta(
+    'isNewListing',
+  );
+  @override
+  late final GeneratedColumn<bool> isNewListing = GeneratedColumn<bool>(
+    'is_new_listing',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_new_listing" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _submittedByUserIdMeta = const VerificationMeta(
+    'submittedByUserId',
+  );
+  @override
+  late final GeneratedColumn<String> submittedByUserId =
+      GeneratedColumn<String>(
+        'submitted_by_user_id',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _reviewedByUserIdMeta = const VerificationMeta(
+    'reviewedByUserId',
+  );
+  @override
+  late final GeneratedColumn<String> reviewedByUserId = GeneratedColumn<String>(
+    'reviewed_by_user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryCodeMeta = const VerificationMeta(
+    'categoryCode',
+  );
+  @override
+  late final GeneratedColumn<String> categoryCode = GeneratedColumn<String>(
+    'category_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 100,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _latitudeMeta = const VerificationMeta(
+    'latitude',
+  );
+  @override
+  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
+    'latitude',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _longitudeMeta = const VerificationMeta(
+    'longitude',
+  );
+  @override
+  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
+    'longitude',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _logoUrlMeta = const VerificationMeta(
+    'logoUrl',
+  );
+  @override
+  late final GeneratedColumn<String> logoUrl = GeneratedColumn<String>(
+    'logo_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _addressMeta = const VerificationMeta(
+    'address',
+  );
+  @override
+  late final GeneratedColumn<String> address = GeneratedColumn<String>(
+    'address',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 255),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _phoneMeta = const VerificationMeta('phone');
+  @override
+  late final GeneratedColumn<String> phone = GeneratedColumn<String>(
+    'phone',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 20),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _emailMeta = const VerificationMeta('email');
+  @override
+  late final GeneratedColumn<String> email = GeneratedColumn<String>(
+    'email',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 254),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<PlaceSubmissionStatus, String>
+  status =
+      GeneratedColumn<String>(
+        'status',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<PlaceSubmissionStatus>(
+        $PlaceSubmissionsTable.$converterstatus,
+      );
+  static const VerificationMeta _reviewedAtMeta = const VerificationMeta(
+    'reviewedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> reviewedAt = GeneratedColumn<DateTime>(
+    'reviewed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _rejectionReasonMeta = const VerificationMeta(
+    'rejectionReason',
+  );
+  @override
+  late final GeneratedColumn<String> rejectionReason = GeneratedColumn<String>(
+    'rejection_reason',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 1000),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    publicId,
+    placeId,
+    isNewListing,
+    submittedByUserId,
+    reviewedByUserId,
+    categoryCode,
+    name,
+    latitude,
+    longitude,
+    logoUrl,
+    address,
+    phone,
+    email,
+    status,
+    reviewedAt,
+    rejectionReason,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'PlaceSubmissions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlaceSubmissionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('public_id')) {
+      context.handle(
+        _publicIdMeta,
+        publicId.isAcceptableOrUnknown(data['public_id']!, _publicIdMeta),
+      );
+    }
+    if (data.containsKey('place_id')) {
+      context.handle(
+        _placeIdMeta,
+        placeId.isAcceptableOrUnknown(data['place_id']!, _placeIdMeta),
+      );
+    }
+    if (data.containsKey('is_new_listing')) {
+      context.handle(
+        _isNewListingMeta,
+        isNewListing.isAcceptableOrUnknown(
+          data['is_new_listing']!,
+          _isNewListingMeta,
+        ),
+      );
+    }
+    if (data.containsKey('submitted_by_user_id')) {
+      context.handle(
+        _submittedByUserIdMeta,
+        submittedByUserId.isAcceptableOrUnknown(
+          data['submitted_by_user_id']!,
+          _submittedByUserIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_submittedByUserIdMeta);
+    }
+    if (data.containsKey('reviewed_by_user_id')) {
+      context.handle(
+        _reviewedByUserIdMeta,
+        reviewedByUserId.isAcceptableOrUnknown(
+          data['reviewed_by_user_id']!,
+          _reviewedByUserIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('category_code')) {
+      context.handle(
+        _categoryCodeMeta,
+        categoryCode.isAcceptableOrUnknown(
+          data['category_code']!,
+          _categoryCodeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryCodeMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('latitude')) {
+      context.handle(
+        _latitudeMeta,
+        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_latitudeMeta);
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(
+        _longitudeMeta,
+        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_longitudeMeta);
+    }
     if (data.containsKey('logo_url')) {
       context.handle(
         _logoUrlMeta,
         logoUrl.isAcceptableOrUnknown(data['logo_url']!, _logoUrlMeta),
       );
     }
-    if (data.containsKey('is_custom_location')) {
+    if (data.containsKey('address')) {
       context.handle(
-        _isCustomLocationMeta,
-        isCustomLocation.isAcceptableOrUnknown(
-          data['is_custom_location']!,
-          _isCustomLocationMeta,
+        _addressMeta,
+        address.isAcceptableOrUnknown(data['address']!, _addressMeta),
+      );
+    }
+    if (data.containsKey('phone')) {
+      context.handle(
+        _phoneMeta,
+        phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta),
+      );
+    }
+    if (data.containsKey('email')) {
+      context.handle(
+        _emailMeta,
+        email.isAcceptableOrUnknown(data['email']!, _emailMeta),
+      );
+    }
+    if (data.containsKey('reviewed_at')) {
+      context.handle(
+        _reviewedAtMeta,
+        reviewedAt.isAcceptableOrUnknown(data['reviewed_at']!, _reviewedAtMeta),
+      );
+    }
+    if (data.containsKey('rejection_reason')) {
+      context.handle(
+        _rejectionReasonMeta,
+        rejectionReason.isAcceptableOrUnknown(
+          data['rejection_reason']!,
+          _rejectionReasonMeta,
         ),
       );
     }
@@ -2156,21 +2811,41 @@ class $FavoritesTable extends Favorites
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  FavoriteRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+  PlaceSubmissionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return FavoriteRow(
+    return PlaceSubmissionRow(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
+      )!,
+      publicId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}public_id'],
+      ),
+      placeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}place_id'],
+      ),
+      isNewListing: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_new_listing'],
+      )!,
+      submittedByUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}submitted_by_user_id'],
+      )!,
+      reviewedByUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reviewed_by_user_id'],
+      ),
+      categoryCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_code'],
       )!,
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
-      address: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}address'],
-      ),
       latitude: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}latitude'],
@@ -2179,6 +2854,14 @@ class $FavoritesTable extends Favorites
         DriftSqlType.double,
         data['${effectivePrefix}longitude'],
       )!,
+      logoUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}logo_url'],
+      ),
+      address: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}address'],
+      ),
       phone: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}phone'],
@@ -2187,14 +2870,20 @@ class $FavoritesTable extends Favorites
         DriftSqlType.string,
         data['${effectivePrefix}email'],
       ),
-      logoUrl: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}logo_url'],
+      status: $PlaceSubmissionsTable.$converterstatus.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}status'],
+        )!,
       ),
-      isCustomLocation: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_custom_location'],
-      )!,
+      reviewedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}reviewed_at'],
+      ),
+      rejectionReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rejection_reason'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2207,33 +2896,55 @@ class $FavoritesTable extends Favorites
   }
 
   @override
-  $FavoritesTable createAlias(String alias) {
-    return $FavoritesTable(attachedDatabase, alias);
+  $PlaceSubmissionsTable createAlias(String alias) {
+    return $PlaceSubmissionsTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<PlaceSubmissionStatus, String, String>
+  $converterstatus = const EnumNameConverter<PlaceSubmissionStatus>(
+    PlaceSubmissionStatus.values,
+  );
 }
 
-class FavoriteRow extends DataClass implements Insertable<FavoriteRow> {
+class PlaceSubmissionRow extends DataClass
+    implements Insertable<PlaceSubmissionRow> {
   final String id;
+  final String? publicId;
+  final String? placeId;
+  final bool isNewListing;
+  final String submittedByUserId;
+  final String? reviewedByUserId;
+  final String categoryCode;
   final String name;
-  final String? address;
   final double latitude;
   final double longitude;
+  final String? logoUrl;
+  final String? address;
   final String? phone;
   final String? email;
-  final String? logoUrl;
-  final bool isCustomLocation;
+  final PlaceSubmissionStatus status;
+  final DateTime? reviewedAt;
+  final String? rejectionReason;
   final DateTime createdAt;
   final DateTime updatedAt;
-  const FavoriteRow({
+  const PlaceSubmissionRow({
     required this.id,
+    this.publicId,
+    this.placeId,
+    required this.isNewListing,
+    required this.submittedByUserId,
+    this.reviewedByUserId,
+    required this.categoryCode,
     required this.name,
-    this.address,
     required this.latitude,
     required this.longitude,
+    this.logoUrl,
+    this.address,
     this.phone,
     this.email,
-    this.logoUrl,
-    required this.isCustomLocation,
+    required this.status,
+    this.reviewedAt,
+    this.rejectionReason,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -2241,66 +2952,116 @@ class FavoriteRow extends DataClass implements Insertable<FavoriteRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    if (!nullToAbsent || publicId != null) {
+      map['public_id'] = Variable<String>(publicId);
+    }
+    if (!nullToAbsent || placeId != null) {
+      map['place_id'] = Variable<String>(placeId);
+    }
+    map['is_new_listing'] = Variable<bool>(isNewListing);
+    map['submitted_by_user_id'] = Variable<String>(submittedByUserId);
+    if (!nullToAbsent || reviewedByUserId != null) {
+      map['reviewed_by_user_id'] = Variable<String>(reviewedByUserId);
+    }
+    map['category_code'] = Variable<String>(categoryCode);
     map['name'] = Variable<String>(name);
+    map['latitude'] = Variable<double>(latitude);
+    map['longitude'] = Variable<double>(longitude);
+    if (!nullToAbsent || logoUrl != null) {
+      map['logo_url'] = Variable<String>(logoUrl);
+    }
     if (!nullToAbsent || address != null) {
       map['address'] = Variable<String>(address);
     }
-    map['latitude'] = Variable<double>(latitude);
-    map['longitude'] = Variable<double>(longitude);
     if (!nullToAbsent || phone != null) {
       map['phone'] = Variable<String>(phone);
     }
     if (!nullToAbsent || email != null) {
       map['email'] = Variable<String>(email);
     }
-    if (!nullToAbsent || logoUrl != null) {
-      map['logo_url'] = Variable<String>(logoUrl);
+    {
+      map['status'] = Variable<String>(
+        $PlaceSubmissionsTable.$converterstatus.toSql(status),
+      );
     }
-    map['is_custom_location'] = Variable<bool>(isCustomLocation);
+    if (!nullToAbsent || reviewedAt != null) {
+      map['reviewed_at'] = Variable<DateTime>(reviewedAt);
+    }
+    if (!nullToAbsent || rejectionReason != null) {
+      map['rejection_reason'] = Variable<String>(rejectionReason);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
-  FavoritesCompanion toCompanion(bool nullToAbsent) {
-    return FavoritesCompanion(
+  PlaceSubmissionsCompanion toCompanion(bool nullToAbsent) {
+    return PlaceSubmissionsCompanion(
       id: Value(id),
+      publicId: publicId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(publicId),
+      placeId: placeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(placeId),
+      isNewListing: Value(isNewListing),
+      submittedByUserId: Value(submittedByUserId),
+      reviewedByUserId: reviewedByUserId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reviewedByUserId),
+      categoryCode: Value(categoryCode),
       name: Value(name),
+      latitude: Value(latitude),
+      longitude: Value(longitude),
+      logoUrl: logoUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(logoUrl),
       address: address == null && nullToAbsent
           ? const Value.absent()
           : Value(address),
-      latitude: Value(latitude),
-      longitude: Value(longitude),
       phone: phone == null && nullToAbsent
           ? const Value.absent()
           : Value(phone),
       email: email == null && nullToAbsent
           ? const Value.absent()
           : Value(email),
-      logoUrl: logoUrl == null && nullToAbsent
+      status: Value(status),
+      reviewedAt: reviewedAt == null && nullToAbsent
           ? const Value.absent()
-          : Value(logoUrl),
-      isCustomLocation: Value(isCustomLocation),
+          : Value(reviewedAt),
+      rejectionReason: rejectionReason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rejectionReason),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
   }
 
-  factory FavoriteRow.fromJson(
+  factory PlaceSubmissionRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return FavoriteRow(
+    return PlaceSubmissionRow(
       id: serializer.fromJson<String>(json['id']),
+      publicId: serializer.fromJson<String?>(json['publicId']),
+      placeId: serializer.fromJson<String?>(json['placeId']),
+      isNewListing: serializer.fromJson<bool>(json['isNewListing']),
+      submittedByUserId: serializer.fromJson<String>(json['submittedByUserId']),
+      reviewedByUserId: serializer.fromJson<String?>(json['reviewedByUserId']),
+      categoryCode: serializer.fromJson<String>(json['categoryCode']),
       name: serializer.fromJson<String>(json['name']),
-      address: serializer.fromJson<String?>(json['address']),
       latitude: serializer.fromJson<double>(json['latitude']),
       longitude: serializer.fromJson<double>(json['longitude']),
+      logoUrl: serializer.fromJson<String?>(json['logoUrl']),
+      address: serializer.fromJson<String?>(json['address']),
       phone: serializer.fromJson<String?>(json['phone']),
       email: serializer.fromJson<String?>(json['email']),
-      logoUrl: serializer.fromJson<String?>(json['logoUrl']),
-      isCustomLocation: serializer.fromJson<bool>(json['isCustomLocation']),
+      status: $PlaceSubmissionsTable.$converterstatus.fromJson(
+        serializer.fromJson<String>(json['status']),
+      ),
+      reviewedAt: serializer.fromJson<DateTime?>(json['reviewedAt']),
+      rejectionReason: serializer.fromJson<String?>(json['rejectionReason']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -2310,57 +3071,105 @@ class FavoriteRow extends DataClass implements Insertable<FavoriteRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'publicId': serializer.toJson<String?>(publicId),
+      'placeId': serializer.toJson<String?>(placeId),
+      'isNewListing': serializer.toJson<bool>(isNewListing),
+      'submittedByUserId': serializer.toJson<String>(submittedByUserId),
+      'reviewedByUserId': serializer.toJson<String?>(reviewedByUserId),
+      'categoryCode': serializer.toJson<String>(categoryCode),
       'name': serializer.toJson<String>(name),
-      'address': serializer.toJson<String?>(address),
       'latitude': serializer.toJson<double>(latitude),
       'longitude': serializer.toJson<double>(longitude),
+      'logoUrl': serializer.toJson<String?>(logoUrl),
+      'address': serializer.toJson<String?>(address),
       'phone': serializer.toJson<String?>(phone),
       'email': serializer.toJson<String?>(email),
-      'logoUrl': serializer.toJson<String?>(logoUrl),
-      'isCustomLocation': serializer.toJson<bool>(isCustomLocation),
+      'status': serializer.toJson<String>(
+        $PlaceSubmissionsTable.$converterstatus.toJson(status),
+      ),
+      'reviewedAt': serializer.toJson<DateTime?>(reviewedAt),
+      'rejectionReason': serializer.toJson<String?>(rejectionReason),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
-  FavoriteRow copyWith({
+  PlaceSubmissionRow copyWith({
     String? id,
+    Value<String?> publicId = const Value.absent(),
+    Value<String?> placeId = const Value.absent(),
+    bool? isNewListing,
+    String? submittedByUserId,
+    Value<String?> reviewedByUserId = const Value.absent(),
+    String? categoryCode,
     String? name,
-    Value<String?> address = const Value.absent(),
     double? latitude,
     double? longitude,
+    Value<String?> logoUrl = const Value.absent(),
+    Value<String?> address = const Value.absent(),
     Value<String?> phone = const Value.absent(),
     Value<String?> email = const Value.absent(),
-    Value<String?> logoUrl = const Value.absent(),
-    bool? isCustomLocation,
+    PlaceSubmissionStatus? status,
+    Value<DateTime?> reviewedAt = const Value.absent(),
+    Value<String?> rejectionReason = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
-  }) => FavoriteRow(
+  }) => PlaceSubmissionRow(
     id: id ?? this.id,
+    publicId: publicId.present ? publicId.value : this.publicId,
+    placeId: placeId.present ? placeId.value : this.placeId,
+    isNewListing: isNewListing ?? this.isNewListing,
+    submittedByUserId: submittedByUserId ?? this.submittedByUserId,
+    reviewedByUserId: reviewedByUserId.present
+        ? reviewedByUserId.value
+        : this.reviewedByUserId,
+    categoryCode: categoryCode ?? this.categoryCode,
     name: name ?? this.name,
-    address: address.present ? address.value : this.address,
     latitude: latitude ?? this.latitude,
     longitude: longitude ?? this.longitude,
+    logoUrl: logoUrl.present ? logoUrl.value : this.logoUrl,
+    address: address.present ? address.value : this.address,
     phone: phone.present ? phone.value : this.phone,
     email: email.present ? email.value : this.email,
-    logoUrl: logoUrl.present ? logoUrl.value : this.logoUrl,
-    isCustomLocation: isCustomLocation ?? this.isCustomLocation,
+    status: status ?? this.status,
+    reviewedAt: reviewedAt.present ? reviewedAt.value : this.reviewedAt,
+    rejectionReason: rejectionReason.present
+        ? rejectionReason.value
+        : this.rejectionReason,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
-  FavoriteRow copyWithCompanion(FavoritesCompanion data) {
-    return FavoriteRow(
+  PlaceSubmissionRow copyWithCompanion(PlaceSubmissionsCompanion data) {
+    return PlaceSubmissionRow(
       id: data.id.present ? data.id.value : this.id,
+      publicId: data.publicId.present ? data.publicId.value : this.publicId,
+      placeId: data.placeId.present ? data.placeId.value : this.placeId,
+      isNewListing: data.isNewListing.present
+          ? data.isNewListing.value
+          : this.isNewListing,
+      submittedByUserId: data.submittedByUserId.present
+          ? data.submittedByUserId.value
+          : this.submittedByUserId,
+      reviewedByUserId: data.reviewedByUserId.present
+          ? data.reviewedByUserId.value
+          : this.reviewedByUserId,
+      categoryCode: data.categoryCode.present
+          ? data.categoryCode.value
+          : this.categoryCode,
       name: data.name.present ? data.name.value : this.name,
-      address: data.address.present ? data.address.value : this.address,
       latitude: data.latitude.present ? data.latitude.value : this.latitude,
       longitude: data.longitude.present ? data.longitude.value : this.longitude,
+      logoUrl: data.logoUrl.present ? data.logoUrl.value : this.logoUrl,
+      address: data.address.present ? data.address.value : this.address,
       phone: data.phone.present ? data.phone.value : this.phone,
       email: data.email.present ? data.email.value : this.email,
-      logoUrl: data.logoUrl.present ? data.logoUrl.value : this.logoUrl,
-      isCustomLocation: data.isCustomLocation.present
-          ? data.isCustomLocation.value
-          : this.isCustomLocation,
+      status: data.status.present ? data.status.value : this.status,
+      reviewedAt: data.reviewedAt.present
+          ? data.reviewedAt.value
+          : this.reviewedAt,
+      rejectionReason: data.rejectionReason.present
+          ? data.rejectionReason.value
+          : this.rejectionReason,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -2368,16 +3177,24 @@ class FavoriteRow extends DataClass implements Insertable<FavoriteRow> {
 
   @override
   String toString() {
-    return (StringBuffer('FavoriteRow(')
+    return (StringBuffer('PlaceSubmissionRow(')
           ..write('id: $id, ')
+          ..write('publicId: $publicId, ')
+          ..write('placeId: $placeId, ')
+          ..write('isNewListing: $isNewListing, ')
+          ..write('submittedByUserId: $submittedByUserId, ')
+          ..write('reviewedByUserId: $reviewedByUserId, ')
+          ..write('categoryCode: $categoryCode, ')
           ..write('name: $name, ')
-          ..write('address: $address, ')
           ..write('latitude: $latitude, ')
           ..write('longitude: $longitude, ')
+          ..write('logoUrl: $logoUrl, ')
+          ..write('address: $address, ')
           ..write('phone: $phone, ')
           ..write('email: $email, ')
-          ..write('logoUrl: $logoUrl, ')
-          ..write('isCustomLocation: $isCustomLocation, ')
+          ..write('status: $status, ')
+          ..write('reviewedAt: $reviewedAt, ')
+          ..write('rejectionReason: $rejectionReason, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -2387,131 +3204,206 @@ class FavoriteRow extends DataClass implements Insertable<FavoriteRow> {
   @override
   int get hashCode => Object.hash(
     id,
+    publicId,
+    placeId,
+    isNewListing,
+    submittedByUserId,
+    reviewedByUserId,
+    categoryCode,
     name,
-    address,
     latitude,
     longitude,
+    logoUrl,
+    address,
     phone,
     email,
-    logoUrl,
-    isCustomLocation,
+    status,
+    reviewedAt,
+    rejectionReason,
     createdAt,
     updatedAt,
   );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is FavoriteRow &&
+      (other is PlaceSubmissionRow &&
           other.id == this.id &&
+          other.publicId == this.publicId &&
+          other.placeId == this.placeId &&
+          other.isNewListing == this.isNewListing &&
+          other.submittedByUserId == this.submittedByUserId &&
+          other.reviewedByUserId == this.reviewedByUserId &&
+          other.categoryCode == this.categoryCode &&
           other.name == this.name &&
-          other.address == this.address &&
           other.latitude == this.latitude &&
           other.longitude == this.longitude &&
+          other.logoUrl == this.logoUrl &&
+          other.address == this.address &&
           other.phone == this.phone &&
           other.email == this.email &&
-          other.logoUrl == this.logoUrl &&
-          other.isCustomLocation == this.isCustomLocation &&
+          other.status == this.status &&
+          other.reviewedAt == this.reviewedAt &&
+          other.rejectionReason == this.rejectionReason &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
 
-class FavoritesCompanion extends UpdateCompanion<FavoriteRow> {
+class PlaceSubmissionsCompanion extends UpdateCompanion<PlaceSubmissionRow> {
   final Value<String> id;
+  final Value<String?> publicId;
+  final Value<String?> placeId;
+  final Value<bool> isNewListing;
+  final Value<String> submittedByUserId;
+  final Value<String?> reviewedByUserId;
+  final Value<String> categoryCode;
   final Value<String> name;
-  final Value<String?> address;
   final Value<double> latitude;
   final Value<double> longitude;
+  final Value<String?> logoUrl;
+  final Value<String?> address;
   final Value<String?> phone;
   final Value<String?> email;
-  final Value<String?> logoUrl;
-  final Value<bool> isCustomLocation;
+  final Value<PlaceSubmissionStatus> status;
+  final Value<DateTime?> reviewedAt;
+  final Value<String?> rejectionReason;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
-  const FavoritesCompanion({
+  const PlaceSubmissionsCompanion({
     this.id = const Value.absent(),
+    this.publicId = const Value.absent(),
+    this.placeId = const Value.absent(),
+    this.isNewListing = const Value.absent(),
+    this.submittedByUserId = const Value.absent(),
+    this.reviewedByUserId = const Value.absent(),
+    this.categoryCode = const Value.absent(),
     this.name = const Value.absent(),
-    this.address = const Value.absent(),
     this.latitude = const Value.absent(),
     this.longitude = const Value.absent(),
+    this.logoUrl = const Value.absent(),
+    this.address = const Value.absent(),
     this.phone = const Value.absent(),
     this.email = const Value.absent(),
-    this.logoUrl = const Value.absent(),
-    this.isCustomLocation = const Value.absent(),
+    this.status = const Value.absent(),
+    this.reviewedAt = const Value.absent(),
+    this.rejectionReason = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
-  FavoritesCompanion.insert({
+  PlaceSubmissionsCompanion.insert({
     this.id = const Value.absent(),
+    this.publicId = const Value.absent(),
+    this.placeId = const Value.absent(),
+    this.isNewListing = const Value.absent(),
+    required String submittedByUserId,
+    this.reviewedByUserId = const Value.absent(),
+    required String categoryCode,
     required String name,
-    this.address = const Value.absent(),
     required double latitude,
     required double longitude,
+    this.logoUrl = const Value.absent(),
+    this.address = const Value.absent(),
     this.phone = const Value.absent(),
     this.email = const Value.absent(),
-    this.logoUrl = const Value.absent(),
-    this.isCustomLocation = const Value.absent(),
+    required PlaceSubmissionStatus status,
+    this.reviewedAt = const Value.absent(),
+    this.rejectionReason = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : name = Value(name),
+  }) : submittedByUserId = Value(submittedByUserId),
+       categoryCode = Value(categoryCode),
+       name = Value(name),
        latitude = Value(latitude),
-       longitude = Value(longitude);
-  static Insertable<FavoriteRow> custom({
+       longitude = Value(longitude),
+       status = Value(status);
+  static Insertable<PlaceSubmissionRow> custom({
     Expression<String>? id,
+    Expression<String>? publicId,
+    Expression<String>? placeId,
+    Expression<bool>? isNewListing,
+    Expression<String>? submittedByUserId,
+    Expression<String>? reviewedByUserId,
+    Expression<String>? categoryCode,
     Expression<String>? name,
-    Expression<String>? address,
     Expression<double>? latitude,
     Expression<double>? longitude,
+    Expression<String>? logoUrl,
+    Expression<String>? address,
     Expression<String>? phone,
     Expression<String>? email,
-    Expression<String>? logoUrl,
-    Expression<bool>? isCustomLocation,
+    Expression<String>? status,
+    Expression<DateTime>? reviewedAt,
+    Expression<String>? rejectionReason,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (publicId != null) 'public_id': publicId,
+      if (placeId != null) 'place_id': placeId,
+      if (isNewListing != null) 'is_new_listing': isNewListing,
+      if (submittedByUserId != null) 'submitted_by_user_id': submittedByUserId,
+      if (reviewedByUserId != null) 'reviewed_by_user_id': reviewedByUserId,
+      if (categoryCode != null) 'category_code': categoryCode,
       if (name != null) 'name': name,
-      if (address != null) 'address': address,
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,
+      if (logoUrl != null) 'logo_url': logoUrl,
+      if (address != null) 'address': address,
       if (phone != null) 'phone': phone,
       if (email != null) 'email': email,
-      if (logoUrl != null) 'logo_url': logoUrl,
-      if (isCustomLocation != null) 'is_custom_location': isCustomLocation,
+      if (status != null) 'status': status,
+      if (reviewedAt != null) 'reviewed_at': reviewedAt,
+      if (rejectionReason != null) 'rejection_reason': rejectionReason,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
-  FavoritesCompanion copyWith({
+  PlaceSubmissionsCompanion copyWith({
     Value<String>? id,
+    Value<String?>? publicId,
+    Value<String?>? placeId,
+    Value<bool>? isNewListing,
+    Value<String>? submittedByUserId,
+    Value<String?>? reviewedByUserId,
+    Value<String>? categoryCode,
     Value<String>? name,
-    Value<String?>? address,
     Value<double>? latitude,
     Value<double>? longitude,
+    Value<String?>? logoUrl,
+    Value<String?>? address,
     Value<String?>? phone,
     Value<String?>? email,
-    Value<String?>? logoUrl,
-    Value<bool>? isCustomLocation,
+    Value<PlaceSubmissionStatus>? status,
+    Value<DateTime?>? reviewedAt,
+    Value<String?>? rejectionReason,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
-    return FavoritesCompanion(
+    return PlaceSubmissionsCompanion(
       id: id ?? this.id,
+      publicId: publicId ?? this.publicId,
+      placeId: placeId ?? this.placeId,
+      isNewListing: isNewListing ?? this.isNewListing,
+      submittedByUserId: submittedByUserId ?? this.submittedByUserId,
+      reviewedByUserId: reviewedByUserId ?? this.reviewedByUserId,
+      categoryCode: categoryCode ?? this.categoryCode,
       name: name ?? this.name,
-      address: address ?? this.address,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
+      logoUrl: logoUrl ?? this.logoUrl,
+      address: address ?? this.address,
       phone: phone ?? this.phone,
       email: email ?? this.email,
-      logoUrl: logoUrl ?? this.logoUrl,
-      isCustomLocation: isCustomLocation ?? this.isCustomLocation,
+      status: status ?? this.status,
+      reviewedAt: reviewedAt ?? this.reviewedAt,
+      rejectionReason: rejectionReason ?? this.rejectionReason,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -2524,11 +3416,26 @@ class FavoritesCompanion extends UpdateCompanion<FavoriteRow> {
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
+    if (publicId.present) {
+      map['public_id'] = Variable<String>(publicId.value);
+    }
+    if (placeId.present) {
+      map['place_id'] = Variable<String>(placeId.value);
+    }
+    if (isNewListing.present) {
+      map['is_new_listing'] = Variable<bool>(isNewListing.value);
+    }
+    if (submittedByUserId.present) {
+      map['submitted_by_user_id'] = Variable<String>(submittedByUserId.value);
+    }
+    if (reviewedByUserId.present) {
+      map['reviewed_by_user_id'] = Variable<String>(reviewedByUserId.value);
+    }
+    if (categoryCode.present) {
+      map['category_code'] = Variable<String>(categoryCode.value);
+    }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
-    }
-    if (address.present) {
-      map['address'] = Variable<String>(address.value);
     }
     if (latitude.present) {
       map['latitude'] = Variable<double>(latitude.value);
@@ -2536,17 +3443,28 @@ class FavoritesCompanion extends UpdateCompanion<FavoriteRow> {
     if (longitude.present) {
       map['longitude'] = Variable<double>(longitude.value);
     }
+    if (logoUrl.present) {
+      map['logo_url'] = Variable<String>(logoUrl.value);
+    }
+    if (address.present) {
+      map['address'] = Variable<String>(address.value);
+    }
     if (phone.present) {
       map['phone'] = Variable<String>(phone.value);
     }
     if (email.present) {
       map['email'] = Variable<String>(email.value);
     }
-    if (logoUrl.present) {
-      map['logo_url'] = Variable<String>(logoUrl.value);
+    if (status.present) {
+      map['status'] = Variable<String>(
+        $PlaceSubmissionsTable.$converterstatus.toSql(status.value),
+      );
     }
-    if (isCustomLocation.present) {
-      map['is_custom_location'] = Variable<bool>(isCustomLocation.value);
+    if (reviewedAt.present) {
+      map['reviewed_at'] = Variable<DateTime>(reviewedAt.value);
+    }
+    if (rejectionReason.present) {
+      map['rejection_reason'] = Variable<String>(rejectionReason.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -2562,18 +3480,860 @@ class FavoritesCompanion extends UpdateCompanion<FavoriteRow> {
 
   @override
   String toString() {
-    return (StringBuffer('FavoritesCompanion(')
+    return (StringBuffer('PlaceSubmissionsCompanion(')
           ..write('id: $id, ')
+          ..write('publicId: $publicId, ')
+          ..write('placeId: $placeId, ')
+          ..write('isNewListing: $isNewListing, ')
+          ..write('submittedByUserId: $submittedByUserId, ')
+          ..write('reviewedByUserId: $reviewedByUserId, ')
+          ..write('categoryCode: $categoryCode, ')
           ..write('name: $name, ')
-          ..write('address: $address, ')
           ..write('latitude: $latitude, ')
           ..write('longitude: $longitude, ')
+          ..write('logoUrl: $logoUrl, ')
+          ..write('address: $address, ')
           ..write('phone: $phone, ')
           ..write('email: $email, ')
-          ..write('logoUrl: $logoUrl, ')
-          ..write('isCustomLocation: $isCustomLocation, ')
+          ..write('status: $status, ')
+          ..write('reviewedAt: $reviewedAt, ')
+          ..write('rejectionReason: $rejectionReason, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $UserFavoritesTable extends UserFavorites
+    with TableInfo<$UserFavoritesTable, UserFavoriteRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UserFavoritesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _placeIdMeta = const VerificationMeta(
+    'placeId',
+  );
+  @override
+  late final GeneratedColumn<String> placeId = GeneratedColumn<String>(
+    'place_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    userId,
+    placeId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'UserFavorites';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UserFavoriteRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('place_id')) {
+      context.handle(
+        _placeIdMeta,
+        placeId.isAcceptableOrUnknown(data['place_id']!, _placeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_placeIdMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {userId, placeId};
+  @override
+  UserFavoriteRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UserFavoriteRow(
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      placeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}place_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $UserFavoritesTable createAlias(String alias) {
+    return $UserFavoritesTable(attachedDatabase, alias);
+  }
+}
+
+class UserFavoriteRow extends DataClass implements Insertable<UserFavoriteRow> {
+  final String userId;
+  final String placeId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const UserFavoriteRow({
+    required this.userId,
+    required this.placeId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['user_id'] = Variable<String>(userId);
+    map['place_id'] = Variable<String>(placeId);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  UserFavoritesCompanion toCompanion(bool nullToAbsent) {
+    return UserFavoritesCompanion(
+      userId: Value(userId),
+      placeId: Value(placeId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory UserFavoriteRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UserFavoriteRow(
+      userId: serializer.fromJson<String>(json['userId']),
+      placeId: serializer.fromJson<String>(json['placeId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'userId': serializer.toJson<String>(userId),
+      'placeId': serializer.toJson<String>(placeId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  UserFavoriteRow copyWith({
+    String? userId,
+    String? placeId,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => UserFavoriteRow(
+    userId: userId ?? this.userId,
+    placeId: placeId ?? this.placeId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  UserFavoriteRow copyWithCompanion(UserFavoritesCompanion data) {
+    return UserFavoriteRow(
+      userId: data.userId.present ? data.userId.value : this.userId,
+      placeId: data.placeId.present ? data.placeId.value : this.placeId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserFavoriteRow(')
+          ..write('userId: $userId, ')
+          ..write('placeId: $placeId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(userId, placeId, createdAt, updatedAt, deletedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UserFavoriteRow &&
+          other.userId == this.userId &&
+          other.placeId == this.placeId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class UserFavoritesCompanion extends UpdateCompanion<UserFavoriteRow> {
+  final Value<String> userId;
+  final Value<String> placeId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const UserFavoritesCompanion({
+    this.userId = const Value.absent(),
+    this.placeId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UserFavoritesCompanion.insert({
+    required String userId,
+    required String placeId,
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : userId = Value(userId),
+       placeId = Value(placeId);
+  static Insertable<UserFavoriteRow> custom({
+    Expression<String>? userId,
+    Expression<String>? placeId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (userId != null) 'user_id': userId,
+      if (placeId != null) 'place_id': placeId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UserFavoritesCompanion copyWith({
+    Value<String>? userId,
+    Value<String>? placeId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return UserFavoritesCompanion(
+      userId: userId ?? this.userId,
+      placeId: placeId ?? this.placeId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (placeId.present) {
+      map['place_id'] = Variable<String>(placeId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserFavoritesCompanion(')
+          ..write('userId: $userId, ')
+          ..write('placeId: $placeId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $UserHistoriesTable extends UserHistories
+    with TableInfo<$UserHistoriesTable, UserHistoryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UserHistoriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _placeIdMeta = const VerificationMeta(
+    'placeId',
+  );
+  @override
+  late final GeneratedColumn<String> placeId = GeneratedColumn<String>(
+    'place_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _firstViewedAtMeta = const VerificationMeta(
+    'firstViewedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> firstViewedAt =
+      GeneratedColumn<DateTime>(
+        'first_viewed_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+        defaultValue: currentDateAndTime,
+      );
+  static const VerificationMeta _lastViewedAtMeta = const VerificationMeta(
+    'lastViewedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastViewedAt = GeneratedColumn<DateTime>(
+    'last_viewed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _viewCountMeta = const VerificationMeta(
+    'viewCount',
+  );
+  @override
+  late final GeneratedColumn<int> viewCount = GeneratedColumn<int>(
+    'view_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    userId,
+    placeId,
+    firstViewedAt,
+    lastViewedAt,
+    viewCount,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'UserHistories';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UserHistoryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('place_id')) {
+      context.handle(
+        _placeIdMeta,
+        placeId.isAcceptableOrUnknown(data['place_id']!, _placeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_placeIdMeta);
+    }
+    if (data.containsKey('first_viewed_at')) {
+      context.handle(
+        _firstViewedAtMeta,
+        firstViewedAt.isAcceptableOrUnknown(
+          data['first_viewed_at']!,
+          _firstViewedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_viewed_at')) {
+      context.handle(
+        _lastViewedAtMeta,
+        lastViewedAt.isAcceptableOrUnknown(
+          data['last_viewed_at']!,
+          _lastViewedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('view_count')) {
+      context.handle(
+        _viewCountMeta,
+        viewCount.isAcceptableOrUnknown(data['view_count']!, _viewCountMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {userId, placeId};
+  @override
+  UserHistoryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UserHistoryRow(
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      placeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}place_id'],
+      )!,
+      firstViewedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}first_viewed_at'],
+      )!,
+      lastViewedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_viewed_at'],
+      )!,
+      viewCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}view_count'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $UserHistoriesTable createAlias(String alias) {
+    return $UserHistoriesTable(attachedDatabase, alias);
+  }
+}
+
+class UserHistoryRow extends DataClass implements Insertable<UserHistoryRow> {
+  final String userId;
+  final String placeId;
+  final DateTime firstViewedAt;
+  final DateTime lastViewedAt;
+  final int viewCount;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const UserHistoryRow({
+    required this.userId,
+    required this.placeId,
+    required this.firstViewedAt,
+    required this.lastViewedAt,
+    required this.viewCount,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['user_id'] = Variable<String>(userId);
+    map['place_id'] = Variable<String>(placeId);
+    map['first_viewed_at'] = Variable<DateTime>(firstViewedAt);
+    map['last_viewed_at'] = Variable<DateTime>(lastViewedAt);
+    map['view_count'] = Variable<int>(viewCount);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  UserHistoriesCompanion toCompanion(bool nullToAbsent) {
+    return UserHistoriesCompanion(
+      userId: Value(userId),
+      placeId: Value(placeId),
+      firstViewedAt: Value(firstViewedAt),
+      lastViewedAt: Value(lastViewedAt),
+      viewCount: Value(viewCount),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory UserHistoryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UserHistoryRow(
+      userId: serializer.fromJson<String>(json['userId']),
+      placeId: serializer.fromJson<String>(json['placeId']),
+      firstViewedAt: serializer.fromJson<DateTime>(json['firstViewedAt']),
+      lastViewedAt: serializer.fromJson<DateTime>(json['lastViewedAt']),
+      viewCount: serializer.fromJson<int>(json['viewCount']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'userId': serializer.toJson<String>(userId),
+      'placeId': serializer.toJson<String>(placeId),
+      'firstViewedAt': serializer.toJson<DateTime>(firstViewedAt),
+      'lastViewedAt': serializer.toJson<DateTime>(lastViewedAt),
+      'viewCount': serializer.toJson<int>(viewCount),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  UserHistoryRow copyWith({
+    String? userId,
+    String? placeId,
+    DateTime? firstViewedAt,
+    DateTime? lastViewedAt,
+    int? viewCount,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => UserHistoryRow(
+    userId: userId ?? this.userId,
+    placeId: placeId ?? this.placeId,
+    firstViewedAt: firstViewedAt ?? this.firstViewedAt,
+    lastViewedAt: lastViewedAt ?? this.lastViewedAt,
+    viewCount: viewCount ?? this.viewCount,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  UserHistoryRow copyWithCompanion(UserHistoriesCompanion data) {
+    return UserHistoryRow(
+      userId: data.userId.present ? data.userId.value : this.userId,
+      placeId: data.placeId.present ? data.placeId.value : this.placeId,
+      firstViewedAt: data.firstViewedAt.present
+          ? data.firstViewedAt.value
+          : this.firstViewedAt,
+      lastViewedAt: data.lastViewedAt.present
+          ? data.lastViewedAt.value
+          : this.lastViewedAt,
+      viewCount: data.viewCount.present ? data.viewCount.value : this.viewCount,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserHistoryRow(')
+          ..write('userId: $userId, ')
+          ..write('placeId: $placeId, ')
+          ..write('firstViewedAt: $firstViewedAt, ')
+          ..write('lastViewedAt: $lastViewedAt, ')
+          ..write('viewCount: $viewCount, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    userId,
+    placeId,
+    firstViewedAt,
+    lastViewedAt,
+    viewCount,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UserHistoryRow &&
+          other.userId == this.userId &&
+          other.placeId == this.placeId &&
+          other.firstViewedAt == this.firstViewedAt &&
+          other.lastViewedAt == this.lastViewedAt &&
+          other.viewCount == this.viewCount &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class UserHistoriesCompanion extends UpdateCompanion<UserHistoryRow> {
+  final Value<String> userId;
+  final Value<String> placeId;
+  final Value<DateTime> firstViewedAt;
+  final Value<DateTime> lastViewedAt;
+  final Value<int> viewCount;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const UserHistoriesCompanion({
+    this.userId = const Value.absent(),
+    this.placeId = const Value.absent(),
+    this.firstViewedAt = const Value.absent(),
+    this.lastViewedAt = const Value.absent(),
+    this.viewCount = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UserHistoriesCompanion.insert({
+    required String userId,
+    required String placeId,
+    this.firstViewedAt = const Value.absent(),
+    this.lastViewedAt = const Value.absent(),
+    this.viewCount = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : userId = Value(userId),
+       placeId = Value(placeId);
+  static Insertable<UserHistoryRow> custom({
+    Expression<String>? userId,
+    Expression<String>? placeId,
+    Expression<DateTime>? firstViewedAt,
+    Expression<DateTime>? lastViewedAt,
+    Expression<int>? viewCount,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (userId != null) 'user_id': userId,
+      if (placeId != null) 'place_id': placeId,
+      if (firstViewedAt != null) 'first_viewed_at': firstViewedAt,
+      if (lastViewedAt != null) 'last_viewed_at': lastViewedAt,
+      if (viewCount != null) 'view_count': viewCount,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UserHistoriesCompanion copyWith({
+    Value<String>? userId,
+    Value<String>? placeId,
+    Value<DateTime>? firstViewedAt,
+    Value<DateTime>? lastViewedAt,
+    Value<int>? viewCount,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return UserHistoriesCompanion(
+      userId: userId ?? this.userId,
+      placeId: placeId ?? this.placeId,
+      firstViewedAt: firstViewedAt ?? this.firstViewedAt,
+      lastViewedAt: lastViewedAt ?? this.lastViewedAt,
+      viewCount: viewCount ?? this.viewCount,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (placeId.present) {
+      map['place_id'] = Variable<String>(placeId.value);
+    }
+    if (firstViewedAt.present) {
+      map['first_viewed_at'] = Variable<DateTime>(firstViewedAt.value);
+    }
+    if (lastViewedAt.present) {
+      map['last_viewed_at'] = Variable<DateTime>(lastViewedAt.value);
+    }
+    if (viewCount.present) {
+      map['view_count'] = Variable<int>(viewCount.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserHistoriesCompanion(')
+          ..write('userId: $userId, ')
+          ..write('placeId: $placeId, ')
+          ..write('firstViewedAt: $firstViewedAt, ')
+          ..write('lastViewedAt: $lastViewedAt, ')
+          ..write('viewCount: $viewCount, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2583,129 +4343,159 @@ class FavoritesCompanion extends UpdateCompanion<FavoriteRow> {
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
-  late final $CustomLocationsTable customLocations = $CustomLocationsTable(
+  late final $UsersTable users = $UsersTable(this);
+  late final $ProfilesTable profiles = $ProfilesTable(this);
+  late final $CategoriesTable categories = $CategoriesTable(this);
+  late final $PlacesTable places = $PlacesTable(this);
+  late final $PlaceSubmissionsTable placeSubmissions = $PlaceSubmissionsTable(
     this,
   );
-  late final $ProfilesTable profiles = $ProfilesTable(this);
-  late final $HistoryTable history = $HistoryTable(this);
-  late final $FavoritesTable favorites = $FavoritesTable(this);
-  late final Index idxProfilesEmail = Index(
-    'idx_profiles_email',
-    'CREATE UNIQUE INDEX idx_profiles_email ON profiles (email)',
+  late final $UserFavoritesTable userFavorites = $UserFavoritesTable(this);
+  late final $UserHistoriesTable userHistories = $UserHistoriesTable(this);
+  late final Index idxUsersPublicId = Index(
+    'idx_users_public_id',
+    'CREATE UNIQUE INDEX idx_users_public_id ON Users (public_id)',
   );
-  late final Index idxHistoryPlace = Index(
-    'idx_history_place',
-    'CREATE UNIQUE INDEX idx_history_place ON history (latitude, longitude)',
+  late final Index idxUsersEmail = Index(
+    'idx_users_email',
+    'CREATE UNIQUE INDEX idx_users_email ON Users (email)',
   );
-  late final Index idxHistoryLastVisited = Index(
-    'idx_history_last_visited',
-    'CREATE INDEX idx_history_last_visited ON history (last_visited_at)',
+  late final Index idxProfilesUpdatedAt = Index(
+    'idx_profiles_updated_at',
+    'CREATE INDEX idx_profiles_updated_at ON Profiles (updated_at)',
   );
-  late final Index idxFavoritesPlace = Index(
-    'idx_favorites_place',
-    'CREATE UNIQUE INDEX idx_favorites_place ON favorites (latitude, longitude)',
+  late final Index idxCategoriesActiveSort = Index(
+    'idx_categories_active_sort',
+    'CREATE INDEX idx_categories_active_sort ON Categories (is_active, sort_order)',
   );
-  late final Index idxFavoritesCreated = Index(
-    'idx_favorites_created',
-    'CREATE INDEX idx_favorites_created ON favorites (created_at)',
+  late final Index idxPlacesPublicId = Index(
+    'idx_places_public_id',
+    'CREATE UNIQUE INDEX idx_places_public_id ON Places (public_id)',
   );
-  late final CustomLocationDao customLocationDao = CustomLocationDao(
+  late final Index idxPlacesOwner = Index(
+    'idx_places_owner',
+    'CREATE INDEX idx_places_owner ON Places (owner_user_id)',
+  );
+  late final Index idxPlacesCategorySource = Index(
+    'idx_places_category_source',
+    'CREATE INDEX idx_places_category_source ON Places (category_code, source)',
+  );
+  late final Index idxPlacesCoordinates = Index(
+    'idx_places_coordinates',
+    'CREATE INDEX idx_places_coordinates ON Places (latitude, longitude)',
+  );
+  late final Index idxPlaceSubmissionsPublicId = Index(
+    'idx_place_submissions_public_id',
+    'CREATE UNIQUE INDEX idx_place_submissions_public_id ON PlaceSubmissions (public_id)',
+  );
+  late final Index idxPlaceSubmissionsPlace = Index(
+    'idx_place_submissions_place',
+    'CREATE INDEX idx_place_submissions_place ON PlaceSubmissions (place_id)',
+  );
+  late final Index idxPlaceSubmissionsSubmitter = Index(
+    'idx_place_submissions_submitter',
+    'CREATE INDEX idx_place_submissions_submitter ON PlaceSubmissions (submitted_by_user_id)',
+  );
+  late final Index idxPlaceSubmissionsReviewQueue = Index(
+    'idx_place_submissions_review_queue',
+    'CREATE INDEX idx_place_submissions_review_queue ON PlaceSubmissions (status, created_at)',
+  );
+  late final Index idxUserFavoritesUserCreated = Index(
+    'idx_user_favorites_user_created',
+    'CREATE INDEX idx_user_favorites_user_created ON UserFavorites (user_id, created_at)',
+  );
+  late final Index idxUserFavoritesPlace = Index(
+    'idx_user_favorites_place',
+    'CREATE INDEX idx_user_favorites_place ON UserFavorites (place_id)',
+  );
+  late final Index idxUserHistoriesUserLastViewed = Index(
+    'idx_user_histories_user_last_viewed',
+    'CREATE INDEX idx_user_histories_user_last_viewed ON UserHistories (user_id, last_viewed_at)',
+  );
+  late final Index idxUserHistoriesPlace = Index(
+    'idx_user_histories_place',
+    'CREATE INDEX idx_user_histories_place ON UserHistories (place_id)',
+  );
+  late final PlaceDao placeDao = PlaceDao(this as AppDatabase);
+  late final ProfileDao profileDao = ProfileDao(this as AppDatabase);
+  late final UserFavoriteDao userFavoriteDao = UserFavoriteDao(
     this as AppDatabase,
   );
-  late final ProfileDao profileDao = ProfileDao(this as AppDatabase);
-  late final HistoryDao historyDao = HistoryDao(this as AppDatabase);
-  late final FavoriteDao favoriteDao = FavoriteDao(this as AppDatabase);
+  late final UserHistoryDao userHistoryDao = UserHistoryDao(
+    this as AppDatabase,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
-    customLocations,
+    users,
     profiles,
-    history,
-    favorites,
-    idxProfilesEmail,
-    idxHistoryPlace,
-    idxHistoryLastVisited,
-    idxFavoritesPlace,
-    idxFavoritesCreated,
+    categories,
+    places,
+    placeSubmissions,
+    userFavorites,
+    userHistories,
+    idxUsersPublicId,
+    idxUsersEmail,
+    idxProfilesUpdatedAt,
+    idxCategoriesActiveSort,
+    idxPlacesPublicId,
+    idxPlacesOwner,
+    idxPlacesCategorySource,
+    idxPlacesCoordinates,
+    idxPlaceSubmissionsPublicId,
+    idxPlaceSubmissionsPlace,
+    idxPlaceSubmissionsSubmitter,
+    idxPlaceSubmissionsReviewQueue,
+    idxUserFavoritesUserCreated,
+    idxUserFavoritesPlace,
+    idxUserHistoriesUserLastViewed,
+    idxUserHistoriesPlace,
   ];
   @override
   DriftDatabaseOptions get options =>
       const DriftDatabaseOptions(storeDateTimeAsText: true);
 }
 
-typedef $$CustomLocationsTableCreateCompanionBuilder =
-    CustomLocationsCompanion Function({
-      Value<int> id,
-      required String name,
-      required String category,
-      required double latitude,
-      required double longitude,
-      Value<String?> logoUrl,
-      Value<String?> address,
-      Value<String?> phone,
+typedef $$UsersTableCreateCompanionBuilder =
+    UsersCompanion Function({
+      Value<String> id,
+      Value<String?> publicId,
       required String email,
+      required UserRole role,
+      Value<DateTime?> deletedAt,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
     });
-typedef $$CustomLocationsTableUpdateCompanionBuilder =
-    CustomLocationsCompanion Function({
-      Value<int> id,
-      Value<String> name,
-      Value<String> category,
-      Value<double> latitude,
-      Value<double> longitude,
-      Value<String?> logoUrl,
-      Value<String?> address,
-      Value<String?> phone,
+typedef $$UsersTableUpdateCompanionBuilder =
+    UsersCompanion Function({
+      Value<String> id,
+      Value<String?> publicId,
       Value<String> email,
+      Value<UserRole> role,
+      Value<DateTime?> deletedAt,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
     });
 
-class $$CustomLocationsTableFilterComposer
-    extends Composer<_$AppDatabase, $CustomLocationsTable> {
-  $$CustomLocationsTableFilterComposer({
+class $$UsersTableFilterComposer extends Composer<_$AppDatabase, $UsersTable> {
+  $$UsersTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<int> get id => $composableBuilder(
+  ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get category => $composableBuilder(
-    column: $table.category,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get latitude => $composableBuilder(
-    column: $table.latitude,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get longitude => $composableBuilder(
-    column: $table.longitude,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get logoUrl => $composableBuilder(
-    column: $table.logoUrl,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get address => $composableBuilder(
-    column: $table.address,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get phone => $composableBuilder(
-    column: $table.phone,
+  ColumnFilters<String> get publicId => $composableBuilder(
+    column: $table.publicId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2713,54 +4503,45 @@ class $$CustomLocationsTableFilterComposer
     column: $table.email,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<UserRole, UserRole, String> get role =>
+      $composableBuilder(
+        column: $table.role,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
-class $$CustomLocationsTableOrderingComposer
-    extends Composer<_$AppDatabase, $CustomLocationsTable> {
-  $$CustomLocationsTableOrderingComposer({
+class $$UsersTableOrderingComposer
+    extends Composer<_$AppDatabase, $UsersTable> {
+  $$UsersTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<int> get id => $composableBuilder(
+  ColumnOrderings<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get category => $composableBuilder(
-    column: $table.category,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get latitude => $composableBuilder(
-    column: $table.latitude,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get longitude => $composableBuilder(
-    column: $table.longitude,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get logoUrl => $composableBuilder(
-    column: $table.logoUrl,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get address => $composableBuilder(
-    column: $table.address,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get phone => $composableBuilder(
-    column: $table.phone,
+  ColumnOrderings<String> get publicId => $composableBuilder(
+    column: $table.publicId,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -2768,123 +4549,124 @@ class $$CustomLocationsTableOrderingComposer
     column: $table.email,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
-class $$CustomLocationsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $CustomLocationsTable> {
-  $$CustomLocationsTableAnnotationComposer({
+class $$UsersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UsersTable> {
+  $$UsersTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<int> get id =>
+  GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
-
-  GeneratedColumn<String> get category =>
-      $composableBuilder(column: $table.category, builder: (column) => column);
-
-  GeneratedColumn<double> get latitude =>
-      $composableBuilder(column: $table.latitude, builder: (column) => column);
-
-  GeneratedColumn<double> get longitude =>
-      $composableBuilder(column: $table.longitude, builder: (column) => column);
-
-  GeneratedColumn<String> get logoUrl =>
-      $composableBuilder(column: $table.logoUrl, builder: (column) => column);
-
-  GeneratedColumn<String> get address =>
-      $composableBuilder(column: $table.address, builder: (column) => column);
-
-  GeneratedColumn<String> get phone =>
-      $composableBuilder(column: $table.phone, builder: (column) => column);
+  GeneratedColumn<String> get publicId =>
+      $composableBuilder(column: $table.publicId, builder: (column) => column);
 
   GeneratedColumn<String> get email =>
       $composableBuilder(column: $table.email, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<UserRole, String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
-class $$CustomLocationsTableTableManager
+class $$UsersTableTableManager
     extends
         RootTableManager<
           _$AppDatabase,
-          $CustomLocationsTable,
-          CustomLocation,
-          $$CustomLocationsTableFilterComposer,
-          $$CustomLocationsTableOrderingComposer,
-          $$CustomLocationsTableAnnotationComposer,
-          $$CustomLocationsTableCreateCompanionBuilder,
-          $$CustomLocationsTableUpdateCompanionBuilder,
-          (
-            CustomLocation,
-            BaseReferences<
-              _$AppDatabase,
-              $CustomLocationsTable,
-              CustomLocation
-            >,
-          ),
-          CustomLocation,
+          $UsersTable,
+          UserRow,
+          $$UsersTableFilterComposer,
+          $$UsersTableOrderingComposer,
+          $$UsersTableAnnotationComposer,
+          $$UsersTableCreateCompanionBuilder,
+          $$UsersTableUpdateCompanionBuilder,
+          (UserRow, BaseReferences<_$AppDatabase, $UsersTable, UserRow>),
+          UserRow,
           PrefetchHooks Function()
         > {
-  $$CustomLocationsTableTableManager(
-    _$AppDatabase db,
-    $CustomLocationsTable table,
-  ) : super(
+  $$UsersTableTableManager(_$AppDatabase db, $UsersTable table)
+    : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$CustomLocationsTableFilterComposer($db: db, $table: table),
+              $$UsersTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$CustomLocationsTableOrderingComposer($db: db, $table: table),
+              $$UsersTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$CustomLocationsTableAnnotationComposer($db: db, $table: table),
+              $$UsersTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
-                Value<int> id = const Value.absent(),
-                Value<String> name = const Value.absent(),
-                Value<String> category = const Value.absent(),
-                Value<double> latitude = const Value.absent(),
-                Value<double> longitude = const Value.absent(),
-                Value<String?> logoUrl = const Value.absent(),
-                Value<String?> address = const Value.absent(),
-                Value<String?> phone = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String?> publicId = const Value.absent(),
                 Value<String> email = const Value.absent(),
-              }) => CustomLocationsCompanion(
+                Value<UserRole> role = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UsersCompanion(
                 id: id,
-                name: name,
-                category: category,
-                latitude: latitude,
-                longitude: longitude,
-                logoUrl: logoUrl,
-                address: address,
-                phone: phone,
+                publicId: publicId,
                 email: email,
+                role: role,
+                deletedAt: deletedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
               ),
           createCompanionCallback:
               ({
-                Value<int> id = const Value.absent(),
-                required String name,
-                required String category,
-                required double latitude,
-                required double longitude,
-                Value<String?> logoUrl = const Value.absent(),
-                Value<String?> address = const Value.absent(),
-                Value<String?> phone = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String?> publicId = const Value.absent(),
                 required String email,
-              }) => CustomLocationsCompanion.insert(
+                required UserRole role,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UsersCompanion.insert(
                 id: id,
-                name: name,
-                category: category,
-                latitude: latitude,
-                longitude: longitude,
-                logoUrl: logoUrl,
-                address: address,
-                phone: phone,
+                publicId: publicId,
                 email: email,
+                role: role,
+                deletedAt: deletedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -2894,32 +4676,28 @@ class $$CustomLocationsTableTableManager
       );
 }
 
-typedef $$CustomLocationsTableProcessedTableManager =
+typedef $$UsersTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $CustomLocationsTable,
-      CustomLocation,
-      $$CustomLocationsTableFilterComposer,
-      $$CustomLocationsTableOrderingComposer,
-      $$CustomLocationsTableAnnotationComposer,
-      $$CustomLocationsTableCreateCompanionBuilder,
-      $$CustomLocationsTableUpdateCompanionBuilder,
-      (
-        CustomLocation,
-        BaseReferences<_$AppDatabase, $CustomLocationsTable, CustomLocation>,
-      ),
-      CustomLocation,
+      $UsersTable,
+      UserRow,
+      $$UsersTableFilterComposer,
+      $$UsersTableOrderingComposer,
+      $$UsersTableAnnotationComposer,
+      $$UsersTableCreateCompanionBuilder,
+      $$UsersTableUpdateCompanionBuilder,
+      (UserRow, BaseReferences<_$AppDatabase, $UsersTable, UserRow>),
+      UserRow,
       PrefetchHooks Function()
     >;
 typedef $$ProfilesTableCreateCompanionBuilder =
     ProfilesCompanion Function({
-      Value<String> id,
+      required String userId,
       required String firstName,
       Value<String?> middleName,
       required String lastName,
       Value<String?> suffix,
       Value<DateTime?> birthDate,
-      required String email,
       Value<String?> phone,
       Value<String?> location,
       Value<DateTime> createdAt,
@@ -2928,13 +4706,12 @@ typedef $$ProfilesTableCreateCompanionBuilder =
     });
 typedef $$ProfilesTableUpdateCompanionBuilder =
     ProfilesCompanion Function({
-      Value<String> id,
+      Value<String> userId,
       Value<String> firstName,
       Value<String?> middleName,
       Value<String> lastName,
       Value<String?> suffix,
       Value<DateTime?> birthDate,
-      Value<String> email,
       Value<String?> phone,
       Value<String?> location,
       Value<DateTime> createdAt,
@@ -2951,8 +4728,8 @@ class $$ProfilesTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2978,11 +4755,6 @@ class $$ProfilesTableFilterComposer
 
   ColumnFilters<DateTime> get birthDate => $composableBuilder(
     column: $table.birthDate,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get email => $composableBuilder(
-    column: $table.email,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3016,8 +4788,8 @@ class $$ProfilesTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -3043,11 +4815,6 @@ class $$ProfilesTableOrderingComposer
 
   ColumnOrderings<DateTime> get birthDate => $composableBuilder(
     column: $table.birthDate,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get email => $composableBuilder(
-    column: $table.email,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -3081,8 +4848,8 @@ class $$ProfilesTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
 
   GeneratedColumn<String> get firstName =>
       $composableBuilder(column: $table.firstName, builder: (column) => column);
@@ -3100,9 +4867,6 @@ class $$ProfilesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get birthDate =>
       $composableBuilder(column: $table.birthDate, builder: (column) => column);
-
-  GeneratedColumn<String> get email =>
-      $composableBuilder(column: $table.email, builder: (column) => column);
 
   GeneratedColumn<String> get phone =>
       $composableBuilder(column: $table.phone, builder: (column) => column);
@@ -3148,26 +4912,24 @@ class $$ProfilesTableTableManager
               $$ProfilesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
-                Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
                 Value<String> firstName = const Value.absent(),
                 Value<String?> middleName = const Value.absent(),
                 Value<String> lastName = const Value.absent(),
                 Value<String?> suffix = const Value.absent(),
                 Value<DateTime?> birthDate = const Value.absent(),
-                Value<String> email = const Value.absent(),
                 Value<String?> phone = const Value.absent(),
                 Value<String?> location = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProfilesCompanion(
-                id: id,
+                userId: userId,
                 firstName: firstName,
                 middleName: middleName,
                 lastName: lastName,
                 suffix: suffix,
                 birthDate: birthDate,
-                email: email,
                 phone: phone,
                 location: location,
                 createdAt: createdAt,
@@ -3176,26 +4938,24 @@ class $$ProfilesTableTableManager
               ),
           createCompanionCallback:
               ({
-                Value<String> id = const Value.absent(),
+                required String userId,
                 required String firstName,
                 Value<String?> middleName = const Value.absent(),
                 required String lastName,
                 Value<String?> suffix = const Value.absent(),
                 Value<DateTime?> birthDate = const Value.absent(),
-                required String email,
                 Value<String?> phone = const Value.absent(),
                 Value<String?> location = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProfilesCompanion.insert(
-                id: id,
+                userId: userId,
                 firstName: firstName,
                 middleName: middleName,
                 lastName: lastName,
                 suffix: suffix,
                 birthDate: birthDate,
-                email: email,
                 phone: phone,
                 location: location,
                 createdAt: createdAt,
@@ -3224,50 +4984,40 @@ typedef $$ProfilesTableProcessedTableManager =
       ProfileRow,
       PrefetchHooks Function()
     >;
-typedef $$HistoryTableCreateCompanionBuilder =
-    HistoryCompanion Function({
-      Value<String> id,
+typedef $$CategoriesTableCreateCompanionBuilder =
+    CategoriesCompanion Function({
+      required String code,
       required String name,
-      Value<String?> address,
-      required double latitude,
-      required double longitude,
-      Value<String?> phone,
-      Value<String?> email,
-      Value<String?> logoUrl,
-      Value<bool> isCustomLocation,
-      Value<DateTime> lastVisitedAt,
+      Value<String?> iconKey,
+      Value<int> sortOrder,
+      Value<bool> isActive,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
     });
-typedef $$HistoryTableUpdateCompanionBuilder =
-    HistoryCompanion Function({
-      Value<String> id,
+typedef $$CategoriesTableUpdateCompanionBuilder =
+    CategoriesCompanion Function({
+      Value<String> code,
       Value<String> name,
-      Value<String?> address,
-      Value<double> latitude,
-      Value<double> longitude,
-      Value<String?> phone,
-      Value<String?> email,
-      Value<String?> logoUrl,
-      Value<bool> isCustomLocation,
-      Value<DateTime> lastVisitedAt,
+      Value<String?> iconKey,
+      Value<int> sortOrder,
+      Value<bool> isActive,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
-class $$HistoryTableFilterComposer
-    extends Composer<_$AppDatabase, $HistoryTable> {
-  $$HistoryTableFilterComposer({
+class $$CategoriesTableFilterComposer
+    extends Composer<_$AppDatabase, $CategoriesTable> {
+  $$CategoriesTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
+  ColumnFilters<String> get code => $composableBuilder(
+    column: $table.code,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3276,43 +5026,18 @@ class $$HistoryTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get address => $composableBuilder(
-    column: $table.address,
+  ColumnFilters<String> get iconKey => $composableBuilder(
+    column: $table.iconKey,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get latitude => $composableBuilder(
-    column: $table.latitude,
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get longitude => $composableBuilder(
-    column: $table.longitude,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get phone => $composableBuilder(
-    column: $table.phone,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get email => $composableBuilder(
-    column: $table.email,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get logoUrl => $composableBuilder(
-    column: $table.logoUrl,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get isCustomLocation => $composableBuilder(
-    column: $table.isCustomLocation,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get lastVisitedAt => $composableBuilder(
-    column: $table.lastVisitedAt,
+  ColumnFilters<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3327,17 +5052,17 @@ class $$HistoryTableFilterComposer
   );
 }
 
-class $$HistoryTableOrderingComposer
-    extends Composer<_$AppDatabase, $HistoryTable> {
-  $$HistoryTableOrderingComposer({
+class $$CategoriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CategoriesTable> {
+  $$CategoriesTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
+  ColumnOrderings<String> get code => $composableBuilder(
+    column: $table.code,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -3346,43 +5071,18 @@ class $$HistoryTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get address => $composableBuilder(
-    column: $table.address,
+  ColumnOrderings<String> get iconKey => $composableBuilder(
+    column: $table.iconKey,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get latitude => $composableBuilder(
-    column: $table.latitude,
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get longitude => $composableBuilder(
-    column: $table.longitude,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get phone => $composableBuilder(
-    column: $table.phone,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get email => $composableBuilder(
-    column: $table.email,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get logoUrl => $composableBuilder(
-    column: $table.logoUrl,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get isCustomLocation => $composableBuilder(
-    column: $table.isCustomLocation,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get lastVisitedAt => $composableBuilder(
-    column: $table.lastVisitedAt,
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -3397,48 +5097,29 @@ class $$HistoryTableOrderingComposer
   );
 }
 
-class $$HistoryTableAnnotationComposer
-    extends Composer<_$AppDatabase, $HistoryTable> {
-  $$HistoryTableAnnotationComposer({
+class $$CategoriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CategoriesTable> {
+  $$CategoriesTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
+  GeneratedColumn<String> get code =>
+      $composableBuilder(column: $table.code, builder: (column) => column);
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
-  GeneratedColumn<String> get address =>
-      $composableBuilder(column: $table.address, builder: (column) => column);
+  GeneratedColumn<String> get iconKey =>
+      $composableBuilder(column: $table.iconKey, builder: (column) => column);
 
-  GeneratedColumn<double> get latitude =>
-      $composableBuilder(column: $table.latitude, builder: (column) => column);
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
 
-  GeneratedColumn<double> get longitude =>
-      $composableBuilder(column: $table.longitude, builder: (column) => column);
-
-  GeneratedColumn<String> get phone =>
-      $composableBuilder(column: $table.phone, builder: (column) => column);
-
-  GeneratedColumn<String> get email =>
-      $composableBuilder(column: $table.email, builder: (column) => column);
-
-  GeneratedColumn<String> get logoUrl =>
-      $composableBuilder(column: $table.logoUrl, builder: (column) => column);
-
-  GeneratedColumn<bool> get isCustomLocation => $composableBuilder(
-    column: $table.isCustomLocation,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<DateTime> get lastVisitedAt => $composableBuilder(
-    column: $table.lastVisitedAt,
-    builder: (column) => column,
-  );
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -3447,91 +5128,71 @@ class $$HistoryTableAnnotationComposer
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
-class $$HistoryTableTableManager
+class $$CategoriesTableTableManager
     extends
         RootTableManager<
           _$AppDatabase,
-          $HistoryTable,
-          HistoryRow,
-          $$HistoryTableFilterComposer,
-          $$HistoryTableOrderingComposer,
-          $$HistoryTableAnnotationComposer,
-          $$HistoryTableCreateCompanionBuilder,
-          $$HistoryTableUpdateCompanionBuilder,
+          $CategoriesTable,
+          CategoryRow,
+          $$CategoriesTableFilterComposer,
+          $$CategoriesTableOrderingComposer,
+          $$CategoriesTableAnnotationComposer,
+          $$CategoriesTableCreateCompanionBuilder,
+          $$CategoriesTableUpdateCompanionBuilder,
           (
-            HistoryRow,
-            BaseReferences<_$AppDatabase, $HistoryTable, HistoryRow>,
+            CategoryRow,
+            BaseReferences<_$AppDatabase, $CategoriesTable, CategoryRow>,
           ),
-          HistoryRow,
+          CategoryRow,
           PrefetchHooks Function()
         > {
-  $$HistoryTableTableManager(_$AppDatabase db, $HistoryTable table)
+  $$CategoriesTableTableManager(_$AppDatabase db, $CategoriesTable table)
     : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$HistoryTableFilterComposer($db: db, $table: table),
+              $$CategoriesTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$HistoryTableOrderingComposer($db: db, $table: table),
+              $$CategoriesTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$HistoryTableAnnotationComposer($db: db, $table: table),
+              $$CategoriesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
-                Value<String> id = const Value.absent(),
+                Value<String> code = const Value.absent(),
                 Value<String> name = const Value.absent(),
-                Value<String?> address = const Value.absent(),
-                Value<double> latitude = const Value.absent(),
-                Value<double> longitude = const Value.absent(),
-                Value<String?> phone = const Value.absent(),
-                Value<String?> email = const Value.absent(),
-                Value<String?> logoUrl = const Value.absent(),
-                Value<bool> isCustomLocation = const Value.absent(),
-                Value<DateTime> lastVisitedAt = const Value.absent(),
+                Value<String?> iconKey = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => HistoryCompanion(
-                id: id,
+              }) => CategoriesCompanion(
+                code: code,
                 name: name,
-                address: address,
-                latitude: latitude,
-                longitude: longitude,
-                phone: phone,
-                email: email,
-                logoUrl: logoUrl,
-                isCustomLocation: isCustomLocation,
-                lastVisitedAt: lastVisitedAt,
+                iconKey: iconKey,
+                sortOrder: sortOrder,
+                isActive: isActive,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
-                Value<String> id = const Value.absent(),
+                required String code,
                 required String name,
-                Value<String?> address = const Value.absent(),
-                required double latitude,
-                required double longitude,
-                Value<String?> phone = const Value.absent(),
-                Value<String?> email = const Value.absent(),
-                Value<String?> logoUrl = const Value.absent(),
-                Value<bool> isCustomLocation = const Value.absent(),
-                Value<DateTime> lastVisitedAt = const Value.absent(),
+                Value<String?> iconKey = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => HistoryCompanion.insert(
-                id: id,
+              }) => CategoriesCompanion.insert(
+                code: code,
                 name: name,
-                address: address,
-                latitude: latitude,
-                longitude: longitude,
-                phone: phone,
-                email: email,
-                logoUrl: logoUrl,
-                isCustomLocation: isCustomLocation,
-                lastVisitedAt: lastVisitedAt,
+                iconKey: iconKey,
+                sortOrder: sortOrder,
+                isActive: isActive,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -3544,54 +5205,65 @@ class $$HistoryTableTableManager
       );
 }
 
-typedef $$HistoryTableProcessedTableManager =
+typedef $$CategoriesTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $HistoryTable,
-      HistoryRow,
-      $$HistoryTableFilterComposer,
-      $$HistoryTableOrderingComposer,
-      $$HistoryTableAnnotationComposer,
-      $$HistoryTableCreateCompanionBuilder,
-      $$HistoryTableUpdateCompanionBuilder,
-      (HistoryRow, BaseReferences<_$AppDatabase, $HistoryTable, HistoryRow>),
-      HistoryRow,
+      $CategoriesTable,
+      CategoryRow,
+      $$CategoriesTableFilterComposer,
+      $$CategoriesTableOrderingComposer,
+      $$CategoriesTableAnnotationComposer,
+      $$CategoriesTableCreateCompanionBuilder,
+      $$CategoriesTableUpdateCompanionBuilder,
+      (
+        CategoryRow,
+        BaseReferences<_$AppDatabase, $CategoriesTable, CategoryRow>,
+      ),
+      CategoryRow,
       PrefetchHooks Function()
     >;
-typedef $$FavoritesTableCreateCompanionBuilder =
-    FavoritesCompanion Function({
+typedef $$PlacesTableCreateCompanionBuilder =
+    PlacesCompanion Function({
       Value<String> id,
+      Value<String?> publicId,
+      Value<String?> ownerUserId,
+      Value<String?> categoryCode,
       required String name,
-      Value<String?> address,
       required double latitude,
       required double longitude,
+      Value<String?> logoUrl,
+      Value<String?> address,
       Value<String?> phone,
       Value<String?> email,
-      Value<String?> logoUrl,
-      Value<bool> isCustomLocation,
+      required PlaceSource source,
+      Value<DateTime?> deletedAt,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
     });
-typedef $$FavoritesTableUpdateCompanionBuilder =
-    FavoritesCompanion Function({
+typedef $$PlacesTableUpdateCompanionBuilder =
+    PlacesCompanion Function({
       Value<String> id,
+      Value<String?> publicId,
+      Value<String?> ownerUserId,
+      Value<String?> categoryCode,
       Value<String> name,
-      Value<String?> address,
       Value<double> latitude,
       Value<double> longitude,
+      Value<String?> logoUrl,
+      Value<String?> address,
       Value<String?> phone,
       Value<String?> email,
-      Value<String?> logoUrl,
-      Value<bool> isCustomLocation,
+      Value<PlaceSource> source,
+      Value<DateTime?> deletedAt,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
-class $$FavoritesTableFilterComposer
-    extends Composer<_$AppDatabase, $FavoritesTable> {
-  $$FavoritesTableFilterComposer({
+class $$PlacesTableFilterComposer
+    extends Composer<_$AppDatabase, $PlacesTable> {
+  $$PlacesTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -3603,13 +5275,23 @@ class $$FavoritesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get name => $composableBuilder(
-    column: $table.name,
+  ColumnFilters<String> get publicId => $composableBuilder(
+    column: $table.publicId,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get address => $composableBuilder(
-    column: $table.address,
+  ColumnFilters<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryCode => $composableBuilder(
+    column: $table.categoryCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3623,6 +5305,16 @@ class $$FavoritesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get logoUrl => $composableBuilder(
+    column: $table.logoUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get address => $composableBuilder(
+    column: $table.address,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get phone => $composableBuilder(
     column: $table.phone,
     builder: (column) => ColumnFilters(column),
@@ -3633,13 +5325,14 @@ class $$FavoritesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get logoUrl => $composableBuilder(
-    column: $table.logoUrl,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<PlaceSource, PlaceSource, String> get source =>
+      $composableBuilder(
+        column: $table.source,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
-  ColumnFilters<bool> get isCustomLocation => $composableBuilder(
-    column: $table.isCustomLocation,
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3654,9 +5347,9 @@ class $$FavoritesTableFilterComposer
   );
 }
 
-class $$FavoritesTableOrderingComposer
-    extends Composer<_$AppDatabase, $FavoritesTable> {
-  $$FavoritesTableOrderingComposer({
+class $$PlacesTableOrderingComposer
+    extends Composer<_$AppDatabase, $PlacesTable> {
+  $$PlacesTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -3668,13 +5361,23 @@ class $$FavoritesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get name => $composableBuilder(
-    column: $table.name,
+  ColumnOrderings<String> get publicId => $composableBuilder(
+    column: $table.publicId,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get address => $composableBuilder(
-    column: $table.address,
+  ColumnOrderings<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryCode => $composableBuilder(
+    column: $table.categoryCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -3688,6 +5391,16 @@ class $$FavoritesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get logoUrl => $composableBuilder(
+    column: $table.logoUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get address => $composableBuilder(
+    column: $table.address,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get phone => $composableBuilder(
     column: $table.phone,
     builder: (column) => ColumnOrderings(column),
@@ -3698,13 +5411,13 @@ class $$FavoritesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get logoUrl => $composableBuilder(
-    column: $table.logoUrl,
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<bool> get isCustomLocation => $composableBuilder(
-    column: $table.isCustomLocation,
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -3719,9 +5432,9 @@ class $$FavoritesTableOrderingComposer
   );
 }
 
-class $$FavoritesTableAnnotationComposer
-    extends Composer<_$AppDatabase, $FavoritesTable> {
-  $$FavoritesTableAnnotationComposer({
+class $$PlacesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PlacesTable> {
+  $$PlacesTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -3731,11 +5444,21 @@ class $$FavoritesTableAnnotationComposer
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
+  GeneratedColumn<String> get publicId =>
+      $composableBuilder(column: $table.publicId, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get categoryCode => $composableBuilder(
+    column: $table.categoryCode,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
-
-  GeneratedColumn<String> get address =>
-      $composableBuilder(column: $table.address, builder: (column) => column);
 
   GeneratedColumn<double> get latitude =>
       $composableBuilder(column: $table.latitude, builder: (column) => column);
@@ -3743,19 +5466,23 @@ class $$FavoritesTableAnnotationComposer
   GeneratedColumn<double> get longitude =>
       $composableBuilder(column: $table.longitude, builder: (column) => column);
 
+  GeneratedColumn<String> get logoUrl =>
+      $composableBuilder(column: $table.logoUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get address =>
+      $composableBuilder(column: $table.address, builder: (column) => column);
+
   GeneratedColumn<String> get phone =>
       $composableBuilder(column: $table.phone, builder: (column) => column);
 
   GeneratedColumn<String> get email =>
       $composableBuilder(column: $table.email, builder: (column) => column);
 
-  GeneratedColumn<String> get logoUrl =>
-      $composableBuilder(column: $table.logoUrl, builder: (column) => column);
+  GeneratedColumnWithTypeConverter<PlaceSource, String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
 
-  GeneratedColumn<bool> get isCustomLocation => $composableBuilder(
-    column: $table.isCustomLocation,
-    builder: (column) => column,
-  );
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -3764,59 +5491,64 @@ class $$FavoritesTableAnnotationComposer
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
-class $$FavoritesTableTableManager
+class $$PlacesTableTableManager
     extends
         RootTableManager<
           _$AppDatabase,
-          $FavoritesTable,
-          FavoriteRow,
-          $$FavoritesTableFilterComposer,
-          $$FavoritesTableOrderingComposer,
-          $$FavoritesTableAnnotationComposer,
-          $$FavoritesTableCreateCompanionBuilder,
-          $$FavoritesTableUpdateCompanionBuilder,
-          (
-            FavoriteRow,
-            BaseReferences<_$AppDatabase, $FavoritesTable, FavoriteRow>,
-          ),
-          FavoriteRow,
+          $PlacesTable,
+          PlaceRow,
+          $$PlacesTableFilterComposer,
+          $$PlacesTableOrderingComposer,
+          $$PlacesTableAnnotationComposer,
+          $$PlacesTableCreateCompanionBuilder,
+          $$PlacesTableUpdateCompanionBuilder,
+          (PlaceRow, BaseReferences<_$AppDatabase, $PlacesTable, PlaceRow>),
+          PlaceRow,
           PrefetchHooks Function()
         > {
-  $$FavoritesTableTableManager(_$AppDatabase db, $FavoritesTable table)
+  $$PlacesTableTableManager(_$AppDatabase db, $PlacesTable table)
     : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$FavoritesTableFilterComposer($db: db, $table: table),
+              $$PlacesTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$FavoritesTableOrderingComposer($db: db, $table: table),
+              $$PlacesTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$FavoritesTableAnnotationComposer($db: db, $table: table),
+              $$PlacesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<String?> publicId = const Value.absent(),
+                Value<String?> ownerUserId = const Value.absent(),
+                Value<String?> categoryCode = const Value.absent(),
                 Value<String> name = const Value.absent(),
-                Value<String?> address = const Value.absent(),
                 Value<double> latitude = const Value.absent(),
                 Value<double> longitude = const Value.absent(),
+                Value<String?> logoUrl = const Value.absent(),
+                Value<String?> address = const Value.absent(),
                 Value<String?> phone = const Value.absent(),
                 Value<String?> email = const Value.absent(),
-                Value<String?> logoUrl = const Value.absent(),
-                Value<bool> isCustomLocation = const Value.absent(),
+                Value<PlaceSource> source = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => FavoritesCompanion(
+              }) => PlacesCompanion(
                 id: id,
+                publicId: publicId,
+                ownerUserId: ownerUserId,
+                categoryCode: categoryCode,
                 name: name,
-                address: address,
                 latitude: latitude,
                 longitude: longitude,
+                logoUrl: logoUrl,
+                address: address,
                 phone: phone,
                 email: email,
-                logoUrl: logoUrl,
-                isCustomLocation: isCustomLocation,
+                source: source,
+                deletedAt: deletedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -3824,27 +5556,35 @@ class $$FavoritesTableTableManager
           createCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<String?> publicId = const Value.absent(),
+                Value<String?> ownerUserId = const Value.absent(),
+                Value<String?> categoryCode = const Value.absent(),
                 required String name,
-                Value<String?> address = const Value.absent(),
                 required double latitude,
                 required double longitude,
+                Value<String?> logoUrl = const Value.absent(),
+                Value<String?> address = const Value.absent(),
                 Value<String?> phone = const Value.absent(),
                 Value<String?> email = const Value.absent(),
-                Value<String?> logoUrl = const Value.absent(),
-                Value<bool> isCustomLocation = const Value.absent(),
+                required PlaceSource source,
+                Value<DateTime?> deletedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => FavoritesCompanion.insert(
+              }) => PlacesCompanion.insert(
                 id: id,
+                publicId: publicId,
+                ownerUserId: ownerUserId,
+                categoryCode: categoryCode,
                 name: name,
-                address: address,
                 latitude: latitude,
                 longitude: longitude,
+                logoUrl: logoUrl,
+                address: address,
                 phone: phone,
                 email: email,
-                logoUrl: logoUrl,
-                isCustomLocation: isCustomLocation,
+                source: source,
+                deletedAt: deletedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -3857,33 +5597,971 @@ class $$FavoritesTableTableManager
       );
 }
 
-typedef $$FavoritesTableProcessedTableManager =
+typedef $$PlacesTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $FavoritesTable,
-      FavoriteRow,
-      $$FavoritesTableFilterComposer,
-      $$FavoritesTableOrderingComposer,
-      $$FavoritesTableAnnotationComposer,
-      $$FavoritesTableCreateCompanionBuilder,
-      $$FavoritesTableUpdateCompanionBuilder,
+      $PlacesTable,
+      PlaceRow,
+      $$PlacesTableFilterComposer,
+      $$PlacesTableOrderingComposer,
+      $$PlacesTableAnnotationComposer,
+      $$PlacesTableCreateCompanionBuilder,
+      $$PlacesTableUpdateCompanionBuilder,
+      (PlaceRow, BaseReferences<_$AppDatabase, $PlacesTable, PlaceRow>),
+      PlaceRow,
+      PrefetchHooks Function()
+    >;
+typedef $$PlaceSubmissionsTableCreateCompanionBuilder =
+    PlaceSubmissionsCompanion Function({
+      Value<String> id,
+      Value<String?> publicId,
+      Value<String?> placeId,
+      Value<bool> isNewListing,
+      required String submittedByUserId,
+      Value<String?> reviewedByUserId,
+      required String categoryCode,
+      required String name,
+      required double latitude,
+      required double longitude,
+      Value<String?> logoUrl,
+      Value<String?> address,
+      Value<String?> phone,
+      Value<String?> email,
+      required PlaceSubmissionStatus status,
+      Value<DateTime?> reviewedAt,
+      Value<String?> rejectionReason,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$PlaceSubmissionsTableUpdateCompanionBuilder =
+    PlaceSubmissionsCompanion Function({
+      Value<String> id,
+      Value<String?> publicId,
+      Value<String?> placeId,
+      Value<bool> isNewListing,
+      Value<String> submittedByUserId,
+      Value<String?> reviewedByUserId,
+      Value<String> categoryCode,
+      Value<String> name,
+      Value<double> latitude,
+      Value<double> longitude,
+      Value<String?> logoUrl,
+      Value<String?> address,
+      Value<String?> phone,
+      Value<String?> email,
+      Value<PlaceSubmissionStatus> status,
+      Value<DateTime?> reviewedAt,
+      Value<String?> rejectionReason,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$PlaceSubmissionsTableFilterComposer
+    extends Composer<_$AppDatabase, $PlaceSubmissionsTable> {
+  $$PlaceSubmissionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get publicId => $composableBuilder(
+    column: $table.publicId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get placeId => $composableBuilder(
+    column: $table.placeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isNewListing => $composableBuilder(
+    column: $table.isNewListing,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get submittedByUserId => $composableBuilder(
+    column: $table.submittedByUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reviewedByUserId => $composableBuilder(
+    column: $table.reviewedByUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryCode => $composableBuilder(
+    column: $table.categoryCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get logoUrl => $composableBuilder(
+    column: $table.logoUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get address => $composableBuilder(
+    column: $table.address,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<
+    PlaceSubmissionStatus,
+    PlaceSubmissionStatus,
+    String
+  >
+  get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<DateTime> get reviewedAt => $composableBuilder(
+    column: $table.reviewedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rejectionReason => $composableBuilder(
+    column: $table.rejectionReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PlaceSubmissionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PlaceSubmissionsTable> {
+  $$PlaceSubmissionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get publicId => $composableBuilder(
+    column: $table.publicId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get placeId => $composableBuilder(
+    column: $table.placeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isNewListing => $composableBuilder(
+    column: $table.isNewListing,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get submittedByUserId => $composableBuilder(
+    column: $table.submittedByUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reviewedByUserId => $composableBuilder(
+    column: $table.reviewedByUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryCode => $composableBuilder(
+    column: $table.categoryCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get logoUrl => $composableBuilder(
+    column: $table.logoUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get address => $composableBuilder(
+    column: $table.address,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get reviewedAt => $composableBuilder(
+    column: $table.reviewedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rejectionReason => $composableBuilder(
+    column: $table.rejectionReason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PlaceSubmissionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PlaceSubmissionsTable> {
+  $$PlaceSubmissionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get publicId =>
+      $composableBuilder(column: $table.publicId, builder: (column) => column);
+
+  GeneratedColumn<String> get placeId =>
+      $composableBuilder(column: $table.placeId, builder: (column) => column);
+
+  GeneratedColumn<bool> get isNewListing => $composableBuilder(
+    column: $table.isNewListing,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get submittedByUserId => $composableBuilder(
+    column: $table.submittedByUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reviewedByUserId => $composableBuilder(
+    column: $table.reviewedByUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get categoryCode => $composableBuilder(
+    column: $table.categoryCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<double> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
+
+  GeneratedColumn<double> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
+
+  GeneratedColumn<String> get logoUrl =>
+      $composableBuilder(column: $table.logoUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get address =>
+      $composableBuilder(column: $table.address, builder: (column) => column);
+
+  GeneratedColumn<String> get phone =>
+      $composableBuilder(column: $table.phone, builder: (column) => column);
+
+  GeneratedColumn<String> get email =>
+      $composableBuilder(column: $table.email, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<PlaceSubmissionStatus, String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get reviewedAt => $composableBuilder(
+    column: $table.reviewedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get rejectionReason => $composableBuilder(
+    column: $table.rejectionReason,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$PlaceSubmissionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PlaceSubmissionsTable,
+          PlaceSubmissionRow,
+          $$PlaceSubmissionsTableFilterComposer,
+          $$PlaceSubmissionsTableOrderingComposer,
+          $$PlaceSubmissionsTableAnnotationComposer,
+          $$PlaceSubmissionsTableCreateCompanionBuilder,
+          $$PlaceSubmissionsTableUpdateCompanionBuilder,
+          (
+            PlaceSubmissionRow,
+            BaseReferences<
+              _$AppDatabase,
+              $PlaceSubmissionsTable,
+              PlaceSubmissionRow
+            >,
+          ),
+          PlaceSubmissionRow,
+          PrefetchHooks Function()
+        > {
+  $$PlaceSubmissionsTableTableManager(
+    _$AppDatabase db,
+    $PlaceSubmissionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlaceSubmissionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlaceSubmissionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlaceSubmissionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> publicId = const Value.absent(),
+                Value<String?> placeId = const Value.absent(),
+                Value<bool> isNewListing = const Value.absent(),
+                Value<String> submittedByUserId = const Value.absent(),
+                Value<String?> reviewedByUserId = const Value.absent(),
+                Value<String> categoryCode = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<double> latitude = const Value.absent(),
+                Value<double> longitude = const Value.absent(),
+                Value<String?> logoUrl = const Value.absent(),
+                Value<String?> address = const Value.absent(),
+                Value<String?> phone = const Value.absent(),
+                Value<String?> email = const Value.absent(),
+                Value<PlaceSubmissionStatus> status = const Value.absent(),
+                Value<DateTime?> reviewedAt = const Value.absent(),
+                Value<String?> rejectionReason = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlaceSubmissionsCompanion(
+                id: id,
+                publicId: publicId,
+                placeId: placeId,
+                isNewListing: isNewListing,
+                submittedByUserId: submittedByUserId,
+                reviewedByUserId: reviewedByUserId,
+                categoryCode: categoryCode,
+                name: name,
+                latitude: latitude,
+                longitude: longitude,
+                logoUrl: logoUrl,
+                address: address,
+                phone: phone,
+                email: email,
+                status: status,
+                reviewedAt: reviewedAt,
+                rejectionReason: rejectionReason,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> publicId = const Value.absent(),
+                Value<String?> placeId = const Value.absent(),
+                Value<bool> isNewListing = const Value.absent(),
+                required String submittedByUserId,
+                Value<String?> reviewedByUserId = const Value.absent(),
+                required String categoryCode,
+                required String name,
+                required double latitude,
+                required double longitude,
+                Value<String?> logoUrl = const Value.absent(),
+                Value<String?> address = const Value.absent(),
+                Value<String?> phone = const Value.absent(),
+                Value<String?> email = const Value.absent(),
+                required PlaceSubmissionStatus status,
+                Value<DateTime?> reviewedAt = const Value.absent(),
+                Value<String?> rejectionReason = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlaceSubmissionsCompanion.insert(
+                id: id,
+                publicId: publicId,
+                placeId: placeId,
+                isNewListing: isNewListing,
+                submittedByUserId: submittedByUserId,
+                reviewedByUserId: reviewedByUserId,
+                categoryCode: categoryCode,
+                name: name,
+                latitude: latitude,
+                longitude: longitude,
+                logoUrl: logoUrl,
+                address: address,
+                phone: phone,
+                email: email,
+                status: status,
+                reviewedAt: reviewedAt,
+                rejectionReason: rejectionReason,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PlaceSubmissionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PlaceSubmissionsTable,
+      PlaceSubmissionRow,
+      $$PlaceSubmissionsTableFilterComposer,
+      $$PlaceSubmissionsTableOrderingComposer,
+      $$PlaceSubmissionsTableAnnotationComposer,
+      $$PlaceSubmissionsTableCreateCompanionBuilder,
+      $$PlaceSubmissionsTableUpdateCompanionBuilder,
       (
-        FavoriteRow,
-        BaseReferences<_$AppDatabase, $FavoritesTable, FavoriteRow>,
+        PlaceSubmissionRow,
+        BaseReferences<
+          _$AppDatabase,
+          $PlaceSubmissionsTable,
+          PlaceSubmissionRow
+        >,
       ),
-      FavoriteRow,
+      PlaceSubmissionRow,
+      PrefetchHooks Function()
+    >;
+typedef $$UserFavoritesTableCreateCompanionBuilder =
+    UserFavoritesCompanion Function({
+      required String userId,
+      required String placeId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$UserFavoritesTableUpdateCompanionBuilder =
+    UserFavoritesCompanion Function({
+      Value<String> userId,
+      Value<String> placeId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$UserFavoritesTableFilterComposer
+    extends Composer<_$AppDatabase, $UserFavoritesTable> {
+  $$UserFavoritesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get placeId => $composableBuilder(
+    column: $table.placeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$UserFavoritesTableOrderingComposer
+    extends Composer<_$AppDatabase, $UserFavoritesTable> {
+  $$UserFavoritesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get placeId => $composableBuilder(
+    column: $table.placeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$UserFavoritesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UserFavoritesTable> {
+  $$UserFavoritesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get placeId =>
+      $composableBuilder(column: $table.placeId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$UserFavoritesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $UserFavoritesTable,
+          UserFavoriteRow,
+          $$UserFavoritesTableFilterComposer,
+          $$UserFavoritesTableOrderingComposer,
+          $$UserFavoritesTableAnnotationComposer,
+          $$UserFavoritesTableCreateCompanionBuilder,
+          $$UserFavoritesTableUpdateCompanionBuilder,
+          (
+            UserFavoriteRow,
+            BaseReferences<_$AppDatabase, $UserFavoritesTable, UserFavoriteRow>,
+          ),
+          UserFavoriteRow,
+          PrefetchHooks Function()
+        > {
+  $$UserFavoritesTableTableManager(_$AppDatabase db, $UserFavoritesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UserFavoritesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UserFavoritesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UserFavoritesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> userId = const Value.absent(),
+                Value<String> placeId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UserFavoritesCompanion(
+                userId: userId,
+                placeId: placeId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String userId,
+                required String placeId,
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UserFavoritesCompanion.insert(
+                userId: userId,
+                placeId: placeId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$UserFavoritesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $UserFavoritesTable,
+      UserFavoriteRow,
+      $$UserFavoritesTableFilterComposer,
+      $$UserFavoritesTableOrderingComposer,
+      $$UserFavoritesTableAnnotationComposer,
+      $$UserFavoritesTableCreateCompanionBuilder,
+      $$UserFavoritesTableUpdateCompanionBuilder,
+      (
+        UserFavoriteRow,
+        BaseReferences<_$AppDatabase, $UserFavoritesTable, UserFavoriteRow>,
+      ),
+      UserFavoriteRow,
+      PrefetchHooks Function()
+    >;
+typedef $$UserHistoriesTableCreateCompanionBuilder =
+    UserHistoriesCompanion Function({
+      required String userId,
+      required String placeId,
+      Value<DateTime> firstViewedAt,
+      Value<DateTime> lastViewedAt,
+      Value<int> viewCount,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$UserHistoriesTableUpdateCompanionBuilder =
+    UserHistoriesCompanion Function({
+      Value<String> userId,
+      Value<String> placeId,
+      Value<DateTime> firstViewedAt,
+      Value<DateTime> lastViewedAt,
+      Value<int> viewCount,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$UserHistoriesTableFilterComposer
+    extends Composer<_$AppDatabase, $UserHistoriesTable> {
+  $$UserHistoriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get placeId => $composableBuilder(
+    column: $table.placeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get firstViewedAt => $composableBuilder(
+    column: $table.firstViewedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastViewedAt => $composableBuilder(
+    column: $table.lastViewedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get viewCount => $composableBuilder(
+    column: $table.viewCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$UserHistoriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $UserHistoriesTable> {
+  $$UserHistoriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get placeId => $composableBuilder(
+    column: $table.placeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get firstViewedAt => $composableBuilder(
+    column: $table.firstViewedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastViewedAt => $composableBuilder(
+    column: $table.lastViewedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get viewCount => $composableBuilder(
+    column: $table.viewCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$UserHistoriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UserHistoriesTable> {
+  $$UserHistoriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get placeId =>
+      $composableBuilder(column: $table.placeId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get firstViewedAt => $composableBuilder(
+    column: $table.firstViewedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastViewedAt => $composableBuilder(
+    column: $table.lastViewedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get viewCount =>
+      $composableBuilder(column: $table.viewCount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$UserHistoriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $UserHistoriesTable,
+          UserHistoryRow,
+          $$UserHistoriesTableFilterComposer,
+          $$UserHistoriesTableOrderingComposer,
+          $$UserHistoriesTableAnnotationComposer,
+          $$UserHistoriesTableCreateCompanionBuilder,
+          $$UserHistoriesTableUpdateCompanionBuilder,
+          (
+            UserHistoryRow,
+            BaseReferences<_$AppDatabase, $UserHistoriesTable, UserHistoryRow>,
+          ),
+          UserHistoryRow,
+          PrefetchHooks Function()
+        > {
+  $$UserHistoriesTableTableManager(_$AppDatabase db, $UserHistoriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UserHistoriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UserHistoriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UserHistoriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> userId = const Value.absent(),
+                Value<String> placeId = const Value.absent(),
+                Value<DateTime> firstViewedAt = const Value.absent(),
+                Value<DateTime> lastViewedAt = const Value.absent(),
+                Value<int> viewCount = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UserHistoriesCompanion(
+                userId: userId,
+                placeId: placeId,
+                firstViewedAt: firstViewedAt,
+                lastViewedAt: lastViewedAt,
+                viewCount: viewCount,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String userId,
+                required String placeId,
+                Value<DateTime> firstViewedAt = const Value.absent(),
+                Value<DateTime> lastViewedAt = const Value.absent(),
+                Value<int> viewCount = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UserHistoriesCompanion.insert(
+                userId: userId,
+                placeId: placeId,
+                firstViewedAt: firstViewedAt,
+                lastViewedAt: lastViewedAt,
+                viewCount: viewCount,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$UserHistoriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $UserHistoriesTable,
+      UserHistoryRow,
+      $$UserHistoriesTableFilterComposer,
+      $$UserHistoriesTableOrderingComposer,
+      $$UserHistoriesTableAnnotationComposer,
+      $$UserHistoriesTableCreateCompanionBuilder,
+      $$UserHistoriesTableUpdateCompanionBuilder,
+      (
+        UserHistoryRow,
+        BaseReferences<_$AppDatabase, $UserHistoriesTable, UserHistoryRow>,
+      ),
+      UserHistoryRow,
       PrefetchHooks Function()
     >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
-  $$CustomLocationsTableTableManager get customLocations =>
-      $$CustomLocationsTableTableManager(_db, _db.customLocations);
+  $$UsersTableTableManager get users =>
+      $$UsersTableTableManager(_db, _db.users);
   $$ProfilesTableTableManager get profiles =>
       $$ProfilesTableTableManager(_db, _db.profiles);
-  $$HistoryTableTableManager get history =>
-      $$HistoryTableTableManager(_db, _db.history);
-  $$FavoritesTableTableManager get favorites =>
-      $$FavoritesTableTableManager(_db, _db.favorites);
+  $$CategoriesTableTableManager get categories =>
+      $$CategoriesTableTableManager(_db, _db.categories);
+  $$PlacesTableTableManager get places =>
+      $$PlacesTableTableManager(_db, _db.places);
+  $$PlaceSubmissionsTableTableManager get placeSubmissions =>
+      $$PlaceSubmissionsTableTableManager(_db, _db.placeSubmissions);
+  $$UserFavoritesTableTableManager get userFavorites =>
+      $$UserFavoritesTableTableManager(_db, _db.userFavorites);
+  $$UserHistoriesTableTableManager get userHistories =>
+      $$UserHistoriesTableTableManager(_db, _db.userHistories);
 }

@@ -1,15 +1,15 @@
 import 'package:bullymap/data/datasources/local/app_database.dart';
-import 'package:bullymap/data/repositories/custom_location_repository.dart';
+import 'package:bullymap/data/repositories/place_repository.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   late AppDatabase db;
-  late CustomLocationRepository repository;
+  late PlaceRepository repository;
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
-    repository = CustomLocationRepository(db.customLocationDao);
+    repository = PlaceRepository(db);
   });
 
   tearDown(() => db.close());
@@ -17,7 +17,7 @@ void main() {
   test(
     'maps the stored email and custom flag to the pinned location',
     () async {
-      await repository.insertCustomLocation(
+      await repository.insertLocalPlace(
         name: 'Mango Eatery',
         category: 'Restaurants',
         latitude: 10.3157,
@@ -25,8 +25,9 @@ void main() {
         email: 'mango@example.com',
       );
 
-      final location = (await repository.getLocationsByCategory('Restaurants'))
-          .single;
+      final location = (await repository.getLocalPlacesByCategory(
+        'Restaurants',
+      )).single;
 
       expect(location.email, 'mango@example.com');
       expect(location.isCustomLocation, isTrue);

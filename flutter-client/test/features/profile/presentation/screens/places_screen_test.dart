@@ -11,10 +11,10 @@ import 'package:go_router/go_router.dart';
 
 class _FakePlacesRepository extends SavedPlaceRepository {
   _FakePlacesRepository(
-    AppDatabase database, {
+    super.database, {
     this.favorites = const [],
     this.history = const [],
-  }) : super(database.profileDao, database.historyDao, database.favoriteDao);
+  });
 
   final List<SavedPlace> favorites;
   final List<SavedPlace> history;
@@ -31,8 +31,7 @@ class _FakePlacesRepository extends SavedPlaceRepository {
 }
 
 class _FailingPlacesRepository extends SavedPlaceRepository {
-  _FailingPlacesRepository(AppDatabase database)
-    : super(database.profileDao, database.historyDao, database.favoriteDao);
+  _FailingPlacesRepository(super.database);
 
   @override
   Stream<List<SavedPlace>> watchFavorites({int? limit = 5}) {

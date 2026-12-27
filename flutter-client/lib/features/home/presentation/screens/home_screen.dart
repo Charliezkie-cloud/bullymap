@@ -4,7 +4,7 @@ import 'package:bullymap/core/services/location_service.dart';
 import 'package:bullymap/core/services/pip_service.dart';
 import 'package:bullymap/core/services/place_pin_bridge.dart';
 import 'package:bullymap/data/models/saved_place.dart';
-import 'package:bullymap/data/repositories/custom_location_repository.dart';
+import 'package:bullymap/data/repositories/place_repository.dart';
 import 'package:bullymap/data/repositories/profile_repository.dart';
 import 'package:bullymap/data/repositories/saved_place_repository.dart';
 import 'package:bullymap/features/home/controllers/map_controller.dart';
@@ -593,8 +593,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (category == null) return;
 
     try {
-      final locations = await CustomLocationRepository.instance
-          .getLocationsByCategory(category);
+      final locations = await PlaceRepository.instance
+          .getLocalPlacesByCategory(category);
       if (!mounted || _selectedCategory != category) return;
 
       final cameraState = await MapController.map.value?.getCameraState();
@@ -749,7 +749,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _saveAdvertisedLocation(AdvertiseLocationValues values) async {
-    await CustomLocationRepository.instance.insertCustomLocation(
+    await PlaceRepository.instance.insertLocalPlace(
       name: values.name,
       category: values.category,
       latitude: values.latitude,

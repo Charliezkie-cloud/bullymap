@@ -1,5 +1,6 @@
 import 'package:bullymap/data/datasources/local/app_database.dart';
 import 'package:bullymap/data/datasources/local/profile_dao.dart';
+import 'package:bullymap/data/models/enums/user_role.dart';
 import 'package:bullymap/data/models/profile.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
@@ -25,8 +26,9 @@ class ProfileRepository {
 
   Future<Profile?> getProfile() async {
     try {
-      final row = await _dao.getLatest();
-      return row?.toProfile();
+      final latest = await _dao.getLatest();
+      if (latest == null) return null;
+      return latest.profile.toProfile(latest.user);
     } catch (error) {
       debugPrint('Profile load error: $error');
       throw const ProfileDataException(
@@ -37,27 +39,55 @@ class ProfileRepository {
 
   Future<Profile> saveProfile(Profile profile) async {
     final id = profile.id ?? const Uuid().v7();
-    final companion = ProfilesCompanion(
-      id: Value(id),
+    final now = DateTime.now().toUtc();
+    final email = profile.email.trim();
+
+    final profileValues = ProfilesCompanion(
+      userId: Value(id),
       firstName: Value(profile.firstName.trim()),
       middleName: Value(_clean(profile.middleName)),
       lastName: Value(profile.lastName.trim()),
       suffix: Value(_clean(profile.suffix)),
       birthDate: Value(profile.birthDate),
-      email: Value(profile.email.trim()),
       phone: Value(_clean(profile.phone)),
       location: Value(_clean(profile.location)),
-      updatedAt: Value(DateTime.now()),
+      updatedAt: Value(now),
     );
 
     try {
       if (profile.id == null) {
-        await _dao.insert(companion);
+        await _dao.insertProfile(
+          user: UsersCompanion.insert(
+            id: Value(id),
+            email: email,
+            role: UserRole.member,
+            createdAt: Value(now),
+            updatedAt: Value(now),
+          ),
+          profile: ProfilesCompanion.insert(
+            userId: id,
+            firstName: profile.firstName.trim(),
+            middleName: Value(_clean(profile.middleName)),
+            lastName: profile.lastName.trim(),
+            suffix: Value(_clean(profile.suffix)),
+            birthDate: Value(profile.birthDate),
+            phone: Value(_clean(profile.phone)),
+            location: Value(_clean(profile.location)),
+            createdAt: Value(now),
+            updatedAt: Value(now),
+          ),
+        );
       } else {
-        await _dao.updateById(id, companion);
+        await _dao.updateProfile(
+          userId: id,
+          user: UsersCompanion(email: Value(email), updatedAt: Value(now)),
+          profile: profileValues,
+        );
       }
     } catch (error) {
-      if ('$error'.contains('UNIQUE constraint failed: profiles.email')) {
+      final message = '$error'.toLowerCase();
+      if (message.contains('unique constraint failed') &&
+          message.contains('email')) {
         throw const ProfileDataException(
           'That email is already used by another profile.',
         );
@@ -78,15 +108,15 @@ class ProfileRepository {
 }
 
 extension ProfileRowMapper on ProfileRow {
-  Profile toProfile() {
+  Profile toProfile(UserRow user) {
     return Profile(
-      id: id,
+      id: userId,
       firstName: firstName,
       middleName: middleName,
       lastName: lastName,
       suffix: suffix,
       birthDate: birthDate,
-      email: email,
+      email: user.email,
       phone: phone,
       location: location,
     );

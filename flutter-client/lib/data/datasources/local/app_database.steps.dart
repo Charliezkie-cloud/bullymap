@@ -558,10 +558,638 @@ class Shape4 extends i0.VersionedTable {
       columnsByName['updated_at']! as i1.GeneratedColumn<String>;
 }
 
+final class Schema5 extends i0.VersionedSchema {
+  Schema5({required super.database}) : super(version: 5);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    users,
+    profiles,
+    categories,
+    places,
+    placeSubmissions,
+    userFavorites,
+    userHistories,
+    idxUsersPublicId,
+    idxUsersEmail,
+    idxProfilesUpdatedAt,
+    idxCategoriesActiveSort,
+    idxPlacesPublicId,
+    idxPlacesOwner,
+    idxPlacesCategorySource,
+    idxPlacesCoordinates,
+    idxPlaceSubmissionsPublicId,
+    idxPlaceSubmissionsPlace,
+    idxPlaceSubmissionsSubmitter,
+    idxPlaceSubmissionsReviewQueue,
+    idxUserFavoritesUserCreated,
+    idxUserFavoritesPlace,
+    idxUserHistoriesUserLastViewed,
+    idxUserHistoriesPlace,
+  ];
+  late final Shape5 users = Shape5(
+    source: i0.VersionedTable(
+      entityName: 'Users',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_9,
+        _column_22,
+        _column_15,
+        _column_23,
+        _column_24,
+        _column_17,
+        _column_18,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape6 profiles = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'Profiles',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(user_id)',
+        'FOREIGN KEY(user_id)REFERENCES Users(id)ON DELETE CASCADE',
+      ],
+      columns: [
+        _column_25,
+        _column_10,
+        _column_11,
+        _column_12,
+        _column_13,
+        _column_14,
+        _column_7,
+        _column_16,
+        _column_17,
+        _column_18,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape7 categories = Shape7(
+    source: i0.VersionedTable(
+      entityName: 'Categories',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(code)'],
+      columns: [
+        _column_26,
+        _column_1,
+        _column_27,
+        _column_28,
+        _column_29,
+        _column_17,
+        _column_18,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape8 places = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'Places',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'FOREIGN KEY(owner_user_id)REFERENCES Users(id)',
+        'FOREIGN KEY(category_code)REFERENCES Categories(code)',
+      ],
+      columns: [
+        _column_9,
+        _column_22,
+        _column_30,
+        _column_31,
+        _column_1,
+        _column_3,
+        _column_4,
+        _column_5,
+        _column_6,
+        _column_7,
+        _column_19,
+        _column_32,
+        _column_24,
+        _column_17,
+        _column_18,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape9 placeSubmissions = Shape9(
+    source: i0.VersionedTable(
+      entityName: 'PlaceSubmissions',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'FOREIGN KEY(place_id)REFERENCES Places(id)',
+        'FOREIGN KEY(submitted_by_user_id)REFERENCES Users(id)',
+        'FOREIGN KEY(reviewed_by_user_id)REFERENCES Users(id)',
+        'FOREIGN KEY(category_code)REFERENCES Categories(code)',
+      ],
+      columns: [
+        _column_9,
+        _column_22,
+        _column_33,
+        _column_34,
+        _column_35,
+        _column_36,
+        _column_37,
+        _column_1,
+        _column_3,
+        _column_4,
+        _column_5,
+        _column_6,
+        _column_7,
+        _column_19,
+        _column_38,
+        _column_39,
+        _column_40,
+        _column_17,
+        _column_18,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape10 userFavorites = Shape10(
+    source: i0.VersionedTable(
+      entityName: 'UserFavorites',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(user_id, place_id)',
+        'FOREIGN KEY(user_id)REFERENCES Users(id)ON DELETE CASCADE',
+        'FOREIGN KEY(place_id)REFERENCES Places(id)',
+      ],
+      columns: [_column_25, _column_41, _column_17, _column_18, _column_24],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape11 userHistories = Shape11(
+    source: i0.VersionedTable(
+      entityName: 'UserHistories',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(user_id, place_id)',
+        'FOREIGN KEY(user_id)REFERENCES Users(id)ON DELETE CASCADE',
+        'FOREIGN KEY(place_id)REFERENCES Places(id)',
+      ],
+      columns: [
+        _column_25,
+        _column_41,
+        _column_42,
+        _column_43,
+        _column_44,
+        _column_18,
+        _column_24,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index idxUsersPublicId = i1.Index(
+    'idx_users_public_id',
+    'CREATE UNIQUE INDEX idx_users_public_id ON Users (public_id)',
+  );
+  final i1.Index idxUsersEmail = i1.Index(
+    'idx_users_email',
+    'CREATE UNIQUE INDEX idx_users_email ON Users (email)',
+  );
+  final i1.Index idxProfilesUpdatedAt = i1.Index(
+    'idx_profiles_updated_at',
+    'CREATE INDEX idx_profiles_updated_at ON Profiles (updated_at)',
+  );
+  final i1.Index idxCategoriesActiveSort = i1.Index(
+    'idx_categories_active_sort',
+    'CREATE INDEX idx_categories_active_sort ON Categories (is_active, sort_order)',
+  );
+  final i1.Index idxPlacesPublicId = i1.Index(
+    'idx_places_public_id',
+    'CREATE UNIQUE INDEX idx_places_public_id ON Places (public_id)',
+  );
+  final i1.Index idxPlacesOwner = i1.Index(
+    'idx_places_owner',
+    'CREATE INDEX idx_places_owner ON Places (owner_user_id)',
+  );
+  final i1.Index idxPlacesCategorySource = i1.Index(
+    'idx_places_category_source',
+    'CREATE INDEX idx_places_category_source ON Places (category_code, source)',
+  );
+  final i1.Index idxPlacesCoordinates = i1.Index(
+    'idx_places_coordinates',
+    'CREATE INDEX idx_places_coordinates ON Places (latitude, longitude)',
+  );
+  final i1.Index idxPlaceSubmissionsPublicId = i1.Index(
+    'idx_place_submissions_public_id',
+    'CREATE UNIQUE INDEX idx_place_submissions_public_id ON PlaceSubmissions (public_id)',
+  );
+  final i1.Index idxPlaceSubmissionsPlace = i1.Index(
+    'idx_place_submissions_place',
+    'CREATE INDEX idx_place_submissions_place ON PlaceSubmissions (place_id)',
+  );
+  final i1.Index idxPlaceSubmissionsSubmitter = i1.Index(
+    'idx_place_submissions_submitter',
+    'CREATE INDEX idx_place_submissions_submitter ON PlaceSubmissions (submitted_by_user_id)',
+  );
+  final i1.Index idxPlaceSubmissionsReviewQueue = i1.Index(
+    'idx_place_submissions_review_queue',
+    'CREATE INDEX idx_place_submissions_review_queue ON PlaceSubmissions (status, created_at)',
+  );
+  final i1.Index idxUserFavoritesUserCreated = i1.Index(
+    'idx_user_favorites_user_created',
+    'CREATE INDEX idx_user_favorites_user_created ON UserFavorites (user_id, created_at)',
+  );
+  final i1.Index idxUserFavoritesPlace = i1.Index(
+    'idx_user_favorites_place',
+    'CREATE INDEX idx_user_favorites_place ON UserFavorites (place_id)',
+  );
+  final i1.Index idxUserHistoriesUserLastViewed = i1.Index(
+    'idx_user_histories_user_last_viewed',
+    'CREATE INDEX idx_user_histories_user_last_viewed ON UserHistories (user_id, last_viewed_at)',
+  );
+  final i1.Index idxUserHistoriesPlace = i1.Index(
+    'idx_user_histories_place',
+    'CREATE INDEX idx_user_histories_place ON UserHistories (place_id)',
+  );
+}
+
+class Shape5 extends i0.VersionedTable {
+  Shape5({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get publicId =>
+      columnsByName['public_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get email =>
+      columnsByName['email']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get role =>
+      columnsByName['role']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get deletedAt =>
+      columnsByName['deleted_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_22(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'public_id',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_23(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'role',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_24(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'deleted_at',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+
+class Shape6 extends i0.VersionedTable {
+  Shape6({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get userId =>
+      columnsByName['user_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get firstName =>
+      columnsByName['first_name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get middleName =>
+      columnsByName['middle_name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get lastName =>
+      columnsByName['last_name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get suffix =>
+      columnsByName['suffix']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get birthDate =>
+      columnsByName['birth_date']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get phone =>
+      columnsByName['phone']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get location =>
+      columnsByName['location']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_25(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'user_id',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+
+class Shape7 extends i0.VersionedTable {
+  Shape7({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get code =>
+      columnsByName['code']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get name =>
+      columnsByName['name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get iconKey =>
+      columnsByName['icon_key']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get sortOrder =>
+      columnsByName['sort_order']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get isActive =>
+      columnsByName['is_active']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_26(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'code',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_27(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'icon_key',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_28(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'sort_order',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL DEFAULT 0',
+      defaultValue: const i1.CustomExpression('0'),
+    );
+i1.GeneratedColumn<int> _column_29(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'is_active',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))',
+      defaultValue: const i1.CustomExpression('1'),
+    );
+
+class Shape8 extends i0.VersionedTable {
+  Shape8({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get publicId =>
+      columnsByName['public_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get ownerUserId =>
+      columnsByName['owner_user_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get categoryCode =>
+      columnsByName['category_code']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get name =>
+      columnsByName['name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<double> get latitude =>
+      columnsByName['latitude']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<double> get longitude =>
+      columnsByName['longitude']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<String> get logoUrl =>
+      columnsByName['logo_url']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get address =>
+      columnsByName['address']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get phone =>
+      columnsByName['phone']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get email =>
+      columnsByName['email']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get source =>
+      columnsByName['source']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get deletedAt =>
+      columnsByName['deleted_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_30(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'owner_user_id',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_31(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'category_code',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_32(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'source',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+
+class Shape9 extends i0.VersionedTable {
+  Shape9({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get publicId =>
+      columnsByName['public_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get placeId =>
+      columnsByName['place_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get isNewListing =>
+      columnsByName['is_new_listing']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get submittedByUserId =>
+      columnsByName['submitted_by_user_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get reviewedByUserId =>
+      columnsByName['reviewed_by_user_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get categoryCode =>
+      columnsByName['category_code']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get name =>
+      columnsByName['name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<double> get latitude =>
+      columnsByName['latitude']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<double> get longitude =>
+      columnsByName['longitude']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<String> get logoUrl =>
+      columnsByName['logo_url']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get address =>
+      columnsByName['address']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get phone =>
+      columnsByName['phone']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get email =>
+      columnsByName['email']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get status =>
+      columnsByName['status']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get reviewedAt =>
+      columnsByName['reviewed_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get rejectionReason =>
+      columnsByName['rejection_reason']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_33(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'place_id',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_34(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'is_new_listing',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL DEFAULT 0 CHECK (is_new_listing IN (0, 1))',
+      defaultValue: const i1.CustomExpression('0'),
+    );
+i1.GeneratedColumn<String> _column_35(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'submitted_by_user_id',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_36(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'reviewed_by_user_id',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_37(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'category_code',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_38(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'status',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_39(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'reviewed_at',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_40(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'rejection_reason',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+
+class Shape10 extends i0.VersionedTable {
+  Shape10({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get userId =>
+      columnsByName['user_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get placeId =>
+      columnsByName['place_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get deletedAt =>
+      columnsByName['deleted_at']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_41(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'place_id',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+
+class Shape11 extends i0.VersionedTable {
+  Shape11({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get userId =>
+      columnsByName['user_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get placeId =>
+      columnsByName['place_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get firstViewedAt =>
+      columnsByName['first_viewed_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get lastViewedAt =>
+      columnsByName['last_viewed_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get viewCount =>
+      columnsByName['view_count']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get deletedAt =>
+      columnsByName['deleted_at']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_42(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'first_viewed_at',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL DEFAULT CURRENT_TIMESTAMP',
+      defaultValue: const i1.CustomExpression('CURRENT_TIMESTAMP'),
+    );
+i1.GeneratedColumn<String> _column_43(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'last_viewed_at',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL DEFAULT CURRENT_TIMESTAMP',
+      defaultValue: const i1.CustomExpression('CURRENT_TIMESTAMP'),
+    );
+i1.GeneratedColumn<int> _column_44(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'view_count',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL DEFAULT 1',
+      defaultValue: const i1.CustomExpression('1'),
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
   required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
+  required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -580,6 +1208,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from3To4(migrator, schema);
         return 4;
+      case 4:
+        final schema = Schema5(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from4To5(migrator, schema);
+        return 5;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -590,10 +1223,12 @@ i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
   required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
+  required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
 }) => i0.VersionedSchema.stepByStepHelper(
   step: migrationSteps(
     from1To2: from1To2,
     from2To3: from2To3,
     from3To4: from3To4,
+    from4To5: from4To5,
   ),
 );

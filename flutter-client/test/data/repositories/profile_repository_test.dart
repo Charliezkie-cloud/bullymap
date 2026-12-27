@@ -1,4 +1,5 @@
 import 'package:bullymap/data/datasources/local/app_database.dart';
+import 'package:bullymap/data/models/enums/user_role.dart';
 import 'package:bullymap/data/models/profile.dart';
 import 'package:bullymap/data/repositories/profile_repository.dart';
 import 'package:drift/drift.dart' show Value;
@@ -35,6 +36,30 @@ void main() {
     );
   }
 
+  Future<void> insertRawProfile({
+    required String email,
+    required DateTime updatedAt,
+    required String firstName,
+  }) async {
+    final id = const Uuid().v7();
+    await db.profileDao.insertProfile(
+      user: UsersCompanion.insert(
+        id: Value(id),
+        email: email,
+        role: UserRole.member,
+        createdAt: Value(updatedAt),
+        updatedAt: Value(updatedAt),
+      ),
+      profile: ProfilesCompanion.insert(
+        userId: id,
+        firstName: firstName,
+        lastName: 'Profile',
+        createdAt: Value(updatedAt),
+        updatedAt: Value(updatedAt),
+      ),
+    );
+  }
+
   test('returns null when no profile is stored', () async {
     expect(await repository.getProfile(), isNull);
   });
@@ -47,10 +72,12 @@ void main() {
     expect(saved.id, isNotNull);
     expect(UuidValue.fromString(saved.id!).version, 7);
 
+    final user = await db.select(db.users).getSingle();
     final row = await db.select(db.profiles).getSingle();
+    expect(user.id, saved.id);
+    expect(user.email, 'juan@example.com');
     expect(row.firstName, 'Juan');
     expect(row.lastName, 'Dela Cruz');
-    expect(row.email, 'juan@example.com');
     expect(row.phone, '09171234567');
     expect(row.location, 'Cebu City');
     expect(row.createdAt, isNotNull);
@@ -86,10 +113,11 @@ void main() {
       ),
     );
 
+    final user = await db.select(db.users).getSingle();
     final row = await db.select(db.profiles).getSingle();
     expect(row.firstName, 'Juan');
     expect(row.lastName, 'Dela Cruz');
-    expect(row.email, 'a@b.co');
+    expect(user.email, 'a@b.co');
   });
 
   test('updates an existing profile and keeps its id', () async {
@@ -100,28 +128,25 @@ void main() {
 
     expect(updated.id, saved.id);
 
+    final user = await db.select(db.users).getSingle();
     final row = await db.select(db.profiles).getSingle();
-    expect(row.id, saved.id);
+    expect(user.id, saved.id);
+    expect(row.userId, saved.id);
     expect(row.lastName, 'Santos');
     expect(row.location, 'Manila');
+    expect(await db.select(db.users).get(), hasLength(1));
   });
 
   test('returns the most recently updated profile', () async {
-    await db.profileDao.insert(
-      ProfilesCompanion.insert(
-        firstName: 'Old',
-        lastName: 'Profile',
-        email: 'old@example.com',
-        updatedAt: Value(DateTime(2024, 1, 1)),
-      ),
+    await insertRawProfile(
+      email: 'old@example.com',
+      firstName: 'Old',
+      updatedAt: DateTime.utc(2024, 1, 1),
     );
-    await db.profileDao.insert(
-      ProfilesCompanion.insert(
-        firstName: 'New',
-        lastName: 'Profile',
-        email: 'new@example.com',
-        updatedAt: Value(DateTime(2024, 2, 1)),
-      ),
+    await insertRawProfile(
+      email: 'new@example.com',
+      firstName: 'New',
+      updatedAt: DateTime.utc(2024, 2, 1),
     );
 
     final loaded = await repository.getProfile();

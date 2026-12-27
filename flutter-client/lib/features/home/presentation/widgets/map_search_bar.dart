@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:bullymap/core/services/location_service.dart';
-import 'package:bullymap/data/repositories/custom_location_repository.dart';
+import 'package:bullymap/data/repositories/place_repository.dart';
 import 'package:bullymap/features/home/data/services/location_search_service.dart';
 import 'package:bullymap/features/home/data/models/location_suggestion.dart';
 import 'package:bullymap/features/home/data/models/pinned_location.dart';
@@ -269,9 +269,7 @@ class _MapSearchBarState extends State<MapSearchBar> {
     final loader = widget.loadCategoryPlaces;
     if (loader != null) return loader(category.label);
 
-    return CustomLocationRepository.instance.getLocationsByCategory(
-      category.label,
-    );
+    return PlaceRepository.instance.getLocalPlacesByCategory(category.label);
   }
 
   Future<bool> _hasCategoryPlaces(MapCategory category) async {

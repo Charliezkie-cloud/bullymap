@@ -4,7 +4,6 @@ import 'package:bullymap/data/repositories/profile_repository.dart';
 import 'package:bullymap/data/repositories/saved_place_repository.dart';
 import 'package:bullymap/features/profile/presentation/screens/places_screen.dart';
 import 'package:bullymap/features/profile/presentation/screens/profile_screen.dart';
-import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,7 +15,7 @@ void main() {
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
-    places = SavedPlaceRepository(db.profileDao, db.historyDao, db.favoriteDao);
+    places = SavedPlaceRepository(db);
     profiles = ProfileRepository(db.profileDao);
   });
 
@@ -30,21 +29,23 @@ void main() {
         email: 'juan@example.com',
       ),
     );
-    await db.favoriteDao.insert(
-      FavoritesCompanion.insert(
-        name: 'Mango Eatery',
-        address: const Value('123 Mango Avenue'),
-        latitude: 10.3157,
-        longitude: 123.8854,
-      ),
+    await places.toggleFavorite(
+      name: 'Mango Eatery',
+      address: '123 Mango Avenue',
+      latitude: 10.3157,
+      longitude: 123.8854,
     );
-    await db.historyDao.recordVisit(
-      HistoryCompanion.insert(
-        name: 'Skeleton Market',
-        latitude: 1,
-        longitude: 1,
-      ),
+    await places.recordVisit(
+      name: 'Skeleton Market',
+      latitude: 1,
+      longitude: 1,
     );
+  }
+
+  Future<List<UserFavoriteRow>> activeFavorites() {
+    return (db.select(
+      db.userFavorites,
+    )..where((favorite) => favorite.deletedAt.isNull())).get();
   }
 
   Future<void> useLargeSurface(WidgetTester tester) async {
@@ -79,7 +80,7 @@ void main() {
     expect(find.text('Mango Eatery'), findsNothing);
     expect(find.text('No favorite places yet.'), findsOneWidget);
     expect(find.text('Removed from favorites'), findsOneWidget);
-    expect(await db.select(db.favorites).get(), isEmpty);
+    expect(await activeFavorites(), isEmpty);
 
     await disposeTree(tester);
   });
@@ -111,7 +112,7 @@ void main() {
     expect(find.text('Mango Eatery'), findsNothing);
     expect(find.text('Skeleton Market'), findsOneWidget);
     expect(find.text('Removed from favorites'), findsOneWidget);
-    expect(await db.select(db.favorites).get(), isEmpty);
+    expect(await activeFavorites(), isEmpty);
 
     await disposeTree(tester);
   });

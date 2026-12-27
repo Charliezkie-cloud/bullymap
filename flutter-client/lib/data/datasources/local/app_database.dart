@@ -1,21 +1,37 @@
 import 'package:bullymap/data/datasources/local/app_database.steps.dart';
-import 'package:bullymap/data/datasources/local/custom_location_dao.dart';
-import 'package:bullymap/data/datasources/local/favorite_dao.dart';
-import 'package:bullymap/data/datasources/local/history_dao.dart';
+import 'package:bullymap/data/datasources/local/place_dao.dart';
 import 'package:bullymap/data/datasources/local/profile_dao.dart';
-import 'package:bullymap/data/models/custom_locations.dart';
-import 'package:bullymap/data/models/favorites.dart';
-import 'package:bullymap/data/models/history.dart';
+import 'package:bullymap/data/datasources/local/user_favorite_dao.dart';
+import 'package:bullymap/data/datasources/local/user_history_dao.dart';
+import 'package:bullymap/data/models/categories.dart';
+import 'package:bullymap/data/models/category_seeds.dart';
+import 'package:bullymap/data/models/enums/place_source.dart';
+import 'package:bullymap/data/models/enums/place_submission_status.dart';
+import 'package:bullymap/data/models/enums/user_role.dart';
+import 'package:bullymap/data/models/place_submissions.dart';
+import 'package:bullymap/data/models/places.dart';
 import 'package:bullymap/data/models/profiles.dart';
+import 'package:bullymap/data/models/user_favorites.dart';
+import 'package:bullymap/data/models/user_histories.dart';
+import 'package:bullymap/data/models/users.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 part 'app_database.g.dart';
+part 'app_database_v4_to_v5.dart';
 
 @DriftDatabase(
-  tables: [CustomLocations, Profiles, History, Favorites],
-  daos: [CustomLocationDao, ProfileDao, HistoryDao, FavoriteDao],
+  tables: [
+    Users,
+    Profiles,
+    Categories,
+    Places,
+    PlaceSubmissions,
+    UserFavorites,
+    UserHistories,
+  ],
+  daos: [PlaceDao, ProfileDao, UserFavoriteDao, UserHistoryDao],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
@@ -27,12 +43,15 @@ class AppDatabase extends _$AppDatabase {
   static AppDatabase get instance => _instance ??= AppDatabase();
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration {
     return MigrationStrategy(
-      onCreate: (m) => m.createAll(),
+      onCreate: (m) async {
+        await m.createAll();
+        await _seedCategories();
+      },
       onUpgrade: stepByStep(
         from1To2: (m, schema) async {
           await m.createTable(schema.profiles);
@@ -64,8 +83,34 @@ class AppDatabase extends _$AppDatabase {
           await m.createIndex(schema.idxFavoritesPlace);
           await m.createIndex(schema.idxFavoritesCreated);
         },
+        from4To5: (m, _) => _migrateV4ToV5(m),
       ),
+      beforeOpen: (details) async {
+        await customStatement('PRAGMA foreign_keys = ON');
+      },
     );
+  }
+
+  Future<void> _seedCategories() async {
+    final now = DateTime.now().toUtc();
+    await batch((batch) {
+      batch.insertAll(
+        categories,
+        categorySeeds
+            .map(
+              (seed) => CategoriesCompanion.insert(
+                code: seed.code,
+                name: seed.name,
+                iconKey: Value(seed.iconKey),
+                sortOrder: Value(seed.sortOrder),
+                createdAt: Value(now),
+                updatedAt: Value(now),
+              ),
+            )
+            .toList(),
+        mode: InsertMode.insertOrIgnore,
+      );
+    });
   }
 
   static QueryExecutor _openConnection() {

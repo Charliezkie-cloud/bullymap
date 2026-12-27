@@ -4,6 +4,7 @@ part of 'profile_dao.dart';
 
 // ignore_for_file: type=lint
 mixin _$ProfileDaoMixin on DatabaseAccessor<AppDatabase> {
+  $UsersTable get users => attachedDatabase.users;
   $ProfilesTable get profiles => attachedDatabase.profiles;
   ProfileDaoManager get managers => ProfileDaoManager(this);
 }
@@ -11,6 +12,8 @@ mixin _$ProfileDaoMixin on DatabaseAccessor<AppDatabase> {
 class ProfileDaoManager {
   final _$ProfileDaoMixin _db;
   ProfileDaoManager(this._db);
+  $$UsersTableTableManager get users =>
+      $$UsersTableTableManager(_db.attachedDatabase, _db.users);
   $$ProfilesTableTableManager get profiles =>
       $$ProfilesTableTableManager(_db.attachedDatabase, _db.profiles);
 }

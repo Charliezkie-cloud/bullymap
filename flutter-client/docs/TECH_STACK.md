@@ -19,13 +19,13 @@ Versions are the constraints declared in `pubspec.yaml`; `pubspec.lock` has the 
 | Turn-by-turn | Custom code, no Navigation SDK | `NavigationController`, HUD widgets, recorded audio |
 | State management | No package | Static controller classes exposing `ValueNotifier`s |
 | Routing (screens) | `go_router` `^18.1.3` | `StatefulShellRoute` for Home/Profile/Settings, plus Intro and Error |
-| Local database | `drift` `^2.24.2`, `drift_flutter` `^0.2.4` | SQLite tables for custom locations and profile; schema v2 |
+| Local database | `drift` `^2.24.2`, `drift_flutter` `^0.2.4` | Backend-shaped SQLite cache (`Users`, `Profiles`, `Categories`, `Places`, `PlaceSubmissions`, `UserFavorites`, `UserHistories`); schema v5 |
 | DB codegen | `drift_dev` `^2.24.2`, `build_runner` `^2.4.15` (dev) | `*.g.dart`, schema exports, migration tests |
 | Preferences | `shared_preferences` `^2.5.3` | Theme mode, voice language, voice id |
 | Voice input | `speech_to_text` `^7.5.0` | Voice search in the map search bar |
 | Audio playback | `audioplayers` `^6.8.1` | Pre-recorded navigation prompts |
 | SVG assets | `flutter_svg` `^2.3.2` | Pins, navigation puck, map-style previews |
-| IDs | `uuid` `^4.6.0` | Profile primary keys (UUID v7) |
+| IDs | `uuid` `^4.6.0` | Local primary keys and offline drafts (UUID v7) |
 | Native bridge | `MethodChannel('bullymap/pip')` | Android picture-in-picture (`MainActivity.kt`) |
 | Backend | ASP.NET Core Web API (.NET 11) in `../../backend/` | Server API for accounts, categories, places, and place submissions; client integration pending |
 

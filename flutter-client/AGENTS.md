@@ -160,13 +160,13 @@ Versions are the constraints declared in `pubspec.yaml`; `pubspec.lock` has the 
 | Turn-by-turn | Custom code, no Navigation SDK | `NavigationController`, HUD widgets, recorded audio |
 | State management | No package | Static controller classes exposing `ValueNotifier`s |
 | Routing (screens) | `go_router` `^18.1.3` | `StatefulShellRoute` for Home/Profile/Settings, plus Intro and Error |
-| Local database | `drift` `^2.24.2`, `drift_flutter` `^0.2.4` | SQLite tables for custom locations and profile; schema v2 |
+| Local database | `drift` `^2.24.2`, `drift_flutter` `^0.2.4` | Backend-shaped SQLite cache (`Users`, `Profiles`, `Categories`, `Places`, `PlaceSubmissions`, `UserFavorites`, `UserHistories`); schema v5 |
 | DB codegen | `drift_dev` `^2.24.2`, `build_runner` `^2.4.15` (dev) | `*.g.dart`, schema exports, migration tests |
 | Preferences | `shared_preferences` `^2.5.3` | Theme mode, voice language, voice id |
 | Voice input | `speech_to_text` `^7.5.0` | Voice search in the map search bar |
 | Audio playback | `audioplayers` `^6.8.1` | Pre-recorded navigation prompts |
 | SVG assets | `flutter_svg` `^2.3.2` | Pins, navigation puck, map-style previews |
-| IDs | `uuid` `^4.6.0` | Profile primary keys (UUID v7) |
+| IDs | `uuid` `^4.6.0` | Local primary keys and offline drafts (UUID v7) |
 | Native bridge | `MethodChannel('bullymap/pip')` | Android picture-in-picture (`MainActivity.kt`) |
 | Backend | ASP.NET Core Web API (.NET 11) in `../backend/` | Server API for accounts, categories, places, and place submissions; client integration pending |
 
@@ -235,17 +235,31 @@ lib/
 │   └── utils/svg_utils.dart             # SVG -> PNG bytes for map annotations
 ├── data/                                # data shared by more than one feature
 │   ├── datasources/local/
-│   │   ├── app_database.dart            # Drift DB, schema v2, migration, queries
+│   │   ├── app_database.dart            # Drift DB, schema v5, migration, queries
+│   │   ├── app_database_v4_to_v5.dart   # one-time normalized backfill
 │   │   ├── app_database.g.dart          # GENERATED: never edit
-│   │   └── app_database.steps.dart      # GENERATED migrations: never edit
+│   │   ├── app_database.steps.dart      # GENERATED migrations: never edit
+│   │   ├── place_dao.dart               # Places and Categories
+│   │   ├── profile_dao.dart             # Users and Profiles
+│   │   ├── user_favorite_dao.dart       # UserFavorites
+│   │   └── user_history_dao.dart        # UserHistories
 │   ├── models/
-│   │   ├── custom_locations.dart        # CustomLocations Drift table
+│   │   ├── categories.dart              # Categories Drift table
+│   │   ├── category_seeds.dart          # Existing category codes and labels
+│   │   ├── places.dart                  # Places Drift table
+│   │   ├── place_submissions.dart       # PlaceSubmissions Drift table
 │   │   ├── profiles.dart                # Profiles Drift table
-│   │   └── profile.dart                 # Profile domain model
+│   │   ├── users.dart                   # Users Drift table
+│   │   ├── user_favorites.dart          # UserFavorites Drift table
+│   │   ├── user_histories.dart          # UserHistories Drift table
+│   │   ├── enums/                       # UserRole, PlaceSubmissionStatus, PlaceSource
+│   │   ├── profile.dart                 # Profile domain model
+│   │   └── saved_place.dart             # SavedPlace presentation projection
 │   └── repositories/
-│       ├── custom_location_repository.dart
+│       ├── place_repository.dart        # Local advertised places
 │       ├── preferences_repository.dart  # shared_preferences keys
-│       └── profile_repository.dart
+│       ├── profile_repository.dart
+│       └── saved_place_repository.dart  # Favorites and history projections
 ├── features/
 │   ├── error/presentation/screens/
 │   │   ├── no_mapbox_token_screen.dart
@@ -297,7 +311,7 @@ assets/
 └── images/map/                           # pins, puck, style previews (SVG)
 
 test/                                     # mirrors lib/, plus test/drift migrations
-drift_schemas/app_database/               # exported Drift schema v1, v2
+drift_schemas/app_database/               # exported Drift schema v1–v5
 android/, ios/                            # native projects (Android PiP in MainActivity.kt)
 docs/                                     # these docs + performance notes
 ```
@@ -320,7 +334,7 @@ docs/                                     # these docs + performance notes
 | Voice prompt audio and voice choice | `.../data/services/navigation_voice_service.dart`, `lib/core/services/voice_preferences.dart`, `assets/audio/` |
 | Android picture-in-picture | `lib/core/services/pip_service.dart`, `android/app/src/main/kotlin/com/example/bullymap/MainActivity.kt` |
 | Profile read/write and edit form | `lib/features/profile/`, `lib/data/repositories/profile_repository.dart` |
-| Advertised/custom places | `lib/features/home/presentation/screens/advertise_location_screen.dart`, `lib/data/repositories/custom_location_repository.dart` |
+| Advertised/custom places | `lib/features/home/presentation/screens/advertise_location_screen.dart`, `lib/data/repositories/place_repository.dart` |
 | DB schema, queries, migrations | `lib/data/datasources/local/app_database.dart`, `drift_schemas/`, `test/drift/` |
 | Theme colors and modes | `lib/core/theme/` |
 | Settings sections | `lib/features/settings/presentation/` |
@@ -350,7 +364,7 @@ docs/                                     # these docs + performance notes
 
 - Direction: `presentation → controllers → data/services, data/repositories → datasources`. Feature-specific data lives under that feature; only data used by 2+ features goes in `lib/data/`.
 - HTTP, JSON parsing, and tokens stay in `data/services/` and `core/config/`. Widgets call controllers, services, or repositories; they never build `Uri.https` or call `jsonDecode`.
-- Features do not import each other's folders. Existing seams to know about (do not copy them): `data/repositories/custom_location_repository.dart` imports `features/home/data/models/pinned_location.dart`, and `widgets/main_navigation_scaffold.dart` listens to `NavigationController`. Put new shared code in `lib/data`, `lib/core`, or `lib/widgets`.
+- Features do not import each other's folders. Existing seams to know about (do not copy them): `data/repositories/place_repository.dart` imports `features/home/data/models/pinned_location.dart`, and `widgets/main_navigation_scaffold.dart` listens to `NavigationController`. Put new shared code in `lib/data`, `lib/core`, or `lib/widgets`.
 - There is no `domain/` layer and no `shared/` folder. There is no Riverpod/BLoC; follow the static-controller pattern in §2.
 - Generated files (`*.g.dart`, `*.steps.dart`, `GeneratedPluginRegistrant.*`) are never edited by hand.
 - Authentication and the backend are the ASP.NET Core Web API in `../backend/` (§2). The Flutter client is local-only today: profile and advertised places stay in the on-device Drift database until client integration is added.

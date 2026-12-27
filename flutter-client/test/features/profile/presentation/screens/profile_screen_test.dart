@@ -40,10 +40,10 @@ class _FlakyRepository extends ProfileRepository {
 
 class _FakePlacesRepository extends SavedPlaceRepository {
   _FakePlacesRepository(
-    AppDatabase database, {
+    super.database, {
     this.favorites = const [],
     this.history = const [],
-  }) : super(database.profileDao, database.historyDao, database.favoriteDao);
+  });
 
   final List<SavedPlace> favorites;
   final List<SavedPlace> history;
@@ -330,9 +330,10 @@ void main() {
     expect(find.text('Juan Dela Cruz'), findsOneWidget);
     expect(find.text('Edit Profile'), findsOneWidget);
 
+    final user = await db.select(db.users).getSingle();
     final row = await db.select(db.profiles).getSingle();
     expect(row.firstName, 'Juan');
-    expect(row.email, 'juan@example.com');
+    expect(user.email, 'juan@example.com');
   });
 
   testWidgets('editing the profile updates the card and the row', (
