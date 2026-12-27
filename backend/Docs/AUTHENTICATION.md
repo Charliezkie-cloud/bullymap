@@ -4,15 +4,16 @@ Authentication is implemented by `AuthService` and uses password credentials wit
 
 ## Implementation Rules
 
-- `AuthService` owns validation, password hashing, user/profile creation, login verification, and token issuance. The controller only maps results to HTTP.
-- Registration creates one `User` and one `Profile` in a single `SaveChangesAsync` call. It always assigns `Member`; roles never come from the request.
+- `AuthService` owns registration and login, including password hashing, user/profile creation, login verification, and token issuance. `ProfileService` reuses `AccountValidation` and `PasswordHasher<User>` for Admin account creation, profile updates, and account email/password changes. Controllers only map results to HTTP.
+- Registration creates one `User` and one `Profile` in a single `SaveChangesAsync` call. It always assigns `Member`; roles never come from the request. Admin account creation through the profiles endpoint follows the same rule.
 - Passwords are hashed with the framework `PasswordHasher<User>`. Login accepts the same password without trimming and rehashes when requested.
-- Tokens are HS256 JWTs with the public UUIDv7 as `sub`, plus `email`, `role`, and `jti`. They expire after the configured lifetime; there are no refresh tokens, revocation, email verification, or password recovery.
+- Tokens are HS256 JWTs with the public UUIDv7 as `sub`, plus `email`, `role`, and `jti`. They expire after the configured lifetime; there are no refresh tokens, revocation, email verification, or password recovery. Changing an email or password through the profiles endpoint does not revoke existing access tokens; the `email` claim reflects the email at token issuance.
 - Access tokens are returned only in the response body. Signing keys and passwords must never be logged, committed, or returned.
 - The signing key is read from `Jwt:SigningKey` through environment configuration/user secrets and must be at least 32 bytes. Issuer, audience, and access-token minutes are non-secret settings in `appsettings.json`. Startup fails when required JWT settings are invalid.
 - Auth endpoints have a fixed-window limit of 10 requests per minute per connection IP.
-- Registration trims strings and rejects invalid characters instead of stripping them. Unicode letters and combining marks, spaces, apostrophes, hyphens, and periods are allowed in names; digits, emoji, and other symbols are rejected. Suffix must be blank or one of `Jr.`, `Sr.`, `II`, `III`, `IV`, or `V`. Email is a practical ASCII address with no consecutive/leading/trailing local-part dots. Phone must be E.164. Location allows letters, digits, spaces, comma, period, apostrophe, hyphen, slash, and `#`. Passwords are never character-filtered.
-- There is no server profile-update endpoint; the Flutter profile screen remains local.
+- Account field input is trimmed and rejects invalid characters instead of stripping them. Unicode letters and combining marks, spaces, apostrophes, hyphens, and periods are allowed in names; digits, emoji, and other symbols are rejected. Suffix must be blank or one of `Jr.`, `Sr.`, `II`, `III`, `IV`, or `V`. Email is a practical ASCII address with no consecutive/leading/trailing local-part dots, case-folded to lowercase. Phone must be E.164. Location allows letters, digits, spaces, comma, period, apostrophe, hyphen, slash, and `#`. Passwords are never character-filtered.
+- A Member changing their password through the profile endpoint must verify the current password; an Admin may set a new password without it. Email changes must remain unique among active accounts.
+- Profile reads, updates, email/password changes, Admin account creation, and account soft-deletion are served by `/api/profiles`; see [API Endpoints](API_ENDPOINTS.md) and [Authorization](AUTHORIZATION.md). The Flutter profile screen remains local for now and does not call these endpoints.
 
 ## Related Documentation
 

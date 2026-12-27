@@ -18,7 +18,7 @@ Run these commands from the `backend` directory.
 - There is no `.editorconfig`. Existing files use 2-space indentation, and formatter defaults may not match that style. Match the surrounding style by hand and do not run a repo-wide format as part of an unrelated change.
 - `backend.Tests` is the automated test project. Add tests for new endpoint contracts, validation, authorization, and failure paths; see [Testing](TESTING.md).
 
-Build after every code change, and exercise changed endpoints with `backend.http` or an HTTP client.
+Build after every code change, and exercise changed endpoints with the request files under `HTTP/` or an HTTP client.
 
 ## Related Documentation
 

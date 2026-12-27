@@ -11,6 +11,14 @@ This page documents the current HTTP endpoints and their observable behavior. Au
 - `POST /api/auth/register` → `201 Created` with a JWT and the new user/profile; validation failures return `400`, an active duplicate email returns `409`.
 - `POST /api/auth/login` → `200 OK` with the same JWT response shape; missing fields return `400`, bad or deleted credentials return one generic `401`.
 
+## Profiles
+
+- `GET /api/profiles` → `200 OK` with active profiles ordered by last name, then first name, then user public ID. Members receive only their own profile; Admins receive every active profile.
+- `GET /api/profiles/{userPublicId}` → `200 OK` for an Admin or the profile's owner. A Member requesting another user's profile receives `404`. Soft-deleted accounts return `404`.
+- `POST /api/profiles` → `201 Created` for an Admin, creating a `User` and its `Profile` in one save. The new account always has the `Member` role and a new UUIDv7 public ID. Validation failures return `400`, and an active duplicate email returns `409`.
+- `PUT /api/profiles/{userPublicId}` → `200 OK` for an Admin or the profile's owner. The request replaces the mutable profile fields: `firstName` and `lastName` are required, and a null `middleName`, `suffix`, `birthDate`, `phone`, or `location` clears it. Optional `email` and `newPassword` change the account credentials when supplied and are preserved when omitted; email is case-folded and must remain unique among active accounts. A Member changing the password must supply the matching `currentPassword`; an Admin may reset a password without it. Supplying `currentPassword` without `newPassword` returns `400`, and `Role` is not editable here. Returns `400` for validation or a missing or incorrect current password, `404` when the account is absent, soft-deleted, or belongs to another user for a Member, and `409` for a duplicate email or concurrent change. Existing access tokens stay valid after an email or password change; the next login uses the new credentials.
+- `DELETE /api/profiles/{userPublicId}` → `204 No Content` for an Admin or the profile's owner. Soft-deletes the account by setting `Users.DeletedAt`, which stops login and hides the profile while retaining the profile row; the email becomes available to a new registration. A Member targeting another user's profile receives `404`. Returns `404` when absent or already deleted, and `409` for concurrent changes.
+
 ## Categories
 
 - `GET /api/categories` → `200 OK` with active categories ordered by `SortOrder`, then `Name`, then `Code`. `includeInactive=true` includes inactive categories. Both Members and Admins can read.
@@ -63,7 +71,7 @@ This page documents the current HTTP endpoints and their observable behavior. Au
 - The health endpoint is a normal controller action. It is not ASP.NET Core Health Checks; `AddHealthChecks()` and `MapHealthChecks()` are not used.
 - Create and update routes select JSON or multipart by `Content-Type`. Multipart accepts one optional file part named `file`; a logo can be only JPEG, PNG, or WebP up to 5 MiB. JSON requests preserve an existing logo and cannot upload one. See [Image Storage](IMAGE_STORAGE.md) for processing, safe deletion, and AWS setup.
 - Logo responses expose `logoUrl`, never the raw storage key. The upload/file parts have no client-supplied key field.
-- `backend.http` contains auth, category, place, place submission, history, favorite, and logo examples plus a leftover `/weatherforecast/` request from the template. That endpoint does not exist.
+- The [HTTP/](../HTTP/) folder contains one `.http` file per controller (`Auth.http`, `Profiles.http`, `Categories.http`, `Places.http`, `PlaceSubmissions.http`, `History.http`, `Favorites.http`, and `Health.http`) plus `OpenApi.http` for the document endpoint. The obsolete `/weatherforecast/` template request was not carried over. Each file declares the variables it uses, and the logo examples reference the sample image relative to the HTTP file.
 
 ## Related Documentation
 

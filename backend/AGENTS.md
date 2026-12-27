@@ -17,7 +17,7 @@ The official backend documentation is in [Docs/README.md](Docs/README.md). The r
 ## Agent Expectations
 
 - Treat source code, configuration, and migrations as the source of truth for current behavior. Do not describe planned database features as implemented.
-- Build after every code change, and exercise changed endpoints with `backend.http` or an HTTP client.
+- Build after every code change, and exercise changed endpoints with the request files under `HTTP/` or an HTTP client.
 - Do not run a repo-wide format for an unrelated change. There is no `.editorconfig`, and existing code uses 2-space indentation.
 - Automated tests live in `backend.Tests` (`dotnet test` from `backend`). Use the fake `IImageStorage` and in-memory data for new tests; do not require live AWS or SQL Server.
 - Update the affected pages under `Docs/` whenever the API surface, pipeline, dependencies, structure, schema, or conventions change. Add or rename documents in the [documentation index](Docs/README.md).

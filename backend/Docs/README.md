@@ -63,5 +63,5 @@ When behavior and documentation disagree, fix the affected document in the same 
 ## Related Resources
 
 - [Backend README](../README.md): setup, configuration, feature summary, and project status
-- [backend.http](../backend.http): ready-made local requests for auth, categories, places, submissions, logos, history, and favorites
+- [HTTP request files](../HTTP/): per-controller local requests for auth, profiles, categories, places, submissions, history, favorites, health, and the OpenAPI document
 - [ASP.NET Core documentation](https://learn.microsoft.com/en-us/aspnet/core/?view=aspnetcore-11.0)

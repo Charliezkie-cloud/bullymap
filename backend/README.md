@@ -17,15 +17,18 @@ Server-side API and database for the Bully Map mobile navigation app.
 
 ## About
 
-Bully Map is a mobile navigation app for iOS and Android where the voice guidance bullies you in English, Tagalog, and Cebuano. The Flutter client keeps its data on the device today. This backend is the server-side home for accounts, categories, places, business submissions, favorites, and viewed-place history.
+Bully Map is a mobile navigation app for iOS and Android where the voice guidance bullies you in English, Tagalog, and Cebuano. The Flutter client keeps its data on the device today. This backend is the server-side home for accounts, profiles, categories, places, business submissions, favorites, and viewed-place history.
 
-Accounts and sign-in are live. So are categories, places, business submissions, viewed-place history, and favorites: signed-in users can browse, save and remove their own favorites, record views, and clear their own history; admins can manage the catalog, review submissions, manage history, and manage every user's favorites. Place and submission logos can be uploaded through the API to private S3 storage and are returned as CloudFront URLs. Upload UI and syncing with the mobile app are still to come. The official backend documentation starts at [Docs/README.md](Docs/README.md); the full database design, including what is still planned, is in [Docs/DATABASE_DESIGN.md](Docs/DATABASE_DESIGN.md).
+Accounts and sign-in are live. So are profiles, categories, places, business submissions, viewed-place history, and favorites: signed-in users can browse, manage their own profile and account email/password, save and remove their own favorites, record views, and clear their own history; admins can manage the catalog, profiles, review submissions, manage history, and manage every user's favorites. Place and submission logos can be uploaded through the API to private S3 storage and are returned as CloudFront URLs. Upload UI and syncing with the mobile app are still to come. The official backend documentation starts at [Docs/README.md](Docs/README.md); the full database design, including what is still planned, is in [Docs/DATABASE_DESIGN.md](Docs/DATABASE_DESIGN.md).
 
 This project is client work. The source code is closed.
 
 ## Features
 
 - Create an account and sign in with an email and password
+- Read and update your own profile, including your account email and password
+- Soft delete your own account
+- Admins can create, read, update, and delete profiles
 - Browse categories and places as a signed-in user
 - Save, read, restore, and remove favorite places
 - Clear your own favorites
@@ -47,6 +50,10 @@ This project is client work. The source code is closed.
 
 | Action | Member | Admin |
 |---|---|---|
+| Read a profile | Own account | All accounts |
+| Update a profile, email, and password | Own account | Any account |
+| Create a profile and account | No | Yes |
+| Delete an account (soft delete) | Own account | Any account |
 | Browse categories and places | Yes | Yes |
 | Manage categories and catalog places | No | Yes |
 | Upload or remove a place logo | No | Yes |
@@ -95,13 +102,13 @@ DTOs/                     Request and response shapes, grouped by feature
 Data/                     Database context and entity configurations
 Middleware/               Custom request middleware
 Models/                   Entities and enums for the database design
-Services/                 Application logic, S3 storage, image validation, auth, categories, places, submissions, history, and favorites
+Services/                 Application logic, S3 storage, image validation, auth, profiles, categories, places, submissions, history, and favorites
 Properties/               Local launch profiles
 Docs/                     Official backend documentation
 Migrations/               Database schema changes
 appsettings.json          Base configuration
 appsettings.Development.json  Development settings
-backend.http              Ready-made requests for local testing
+HTTP/                     Per-controller .http request files for local testing
 backend.csproj            Project and package references
 backend.slnx              Solution file
 ../backend.Tests/         Automated tests with fake storage and in-memory data
@@ -130,7 +137,7 @@ Access to this repository is restricted to the client and authorized developers.
    ```bash
    dotnet run --launch-profile http
    ```
-5. Open `http://localhost:5194/api/health` to confirm it is running. The `backend.http` file has example requests for auth, categories, places, submissions, logos, history, and favorites. Run the tests with `dotnet test`; they do not need AWS or SQL Server.
+5. Open `http://localhost:5194/api/health` to confirm it is running. The `HTTP/` folder has per-controller example requests for auth, profiles, categories, places, submissions (including logos), history, favorites, health, and the OpenAPI document. Run the tests with `dotnet test`; they do not need AWS or SQL Server.
 
 The HTTPS profile runs on `https://localhost:7052` and also listens on `http://localhost:5194`.
 
@@ -147,6 +154,8 @@ The JWT signing key is required at startup. The local launch profiles include a 
 ## Data and Moderation
 
 The database is designed around accounts, not the device. Each signed-in user has one profile and owns their own favorites and viewed-place history. A user's email is their account email and profile email in one.
+
+Profiles are addressed by the user's public ID. Members can read, update, and soft delete only their own profile and account; admins have full CRUD access. Updating a profile also changes the account email and password when those optional fields are supplied: a member changing the password must confirm the current one, while an admin can reset it. Deleting an account sets `Users.DeletedAt`, which stops login and hides the profile while retaining the profile row.
 
 Categories are reference data managed by admins. Each has a stable code, a display name, an icon key, and a sort order. Admins can rename and reorder them, but the code never changes. Categories in use are deactivated instead of deleted.
 
@@ -168,7 +177,7 @@ Public identifiers are UUIDv7, generated by the API. Internal numeric IDs stay i
 
 Status: In development.
 
-Accounts, categories, places, place submissions, admin review, history, favorites, and API-managed logo uploads work end to end. The mobile client's logo upload UI and sync, email verification, password recovery, refresh tokens, and category seed data are still to come. Automated tests cover the backend, including image validation and the upload lifecycle.
+Accounts, profiles, categories, places, place submissions, admin review, history, favorites, and API-managed logo uploads work end to end. The mobile client's logo upload UI and sync, email verification, password recovery, refresh tokens, and category seed data are still to come. Automated tests cover the backend, including image validation and the upload lifecycle.
 
 ## License
 

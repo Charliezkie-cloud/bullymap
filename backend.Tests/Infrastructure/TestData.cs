@@ -1,5 +1,6 @@
 using backend.Data;
 using backend.Models;
+using Microsoft.AspNetCore.Identity;
 
 namespace backend.Tests.Infrastructure
 {
@@ -17,6 +18,40 @@ namespace backend.Tests.Infrastructure
         Email = $"{Guid.NewGuid():N}@example.com",
         PasswordHash = "test-password-hash",
         Role = role,
+        CreatedAt = now,
+        UpdatedAt = now
+      };
+
+      dbContext.Users.Add(user);
+      await dbContext.SaveChangesAsync();
+      return user;
+    }
+
+    public static async Task<User> AddUserWithProfileAsync(
+      ApplicationDbContext dbContext,
+      string? email = null,
+      string password = "Example-pass-2026!",
+      UserRole role = UserRole.Member,
+      Guid? publicId = null)
+    {
+      var now = DateTime.UtcNow;
+      var user = new User
+      {
+        PublicId = publicId ?? Guid.CreateVersion7(),
+        Email = email ?? $"{Guid.NewGuid():N}@example.com",
+        Role = role,
+        CreatedAt = now,
+        UpdatedAt = now
+      };
+      user.PasswordHash = new PasswordHasher<User>().HashPassword(user, password);
+      user.Profile = new Profile
+      {
+        FirstName = "Test",
+        MiddleName = "Profile",
+        LastName = "User",
+        BirthDate = new DateOnly(1998, 5, 20),
+        Phone = "+639171234567",
+        Location = "Cebu City",
         CreatedAt = now,
         UpdatedAt = now
       };
