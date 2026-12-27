@@ -1,0 +1,7 @@
+@backend_HostAddress = https://localhost:7052
+
+#===== OPENAPI DOCUMENT =====
+
+# Available only in the Development environment.
+GET {{backend_HostAddress}}/openapi/v1.json
+Accept: application/json

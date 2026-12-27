@@ -1,0 +1,77 @@
+@backend_HostAddress = https://localhost:7052
+@memberAccessToken = replace-with-member-access-token
+@adminAccessToken = replace-with-admin-access-token
+@placePublicId = replace-with-place-public-id
+@favoriteUserPublicId = replace-with-user-public-id
+@otherUserPublicId = replace-with-other-user-public-id
+
+#===== FAVORITES CONTROLLER =====
+
+# Members save only for their own account unless userPublicId is supplied and
+# matches theirs. Admins may target another active user.
+POST {{backend_HostAddress}}/api/favorites
+Authorization: Bearer {{memberAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "placePublicId": "{{placePublicId}}"
+}
+
+###
+
+# Saving an already-active favorite is idempotent and returns 200 OK.
+# Members see only their own favorites; Admins see every user's rows.
+# includeDeleted=true includes tombstones; rows for soft-deleted places
+# are always omitted.
+GET {{backend_HostAddress}}/api/favorites?includeDeleted=true
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json
+
+###
+
+# Read one favorite by the user's and place's public IDs.
+GET {{backend_HostAddress}}/api/favorites/{{favoriteUserPublicId}}/{{placePublicId}}
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json
+
+###
+
+# Admins may save a favorite for another active user.
+POST {{backend_HostAddress}}/api/favorites
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "placePublicId": "{{placePublicId}}",
+  "userPublicId": "{{otherUserPublicId}}"
+}
+
+###
+
+# PUT toggles the favorite tombstone. Members may change only their own rows;
+# Admins may change any row. Use isDeleted=false to restore a removed favorite.
+PUT {{backend_HostAddress}}/api/favorites/{{favoriteUserPublicId}}/{{placePublicId}}
+Authorization: Bearer {{memberAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "isDeleted": true
+}
+
+###
+
+# Delete soft-deletes one active favorite. Members may delete only their own
+# rows; Admins may delete any row. Clearing does not remove other users' rows.
+DELETE {{backend_HostAddress}}/api/favorites/{{favoriteUserPublicId}}/{{placePublicId}}
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json
+
+###
+
+# Clear all favorites for the caller. Admins clear only their own through this route.
+DELETE {{backend_HostAddress}}/api/favorites
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json

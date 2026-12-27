@@ -1,0 +1,164 @@
+@backend_HostAddress = https://localhost:7052
+@memberAccessToken = replace-with-member-access-token
+@adminAccessToken = replace-with-admin-access-token
+# Active category code used by the place and submission examples. Run the
+# "POST /api/categories" request in Categories.http to create it, or set this
+# to an existing active category code.
+@placeCategoryCode = SAMPLE_PLACE_CATEGORY
+@placePublicId = replace-with-place-public-id
+@placeSubmissionPublicId = replace-with-place-submission-public-id
+
+#===== PLACE SUBMISSIONS CONTROLLER =====
+
+# Submission reads are scoped: Members receive only their own submissions; Admins receive all.
+GET {{backend_HostAddress}}/api/place-submissions
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json
+
+###
+
+# Omit placePublicId for a new business listing. Every new submission starts as PENDING.
+POST {{backend_HostAddress}}/api/place-submissions
+Authorization: Bearer {{memberAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "categoryCode": "{{placeCategoryCode}}",
+  "name": "Sample Submitted Business",
+  "latitude": 10.315700,
+  "longitude": 123.885400,
+  "address": "123 Sample Street, Cebu City",
+  "phone": "+639171234567",
+  "email": "sample.submission@example.com"
+}
+
+###
+
+# To propose an edit, placePublicId must target a live place owned by the Member.
+# Admins may target any live place. A place can have only one pending submission.
+POST {{backend_HostAddress}}/api/place-submissions
+Authorization: Bearer {{memberAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "placePublicId": "{{placePublicId}}",
+  "categoryCode": "{{placeCategoryCode}}",
+  "name": "Updated Submitted Business",
+  "latitude": 10.316000,
+  "longitude": 123.886000,
+  "address": "456 Updated Street, Cebu City",
+  "phone": null,
+  "email": "updated.submission@example.com"
+}
+
+###
+
+GET {{backend_HostAddress}}/api/place-submissions/{{placeSubmissionPublicId}}
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json
+
+###
+
+# PUT replaces proposed business content. Members may update only their own
+# pending submissions; Admins may update any submission. Target, submitter,
+# status, review data, and logo key are preserved.
+PUT {{backend_HostAddress}}/api/place-submissions/{{placeSubmissionPublicId}}
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "categoryCode": "{{placeCategoryCode}}",
+  "name": "Admin-corrected Submission",
+  "latitude": 10.316000,
+  "longitude": 123.886000,
+  "address": null,
+  "phone": null,
+  "email": "corrected.submission@example.com"
+}
+
+###
+
+# Approval is Admin-only and applies to pending or rejected submissions.
+# Approving a new listing creates a place; re-approving a rejected new listing
+# restores its soft-deleted place; approving or re-approving an edit updates
+# the target live place.
+POST {{backend_HostAddress}}/api/place-submissions/{{placeSubmissionPublicId}}/approve
+Authorization: Bearer {{adminAccessToken}}
+Accept: application/json
+
+###
+
+# Rejection is Admin-only and applies to pending or approved submissions.
+# It requires a reason. Rejecting an approved new listing soft-deletes its
+# place; rejecting an approved edit is refused because the previous place
+# values are not stored.
+POST {{backend_HostAddress}}/api/place-submissions/{{placeSubmissionPublicId}}/reject
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "rejectionReason": "The submitted details could not be verified."
+}
+
+###
+
+# Members may delete only their own submissions; Admins may delete any.
+# Deletion is physical and does not modify the target place.
+DELETE {{backend_HostAddress}}/api/place-submissions/{{placeSubmissionPublicId}}
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json
+
+###
+
+# Members can upload a logo with their own pending submission. The image uses
+# the same limits and part name as place logos. Required fields are
+# categoryCode, name, latitude, and longitude; placePublicId, address, phone,
+# and email are optional. Omit placePublicId to submit a new listing.
+POST {{backend_HostAddress}}/api/place-submissions
+Authorization: Bearer {{memberAccessToken}}
+Content-Type: multipart/form-data; boundary=logoBoundary
+
+--logoBoundary
+Content-Disposition: form-data; name="categoryCode"
+
+{{placeCategoryCode}}
+--logoBoundary
+Content-Disposition: form-data; name="name"
+
+Logo Upload Example Submission
+--logoBoundary
+Content-Disposition: form-data; name="latitude"
+
+10.3157
+--logoBoundary
+Content-Disposition: form-data; name="longitude"
+
+123.8854
+--logoBoundary
+Content-Disposition: form-data; name="address"
+
+123 Sample Street, Cebu City
+--logoBoundary
+Content-Disposition: form-data; name="phone"
+
++639171234567
+--logoBoundary
+Content-Disposition: form-data; name="email"
+
+sample.submission@example.com
+--logoBoundary
+Content-Disposition: form-data; name="file"; filename="ic_launcher.png"
+Content-Type: image/png
+
+< ../../flutter-client/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+--logoBoundary--
+
+###
+
+DELETE {{backend_HostAddress}}/api/place-submissions/{{placeSubmissionPublicId}}/logo
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json

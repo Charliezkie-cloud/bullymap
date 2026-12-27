@@ -1,0 +1,72 @@
+@backend_HostAddress = https://localhost:7052
+@memberAccessToken = replace-with-member-access-token
+@adminAccessToken = replace-with-admin-access-token
+# Active category code used by the place and submission examples. Run the
+# "POST /api/categories" request below to create it, or set this to an
+# existing active category code.
+@placeCategoryCode = SAMPLE_PLACE_CATEGORY
+
+#===== CATEGORIES CONTROLLER =====
+
+# Category reads are available to Members and Admins. Replace the token variables above with login tokens.
+GET {{backend_HostAddress}}/api/categories?includeInactive=true
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json
+
+###
+
+# Category mutations are Admin-only. Replace the token variables above with login tokens.
+POST {{backend_HostAddress}}/api/categories
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "code": "SAMPLE_CATEGORY",
+  "name": "Sample Category",
+  "iconKey": "storefront",
+  "sortOrder": 110,
+  "isActive": true
+}
+
+###
+
+GET {{backend_HostAddress}}/api/categories/SAMPLE_CATEGORY
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json
+
+###
+
+PUT {{backend_HostAddress}}/api/categories/SAMPLE_CATEGORY
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Updated Sample Category",
+  "iconKey": "storefront",
+  "sortOrder": 115,
+  "isActive": false
+}
+
+###
+
+DELETE {{backend_HostAddress}}/api/categories/SAMPLE_CATEGORY
+Authorization: Bearer {{adminAccessToken}}
+Accept: application/json
+
+###
+
+# Places require an active category. This creates one for the place examples.
+POST {{backend_HostAddress}}/api/categories
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "code": "{{placeCategoryCode}}",
+  "name": "Sample Place Category",
+  "iconKey": "place",
+  "sortOrder": 120,
+  "isActive": true
+}

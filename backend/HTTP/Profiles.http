@@ -1,0 +1,89 @@
+@backend_HostAddress = https://localhost:7052
+@memberAccessToken = replace-with-member-access-token
+@adminAccessToken = replace-with-admin-access-token
+@profileUserPublicId = replace-with-user-public-id
+@otherUserPublicId = replace-with-other-user-public-id
+
+#===== PROFILES CONTROLLER =====
+
+# Members see only their own profile; Admins see every active profile.
+GET {{backend_HostAddress}}/api/profiles
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json
+
+###
+
+GET {{backend_HostAddress}}/api/profiles/{{profileUserPublicId}}
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json
+
+###
+
+# Admin creates a new Member account and profile together. Email must be unique.
+POST {{backend_HostAddress}}/api/profiles
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "email": "created.user@example.com",
+  "password": "Example-pass-2026!",
+  "firstName": "Created",
+  "middleName": null,
+  "lastName": "User",
+  "suffix": null,
+  "birthDate": "2000-01-01",
+  "phone": "+639171234567",
+  "location": "Cebu City"
+}
+
+###
+
+# PUT replaces the profile fields. Omitted email and newPassword are preserved.
+# A Member changing the password must send currentPassword.
+PUT {{backend_HostAddress}}/api/profiles/{{profileUserPublicId}}
+Authorization: Bearer {{memberAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "firstName": "Charles",
+  "middleName": "Henry",
+  "lastName": "Tinoy",
+  "suffix": "Jr.",
+  "birthDate": "1998-05-20",
+  "phone": "+639171234567",
+  "location": "Cebu City",
+  "email": "updated.user@example.com",
+  "currentPassword": "Example-pass-2026!",
+  "newPassword": "New-Example-pass-2026!"
+}
+
+###
+
+# Admins may update any profile and reset a password without currentPassword.
+# Omit email and newPassword to leave credentials unchanged; null profile
+# fields are cleared.
+PUT {{backend_HostAddress}}/api/profiles/{{otherUserPublicId}}
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "firstName": "Updated",
+  "middleName": null,
+  "lastName": "Member",
+  "suffix": null,
+  "birthDate": null,
+  "phone": null,
+  "location": null
+}
+
+###
+
+# DELETE soft-deletes the account: login stops working and the profile is
+# hidden, but the profile row is retained. Members may delete only their own;
+# Admins may delete any account.
+DELETE {{backend_HostAddress}}/api/profiles/{{profileUserPublicId}}
+Authorization: Bearer {{memberAccessToken}}
+Accept: application/json

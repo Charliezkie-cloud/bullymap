@@ -1,0 +1,7 @@
+@backend_HostAddress = https://localhost:7052
+
+#===== HEALTH CONTROLLER =====
+
+# Confirms the API is running.
+GET {{backend_HostAddress}}/api/health
+Accept: application/json
