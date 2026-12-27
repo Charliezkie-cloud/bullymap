@@ -28,6 +28,10 @@ namespace backend
     {
       var builder = WebApplication.CreateBuilder(args);
 
+      // var tempPath = Path.Combine(Directory.GetCurrentDirectory(), "TempUploads");
+      // Directory.CreateDirectory(tempPath);
+      // Environment.SetEnvironmentVariable("ASPNETCORE_TEMP", tempPath);
+
       // Add services to the container.
 
       var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
