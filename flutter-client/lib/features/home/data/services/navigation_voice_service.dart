@@ -58,6 +58,7 @@ class NavigationVoiceService {
   static const Duration _guidanceCooldown = Duration(seconds: 3);
   static Timer? _commentaryTimer;
   static bool _commentaryEnabled = false;
+  // ignore: unused_field
   static bool _isCommentaryPlaying = false;
   static DateTime? _lastGuidanceAt;
   static Future<void> Function(String assetPath, String fallbackText)? audioPlayerHandler;
