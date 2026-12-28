@@ -106,6 +106,23 @@ namespace backend.Services.Auth
       return password;
     }
 
+    public static void ValidatePasswordConfirmation(
+      string? password,
+      string? confirmation,
+      IDictionary<string, string[]> errors)
+    {
+      if (string.IsNullOrEmpty(confirmation))
+      {
+        SetError(errors, "confirmPassword", "Password confirmation is required.");
+        return;
+      }
+
+      if (!string.Equals(password, confirmation, StringComparison.Ordinal))
+      {
+        SetError(errors, "confirmPassword", "Passwords do not match.");
+      }
+    }
+
     public static string? NormalizeName(
       string? value,
       string field,

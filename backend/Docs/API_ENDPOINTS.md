@@ -8,7 +8,7 @@ This page documents the current HTTP endpoints and their observable behavior. Au
 
 ## Authentication
 
-- `POST /api/auth/register` → `201 Created` with a JWT and the new user/profile; validation failures return `400`, an active duplicate email returns `409`.
+- `POST /api/auth/register` → `201 Created` with a JWT and the new user/profile. `confirmPassword` must exactly match `password`. Validation failures return `400` under the relevant field, including `confirmPassword`, and an active duplicate email returns `409`.
 - `POST /api/auth/login` → `200 OK` with the same JWT response shape; missing fields return `400`, bad or deleted credentials return one generic `401`.
 
 ## Profiles

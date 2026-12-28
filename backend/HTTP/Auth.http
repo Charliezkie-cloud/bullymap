@@ -10,6 +10,7 @@ Accept: application/json
 {
   "email": "new.user@example.com",
   "password": "Example-pass-2026!",
+  "confirmPassword": "Example-pass-2026!",
   "firstName": "Charles",
   "middleName": "Henry",
   "lastName": "Tinoy",

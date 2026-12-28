@@ -36,6 +36,10 @@ namespace backend.Services.Auth
       var errors = new Dictionary<string, string[]>();
       var email = AccountValidation.NormalizeEmail(request.Email, errors);
       var password = AccountValidation.ValidatePassword(request.Password, "password", errors);
+      AccountValidation.ValidatePasswordConfirmation(
+        request.Password,
+        request.ConfirmPassword,
+        errors);
       var firstName = AccountValidation.NormalizeName(
         request.FirstName,
         "firstName",

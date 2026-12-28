@@ -1,6 +1,6 @@
 # Database Design
 
-This document defines the target-state database for the Bully Map backend. It covers the schema, relationships, invariants, admin review workflow, Flutter client mapping, and known gaps. Some of this design is implemented today; [Implementation Status and Guardrails](#implementation-status-and-guardrails) explains the boundary between the target state and current behavior. The Flutter client currently calls the backend for sign-in and profile reads/updates and keeps the rest of its data locally; general client sync and updates to the client privacy policy remain future work.
+This document defines the target-state database for the Bully Map backend. It covers the schema, relationships, invariants, admin review workflow, Flutter client mapping, and known gaps. Some of this design is implemented today; [Implementation Status and Guardrails](#implementation-status-and-guardrails) explains the boundary between the target state and current behavior. The Flutter client currently calls the backend for registration, sign-in, and profile reads/updates and keeps the rest of its data locally; general client sync and updates to the client privacy policy remain future work.
 
 The design assumes:
 
