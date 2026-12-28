@@ -50,4 +50,8 @@ class ProfileDao extends DatabaseAccessor<AppDatabase> with _$ProfileDaoMixin {
       )..where((row) => row.userId.equals(userId))).write(profile);
     });
   }
+
+  Future<void> deleteProfile(String userId) {
+    return (delete(users)..where((row) => row.id.equals(userId))).go();
+  }
 }

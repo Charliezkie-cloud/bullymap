@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:bullymap/app/routes.dart';
+import 'package:bullymap/core/auth/auth_session.dart';
 import 'package:bullymap/data/models/saved_place.dart';
 import 'package:bullymap/data/repositories/profile_repository.dart';
 import 'package:bullymap/data/repositories/saved_place_repository.dart';
@@ -7,22 +9,26 @@ import 'package:bullymap/features/profile/presentation/models/profile_view_data.
 import 'package:bullymap/features/profile/presentation/place_navigation.dart';
 import 'package:bullymap/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:bullymap/features/profile/presentation/screens/places_screen.dart';
+import 'package:bullymap/features/profile/presentation/widgets/account_action.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_details_card.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_identity_card.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_places_card.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_state_views.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ProfileScreen extends StatefulWidget {
   final String title;
   final ProfileRepository? repository;
   final SavedPlaceRepository? placesRepository;
+  final AuthSession? authSession;
 
   const ProfileScreen({
     super.key,
     required this.title,
     this.repository,
     this.placesRepository,
+    this.authSession,
   });
 
   @override
@@ -32,6 +38,8 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   late final ProfileRepository _repository;
   late final SavedPlaceRepository _placesRepository;
+  late final AuthSession _authSession;
+  int _loadId = 0;
   StreamSubscription<List<SavedPlace>>? _favoritesSub;
   StreamSubscription<List<SavedPlace>>? _historySub;
   List<SavedPlace>? _favorites;
@@ -45,29 +53,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _repository = widget.repository ?? ProfileRepository.instance;
     _placesRepository =
         widget.placesRepository ?? SavedPlaceRepository.instance;
+    _authSession = widget.authSession ?? AuthSession.instance;
+    _authSession.state.addListener(_onAuthChanged);
     _watchPlaces();
     _load();
   }
 
+  void _onAuthChanged() {
+    if (!mounted) return;
+    _load();
+  }
+
   Future<void> _load() async {
+    final loadId = ++_loadId;
     if (_state is! ProfileLoading) {
       setState(() => _state = const ProfileLoading());
     }
 
     try {
       final profile = await _repository.getProfile();
-      if (!mounted) return;
+      if (!mounted || loadId != _loadId) return;
       setState(() {
         _state = profile == null
             ? const ProfileEmpty()
             : ProfileLoaded(ProfileViewData.fromProfile(profile));
       });
     } on ProfileDataException catch (error) {
-      if (!mounted) return;
+      if (!mounted || loadId != _loadId) return;
       setState(() => _state = ProfileError(error.message));
     } catch (error) {
       debugPrint('Profile load failed: $error');
-      if (!mounted) return;
+      if (!mounted || loadId != _loadId) return;
       setState(
         () => _state = const ProfileError(
           "Couldn't load your profile. Please try again.",
@@ -147,6 +163,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Future<void> _openSignIn() async {
+    await context.push<bool>(Routes.signIn);
+  }
+
+  Future<void> _signOut() async {
+    await _authSession.signOut();
+  }
+
   Future<void> _save(ProfileViewData values) async {
     try {
       final saved = await _repository.saveProfile(values.toProfile());
@@ -155,12 +179,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
         () => _state = ProfileLoaded(ProfileViewData.fromProfile(saved)),
       );
     } on ProfileDataException catch (error) {
-      throw ProfileSaveException(error.message);
+      throw ProfileSaveException(
+        error.message,
+        fieldErrors: error.fieldErrors,
+      );
     }
   }
 
   @override
   void dispose() {
+    _authSession.state.removeListener(_onAuthChanged);
     _favoritesSub?.cancel();
     _historySub?.cancel();
     super.dispose();
@@ -177,11 +205,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
           // Bottom padding keeps the last card above the floating nav bar.
           padding: const EdgeInsets.fromLTRB(16, 24, 16, 120),
           children: [
-            Text(
-              widget.title,
-              style: theme.textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.title,
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                ProfileAccountAction(
+                  session: _authSession,
+                  onSignIn: _openSignIn,
+                  onSignOut: _signOut,
+                ),
+              ],
             ),
             const SizedBox(height: 24),
             AnimatedSwitcher(

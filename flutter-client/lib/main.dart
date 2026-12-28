@@ -1,4 +1,5 @@
 import "package:bullymap/app/app.dart";
+import "package:bullymap/core/auth/auth_session.dart";
 import "package:bullymap/core/config/env.dart";
 import "package:bullymap/core/services/voice_preferences.dart";
 import "package:bullymap/core/theme/theme_controller.dart";
@@ -20,6 +21,7 @@ Future<void> main() async {
   await MapStyleController.restore();
   await ThemeController.restore();
   await VoicePreferences.restore();
+  await AuthSession.instance.restore();
 
   NavigationVoiceService.setVoice(VoicePreferences.voiceId.value);
   VoicePreferences.voiceId.addListener(

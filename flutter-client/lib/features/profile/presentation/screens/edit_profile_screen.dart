@@ -3,9 +3,10 @@ import 'package:bullymap/features/profile/presentation/widgets/discard_changes_d
 import 'package:material_ui/material_ui.dart';
 
 class ProfileSaveException implements Exception {
-  const ProfileSaveException(this.message);
+  const ProfileSaveException(this.message, {this.fieldErrors = const {}});
 
   final String message;
+  final Map<String, String> fieldErrors;
 
   @override
   String toString() => message;
@@ -72,6 +73,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late String _selectedSuffix;
   DateTime? _birthDateValue;
   bool _isSaving = false;
+  Map<String, String> _serverFieldErrors = const {};
 
   @override
   void initState() {
@@ -179,9 +181,23 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     });
   }
 
+  FormFieldValidator<String> _serverAware(
+    String field,
+    FormFieldValidator<String> validator,
+  ) {
+    return (value) {
+      final serverError = _serverFieldErrors[field];
+      if (serverError != null) return serverError;
+      return validator(value);
+    };
+  }
+
   Future<void> _submit() async {
     if (_isSaving) return;
     FocusScope.of(context).unfocus();
+    if (_serverFieldErrors.isNotEmpty) {
+      setState(() => _serverFieldErrors = const {});
+    }
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final values = _current;
@@ -193,6 +209,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       Navigator.of(context).pop(values);
     } on ProfileSaveException catch (error) {
       if (!mounted) return;
+      if (error.fieldErrors.isNotEmpty) {
+        setState(() => _serverFieldErrors = error.fieldErrors);
+        _formKey.currentState?.validate();
+      }
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(error.message)));
     } catch (error) {
@@ -238,11 +258,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     TextFormField(
                       controller: _firstName,
                       enabled: !_isSaving,
-                      validator:
-                          widget.validators.firstName ??
-                          (value) =>
-                              _required(value, 'First name') ??
-                              _maxLength(value, 'First name', 100),
+                      validator: _serverAware(
+                        'firstName',
+                        widget.validators.firstName ??
+                            (value) =>
+                                _required(value, 'First name') ??
+                                _maxLength(value, 'First name', 100),
+                      ),
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.givenName],
@@ -255,9 +277,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     TextFormField(
                       controller: _middleName,
                       enabled: !_isSaving,
-                      validator:
-                          widget.validators.middleName ??
-                          (value) => _maxLength(value, 'Middle name', 100),
+                      validator: _serverAware(
+                        'middleName',
+                        widget.validators.middleName ??
+                            (value) => _maxLength(value, 'Middle name', 100),
+                      ),
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.next,
                       decoration: const InputDecoration(
@@ -269,11 +293,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     TextFormField(
                       controller: _lastName,
                       enabled: !_isSaving,
-                      validator:
-                          widget.validators.lastName ??
-                          (value) =>
-                              _required(value, 'Last name') ??
-                              _maxLength(value, 'Last name', 100),
+                      validator: _serverAware(
+                        'lastName',
+                        widget.validators.lastName ??
+                            (value) =>
+                                _required(value, 'Last name') ??
+                                _maxLength(value, 'Last name', 100),
+                      ),
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.familyName],
@@ -303,25 +329,29 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               if (value == null) return;
                               setState(() => _selectedSuffix = value);
                             },
-                      validator:
-                          widget.validators.suffix ??
-                          (value) => _maxLength(value, 'Suffix', 20),
+                      validator: _serverAware(
+                        'suffix',
+                        widget.validators.suffix ??
+                            (value) => _maxLength(value, 'Suffix', 20),
+                      ),
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _email,
                       enabled: !_isSaving,
-                      validator:
-                          widget.validators.email ??
-                          (value) {
-                            final required = _required(value, 'Email');
-                            if (required != null) return required;
-                            final email = value!.trim();
-                            if (!_emailPattern.hasMatch(email)) {
-                              return 'Enter a valid email';
-                            }
-                            return _maxLength(value, 'Email', 254);
-                          },
+                      validator: _serverAware(
+                        'email',
+                        widget.validators.email ??
+                            (value) {
+                              final required = _required(value, 'Email');
+                              if (required != null) return required;
+                              final email = value!.trim();
+                              if (!_emailPattern.hasMatch(email)) {
+                                return 'Enter a valid email';
+                              }
+                              return _maxLength(value, 'Email', 254);
+                            },
+                      ),
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.email],
@@ -334,9 +364,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     TextFormField(
                       controller: _phone,
                       enabled: !_isSaving,
-                      validator:
-                          widget.validators.phone ??
-                          (value) => _maxLength(value, 'Phone', 30),
+                      validator: _serverAware(
+                        'phone',
+                        widget.validators.phone ??
+                            (value) => _maxLength(value, 'Phone', 30),
+                      ),
                       keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.telephoneNumber],
@@ -367,9 +399,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     TextFormField(
                       controller: _location,
                       enabled: !_isSaving,
-                      validator:
-                          widget.validators.location ??
-                          (value) => _maxLength(value, 'Location', 255),
+                      validator: _serverAware(
+                        'location',
+                        widget.validators.location ??
+                            (value) => _maxLength(value, 'Location', 255),
+                      ),
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) {

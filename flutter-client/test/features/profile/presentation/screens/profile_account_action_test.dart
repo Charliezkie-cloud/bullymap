@@ -1,0 +1,72 @@
+import 'package:bullymap/core/auth/auth_session.dart';
+import 'package:bullymap/core/network/token_store.dart';
+import 'package:bullymap/data/datasources/local/app_database.dart';
+import 'package:bullymap/data/repositories/profile_repository.dart';
+import 'package:bullymap/data/repositories/saved_place_repository.dart';
+import 'package:bullymap/features/profile/presentation/screens/profile_screen.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../support/fake_token_store.dart';
+
+void main() {
+  late AppDatabase db;
+
+  setUp(() => db = AppDatabase(NativeDatabase.memory()));
+  tearDown(() => db.close());
+
+  testWidgets('signed-out profile offers sign-in', (tester) async {
+    final session = AuthSession(
+      tokens: FakeTokenStore(),
+      now: () => DateTime.utc(2026),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProfileScreen(
+          title: 'Profile',
+          repository: ProfileRepository(db.profileDao),
+          placesRepository: SavedPlaceRepository(db),
+          authSession: session,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Set up profile'), findsOneWidget);
+  });
+
+  testWidgets('sign-out updates the account action', (tester) async {
+    final store = FakeTokenStore();
+    final session = AuthSession(tokens: store, now: () => DateTime.utc(2026));
+    await session.completeSignIn(
+      StoredSession(
+        accessToken: 'token-a',
+        userId: 'user-a',
+        expiresAt: DateTime.utc(2027),
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProfileScreen(
+          title: 'Profile',
+          repository: ProfileRepository(db.profileDao),
+          placesRepository: SavedPlaceRepository(db),
+          authSession: session,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign out'), findsOneWidget);
+
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(session.isSignedIn, isFalse);
+  });
+}
