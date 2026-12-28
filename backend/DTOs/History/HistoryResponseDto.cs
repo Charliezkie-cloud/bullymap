@@ -3,7 +3,8 @@ namespace backend.DTOs.History
   public class HistoryResponseDto
   {
     public Guid UserPublicId { get; set; }
-    public Guid PlacePublicId { get; set; }
+    public Guid? PlacePublicId { get; set; }
+    public string? MapboxId { get; set; }
     public DateTime FirstViewedAt { get; set; }
     public DateTime LastViewedAt { get; set; }
     public int ViewCount { get; set; }
@@ -15,7 +16,7 @@ namespace backend.DTOs.History
     public decimal PlaceLongitude { get; set; }
     public string? PlacePhone { get; set; }
     public string? PlaceEmail { get; set; }
-    public string CategoryCode { get; set; } = string.Empty;
+    public string? CategoryCode { get; set; }
     public Guid? OwnerUserId { get; set; }
   }
 }

@@ -67,6 +67,34 @@ namespace backend.Controllers
       return Ok(history);
     }
 
+    [HttpGet("{userPublicId:guid}/mapbox/{mapboxId}")]
+    [Authorize(Policy = HistoryPolicies.Read)]
+    public async Task<ActionResult<HistoryResponseDto>> GetByMapbox(
+      [FromRoute] Guid userPublicId,
+      [FromRoute] string mapboxId,
+      [FromQuery] bool includeDeleted,
+      CancellationToken cancellationToken)
+    {
+      if (!TryGetRequester(out var requesterPublicId, out var isAdmin))
+      {
+        return Unauthorized();
+      }
+
+      var history = await _historyService.GetByMapboxAsync(
+        userPublicId,
+        mapboxId,
+        requesterPublicId,
+        isAdmin,
+        includeDeleted,
+        cancellationToken);
+      if (history is null)
+      {
+        return HistoryNotFoundByMapbox(userPublicId, mapboxId);
+      }
+
+      return Ok(history);
+    }
+
     [HttpPost]
     [Authorize(Policy = HistoryPolicies.Create)]
     public async Task<IActionResult> Create(
@@ -88,6 +116,18 @@ namespace backend.Controllers
       {
         if (result.IsNew)
         {
+          if (history.MapboxId is not null)
+          {
+            return CreatedAtAction(
+              nameof(GetByMapbox),
+              new
+              {
+                userPublicId = history.UserPublicId,
+                mapboxId = history.MapboxId
+              },
+              history);
+          }
+
           return CreatedAtAction(
             nameof(GetByKeys),
             new
@@ -156,6 +196,41 @@ namespace backend.Controllers
       };
     }
 
+    [HttpPut("{userPublicId:guid}/mapbox/{mapboxId}")]
+    [Authorize(Policy = HistoryPolicies.Update)]
+    public async Task<IActionResult> UpdateByMapbox(
+      [FromRoute] Guid userPublicId,
+      [FromRoute] string mapboxId,
+      [FromBody] UpdateHistoryRequestDto request,
+      CancellationToken cancellationToken)
+    {
+      var result = await _historyService.UpdateByMapboxAsync(
+        userPublicId,
+        mapboxId,
+        request,
+        cancellationToken);
+      var history = result.History;
+      if (result.Failure == HistoryFailure.None && history is not null)
+      {
+        return Ok(history);
+      }
+
+      return result.Failure switch
+      {
+        HistoryFailure.Validation => ValidationError(result.Errors),
+        HistoryFailure.NotFound => HistoryNotFoundByMapbox(userPublicId, mapboxId),
+        HistoryFailure.ReferenceConflict => Problem(
+          statusCode: StatusCodes.Status409Conflict,
+          title: "Referenced record unavailable",
+          detail: "A referenced record was removed by another request. Reload the history entry and try again."),
+        HistoryFailure.ConcurrencyConflict => Problem(
+          statusCode: StatusCodes.Status409Conflict,
+          title: "History conflict",
+          detail: "The history entry was modified by another request. Reload it and try again."),
+        _ => throw new InvalidOperationException("Unexpected history update result.")
+      };
+    }
+
     [HttpDelete("{userPublicId:guid}/{placePublicId:guid}")]
     [Authorize(Policy = HistoryPolicies.Delete)]
     public async Task<IActionResult> Delete(
@@ -171,6 +246,29 @@ namespace backend.Controllers
       {
         HistoryFailure.None => NoContent(),
         HistoryFailure.NotFound => HistoryNotFound(userPublicId, placePublicId),
+        HistoryFailure.ConcurrencyConflict => Problem(
+          statusCode: StatusCodes.Status409Conflict,
+          title: "History conflict",
+          detail: "The history entry was modified by another request. Reload it and try again."),
+        _ => throw new InvalidOperationException("Unexpected history deletion result.")
+      };
+    }
+
+    [HttpDelete("{userPublicId:guid}/mapbox/{mapboxId}")]
+    [Authorize(Policy = HistoryPolicies.Delete)]
+    public async Task<IActionResult> DeleteByMapbox(
+      [FromRoute] Guid userPublicId,
+      [FromRoute] string mapboxId,
+      CancellationToken cancellationToken)
+    {
+      var result = await _historyService.DeleteByMapboxAsync(
+        userPublicId,
+        mapboxId,
+        cancellationToken);
+      return result.Failure switch
+      {
+        HistoryFailure.None => NoContent(),
+        HistoryFailure.NotFound => HistoryNotFoundByMapbox(userPublicId, mapboxId),
         HistoryFailure.ConcurrencyConflict => Problem(
           statusCode: StatusCodes.Status409Conflict,
           title: "History conflict",
@@ -225,6 +323,14 @@ namespace backend.Controllers
         statusCode: StatusCodes.Status404NotFound,
         title: "History entry not found",
         detail: $"History entry for user '{userPublicId}' and place '{placePublicId}' was not found.");
+    }
+
+    private ObjectResult HistoryNotFoundByMapbox(Guid userPublicId, string mapboxId)
+    {
+      return Problem(
+        statusCode: StatusCodes.Status404NotFound,
+        title: "History entry not found",
+        detail: $"History entry for user '{userPublicId}' and Mapbox location '{mapboxId}' was not found.");
     }
 
     private IActionResult ValidationError(IReadOnlyDictionary<string, string[]> errors)

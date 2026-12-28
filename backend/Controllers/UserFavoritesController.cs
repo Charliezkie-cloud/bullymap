@@ -67,6 +67,34 @@ namespace backend.Controllers
       return Ok(favorite);
     }
 
+    [HttpGet("{userPublicId:guid}/mapbox/{mapboxId}")]
+    [Authorize(Policy = UserFavoritePolicies.Read)]
+    public async Task<ActionResult<UserFavoriteResponseDto>> GetByMapbox(
+      [FromRoute] Guid userPublicId,
+      [FromRoute] string mapboxId,
+      [FromQuery] bool includeDeleted,
+      CancellationToken cancellationToken)
+    {
+      if (!TryGetRequester(out var requesterPublicId, out var isAdmin))
+      {
+        return Unauthorized();
+      }
+
+      var favorite = await _userFavoriteService.GetByMapboxAsync(
+        userPublicId,
+        mapboxId,
+        requesterPublicId,
+        isAdmin,
+        includeDeleted,
+        cancellationToken);
+      if (favorite is null)
+      {
+        return FavoriteNotFoundByMapbox(userPublicId, mapboxId);
+      }
+
+      return Ok(favorite);
+    }
+
     [HttpPost]
     [Authorize(Policy = UserFavoritePolicies.Create)]
     public async Task<IActionResult> Create(
@@ -88,6 +116,18 @@ namespace backend.Controllers
       {
         if (result.IsNew)
         {
+          if (favorite.MapboxId is not null)
+          {
+            return CreatedAtAction(
+              nameof(GetByMapbox),
+              new
+              {
+                userPublicId = favorite.UserPublicId,
+                mapboxId = favorite.MapboxId
+              },
+              favorite);
+          }
+
           return CreatedAtAction(
             nameof(GetByKeys),
             new
@@ -159,6 +199,44 @@ namespace backend.Controllers
       };
     }
 
+    [HttpPut("{userPublicId:guid}/mapbox/{mapboxId}")]
+    [Authorize(Policy = UserFavoritePolicies.Update)]
+    public async Task<IActionResult> UpdateByMapbox(
+      [FromRoute] Guid userPublicId,
+      [FromRoute] string mapboxId,
+      [FromBody] UpdateUserFavoriteRequestDto request,
+      CancellationToken cancellationToken)
+    {
+      if (!TryGetRequester(out var requesterPublicId, out var isAdmin))
+      {
+        return Unauthorized();
+      }
+
+      var result = await _userFavoriteService.UpdateByMapboxAsync(
+        userPublicId,
+        mapboxId,
+        requesterPublicId,
+        isAdmin,
+        request,
+        cancellationToken);
+      var favorite = result.Favorite;
+      if (result.Failure == UserFavoriteFailure.None && favorite is not null)
+      {
+        return Ok(favorite);
+      }
+
+      return result.Failure switch
+      {
+        UserFavoriteFailure.Validation => ValidationError(result.Errors),
+        UserFavoriteFailure.NotFound => FavoriteNotFoundByMapbox(userPublicId, mapboxId),
+        UserFavoriteFailure.ConcurrencyConflict => Problem(
+          statusCode: StatusCodes.Status409Conflict,
+          title: "Favorite conflict",
+          detail: "The favorite was modified by another request. Reload it and try again."),
+        _ => throw new InvalidOperationException("Unexpected favorite update result.")
+      };
+    }
+
     [HttpDelete("{userPublicId:guid}/{placePublicId:guid}")]
     [Authorize(Policy = UserFavoritePolicies.Delete)]
     public async Task<IActionResult> Delete(
@@ -181,6 +259,36 @@ namespace backend.Controllers
       {
         UserFavoriteFailure.None => NoContent(),
         UserFavoriteFailure.NotFound => FavoriteNotFound(userPublicId, placePublicId),
+        UserFavoriteFailure.ConcurrencyConflict => Problem(
+          statusCode: StatusCodes.Status409Conflict,
+          title: "Favorite conflict",
+          detail: "The favorite was modified by another request. Reload it and try again."),
+        _ => throw new InvalidOperationException("Unexpected favorite deletion result.")
+      };
+    }
+
+    [HttpDelete("{userPublicId:guid}/mapbox/{mapboxId}")]
+    [Authorize(Policy = UserFavoritePolicies.Delete)]
+    public async Task<IActionResult> DeleteByMapbox(
+      [FromRoute] Guid userPublicId,
+      [FromRoute] string mapboxId,
+      CancellationToken cancellationToken)
+    {
+      if (!TryGetRequester(out var requesterPublicId, out var isAdmin))
+      {
+        return Unauthorized();
+      }
+
+      var result = await _userFavoriteService.DeleteByMapboxAsync(
+        userPublicId,
+        mapboxId,
+        requesterPublicId,
+        isAdmin,
+        cancellationToken);
+      return result.Failure switch
+      {
+        UserFavoriteFailure.None => NoContent(),
+        UserFavoriteFailure.NotFound => FavoriteNotFoundByMapbox(userPublicId, mapboxId),
         UserFavoriteFailure.ConcurrencyConflict => Problem(
           statusCode: StatusCodes.Status409Conflict,
           title: "Favorite conflict",
@@ -235,6 +343,14 @@ namespace backend.Controllers
         statusCode: StatusCodes.Status404NotFound,
         title: "Favorite not found",
         detail: $"Favorite for user '{userPublicId}' and place '{placePublicId}' was not found.");
+    }
+
+    private ObjectResult FavoriteNotFoundByMapbox(Guid userPublicId, string mapboxId)
+    {
+      return Problem(
+        statusCode: StatusCodes.Status404NotFound,
+        title: "Favorite not found",
+        detail: $"Favorite for user '{userPublicId}' and Mapbox location '{mapboxId}' was not found.");
     }
 
     private IActionResult ValidationError(IReadOnlyDictionary<string, string[]> errors)

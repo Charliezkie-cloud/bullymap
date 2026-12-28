@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225131359_RenameUserPlaceViewsToUserHistories";
+    public override string LastMigrationId => "20261228100446_AddSavedLocationSnapshots";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -425,11 +425,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("backend.Models.UserFavorite", b =>
             {
-                b.Property<long>("UserId")
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
                     .HasColumnType("bigint");
 
-                b.Property<long>("PlaceId")
-                    .HasColumnType("bigint");
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Address")
+                    .HasMaxLength(255)
+                    .HasColumnType("nvarchar(255)");
 
                 b.Property<DateTime>("CreatedAt")
                     .ValueGeneratedOnAdd()
@@ -438,6 +442,24 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime?>("DeletedAt")
                     .HasColumnType("datetime2(3)");
+
+                b.Property<decimal?>("Latitude")
+                    .HasColumnType("decimal(9,6)");
+
+                b.Property<decimal?>("Longitude")
+                    .HasColumnType("decimal(9,6)");
+
+                b.Property<string>("MapboxId")
+                    .HasMaxLength(255)
+                    .HasColumnType("nvarchar(255)")
+                    .UseCollation("Latin1_General_100_CS_AS");
+
+                b.Property<string>("Name")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<long?>("PlaceId")
+                    .HasColumnType("bigint");
 
                 b.Property<byte[]>("RowVersion")
                     .IsConcurrencyToken()
@@ -450,7 +472,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("datetime2(3)")
                     .HasDefaultValueSql("SYSUTCDATETIME()");
 
-                b.HasKey("UserId", "PlaceId");
+                b.Property<long>("UserId")
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id");
 
                 b.HasIndex("PlaceId")
                     .HasDatabaseName("IX_UserFavorites_PlaceId");
@@ -459,16 +484,39 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsDescending(false, true)
                     .HasDatabaseName("IX_UserFavorites_User_Created");
 
-                b.ToTable("UserFavorites");
+                b.HasIndex("UserId", "MapboxId")
+                    .IsUnique()
+                    .HasDatabaseName("UX_UserFavorites_User_Mapbox")
+                    .HasFilter("[MapboxId] IS NOT NULL");
+
+                b.HasIndex("UserId", "PlaceId")
+                    .IsUnique()
+                    .HasDatabaseName("UX_UserFavorites_User_Place")
+                    .HasFilter("[PlaceId] IS NOT NULL");
+
+                b.ToTable("UserFavorites", t =>
+                    {
+                        t.HasCheckConstraint("CK_UserFavorites_Latitude", "[Latitude] IS NULL OR ([Latitude] BETWEEN -90 AND 90)");
+
+                        t.HasCheckConstraint("CK_UserFavorites_LocationTarget", "([PlaceId] IS NOT NULL AND [MapboxId] IS NULL) OR ([PlaceId] IS NULL AND [MapboxId] IS NOT NULL AND LEN(LTRIM(RTRIM([MapboxId]))) > 0)");
+
+                        t.HasCheckConstraint("CK_UserFavorites_Longitude", "[Longitude] IS NULL OR ([Longitude] BETWEEN -180 AND 180)");
+
+                        t.HasCheckConstraint("CK_UserFavorites_Snapshot", "([PlaceId] IS NOT NULL AND [Name] IS NULL AND [Address] IS NULL AND [Latitude] IS NULL AND [Longitude] IS NULL) OR ([PlaceId] IS NULL AND [Name] IS NOT NULL AND LEN(LTRIM(RTRIM([Name]))) > 0 AND [Latitude] IS NOT NULL AND [Longitude] IS NOT NULL)");
+                    });
             });
 
         modelBuilder.Entity("backend.Models.UserHistory", b =>
             {
-                b.Property<long>("UserId")
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
                     .HasColumnType("bigint");
 
-                b.Property<long>("PlaceId")
-                    .HasColumnType("bigint");
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Address")
+                    .HasMaxLength(255)
+                    .HasColumnType("nvarchar(255)");
 
                 b.Property<DateTime?>("DeletedAt")
                     .HasColumnType("datetime2(3)");
@@ -483,6 +531,24 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("datetime2(3)")
                     .HasDefaultValueSql("SYSUTCDATETIME()");
 
+                b.Property<decimal?>("Latitude")
+                    .HasColumnType("decimal(9,6)");
+
+                b.Property<decimal?>("Longitude")
+                    .HasColumnType("decimal(9,6)");
+
+                b.Property<string>("MapboxId")
+                    .HasMaxLength(255)
+                    .HasColumnType("nvarchar(255)")
+                    .UseCollation("Latin1_General_100_CS_AS");
+
+                b.Property<string>("Name")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<long?>("PlaceId")
+                    .HasColumnType("bigint");
+
                 b.Property<byte[]>("RowVersion")
                     .IsConcurrencyToken()
                     .IsRequired()
@@ -494,12 +560,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("datetime2(3)")
                     .HasDefaultValueSql("SYSUTCDATETIME()");
 
+                b.Property<long>("UserId")
+                    .HasColumnType("bigint");
+
                 b.Property<int>("ViewCount")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("int")
                     .HasDefaultValue(1);
 
-                b.HasKey("UserId", "PlaceId");
+                b.HasKey("Id");
 
                 b.HasIndex("PlaceId")
                     .HasDatabaseName("IX_UserHistories_PlaceId");
@@ -508,8 +577,26 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsDescending(false, true)
                     .HasDatabaseName("IX_UserHistories_User_LastViewed");
 
+                b.HasIndex("UserId", "MapboxId")
+                    .IsUnique()
+                    .HasDatabaseName("UX_UserHistories_User_Mapbox")
+                    .HasFilter("[MapboxId] IS NOT NULL");
+
+                b.HasIndex("UserId", "PlaceId")
+                    .IsUnique()
+                    .HasDatabaseName("UX_UserHistories_User_Place")
+                    .HasFilter("[PlaceId] IS NOT NULL");
+
                 b.ToTable("UserHistories", t =>
                     {
+                        t.HasCheckConstraint("CK_UserHistories_Latitude", "[Latitude] IS NULL OR ([Latitude] BETWEEN -90 AND 90)");
+
+                        t.HasCheckConstraint("CK_UserHistories_LocationTarget", "([PlaceId] IS NOT NULL AND [MapboxId] IS NULL) OR ([PlaceId] IS NULL AND [MapboxId] IS NOT NULL AND LEN(LTRIM(RTRIM([MapboxId]))) > 0)");
+
+                        t.HasCheckConstraint("CK_UserHistories_Longitude", "[Longitude] IS NULL OR ([Longitude] BETWEEN -180 AND 180)");
+
+                        t.HasCheckConstraint("CK_UserHistories_Snapshot", "([PlaceId] IS NOT NULL AND [Name] IS NULL AND [Address] IS NULL AND [Latitude] IS NULL AND [Longitude] IS NULL) OR ([PlaceId] IS NULL AND [Name] IS NOT NULL AND LEN(LTRIM(RTRIM([Name]))) > 0 AND [Latitude] IS NOT NULL AND [Longitude] IS NOT NULL)");
+
                         t.HasCheckConstraint("CK_UserHistories_ViewCount", "[ViewCount] >= 1");
                     });
             });
@@ -581,8 +668,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("backend.Models.Place", "Place")
                     .WithMany("Favorites")
                     .HasForeignKey("PlaceId")
-                    .OnDelete(DeleteBehavior.NoAction)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.NoAction);
 
                 b.HasOne("backend.Models.User", "User")
                     .WithMany("Favorites")
@@ -600,8 +686,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("backend.Models.Place", "Place")
                     .WithMany("Histories")
                     .HasForeignKey("PlaceId")
-                    .OnDelete(DeleteBehavior.NoAction)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.NoAction);
 
                 b.HasOne("backend.Models.User", "User")
                     .WithMany("Histories")
