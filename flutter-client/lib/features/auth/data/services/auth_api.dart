@@ -1,6 +1,7 @@
 import 'package:bullymap/core/network/api_failure.dart';
 import 'package:bullymap/core/network/auth_interceptor.dart';
 import 'package:bullymap/core/network/token_store.dart';
+import 'package:bullymap/data/models/profile.dart';
 import 'package:bullymap/data/models/profile_json.dart';
 import 'package:bullymap/features/auth/data/models/auth_login_result.dart';
 import 'package:dio/dio.dart';
@@ -20,7 +21,7 @@ class AuthApi {
         data: {'email': email, 'password': password},
         options: Options(extra: {AuthInterceptor.skipAuthKey: true}),
       );
-      return _parseLoginResponse(response.data);
+      return _parseAuthResponse(response.data);
     } on DioException catch (error) {
       throw ApiFailure.fromDioException(error);
     } on FormatException {
@@ -28,7 +29,30 @@ class AuthApi {
     }
   }
 
-  AuthLoginResult _parseLoginResponse(Object? data) {
+  Future<AuthLoginResult> register({
+    required String password,
+    required String confirmPassword,
+    required Profile profile,
+  }) async {
+    try {
+      final response = await _dio.post<Object?>(
+        '/api/auth/register',
+        data: {
+          ...profileToUpdateJson(profile),
+          'password': password,
+          'confirmPassword': confirmPassword,
+        },
+        options: Options(extra: {AuthInterceptor.skipAuthKey: true}),
+      );
+      return _parseAuthResponse(response.data);
+    } on DioException catch (error) {
+      throw ApiFailure.fromDioException(error);
+    } on FormatException {
+      throw const ApiFailure(ApiFailureKind.badResponse);
+    }
+  }
+
+  AuthLoginResult _parseAuthResponse(Object? data) {
     final response = _asMap(data);
     final accessToken = response?['accessToken'];
     final expiresAt = response?['expiresAt'];
@@ -39,14 +63,14 @@ class AuthApi {
         expiresAt is! String ||
         user == null ||
         profile == null) {
-      throw const FormatException('Invalid login response.');
+      throw const FormatException('Invalid auth response.');
     }
 
     final parsedExpiry = DateTime.tryParse(expiresAt);
     final userId = user['id'];
     final email = user['email'];
     if (parsedExpiry == null || userId is! String || email is! String) {
-      throw const FormatException('Invalid login response.');
+      throw const FormatException('Invalid auth response.');
     }
 
     return AuthLoginResult(

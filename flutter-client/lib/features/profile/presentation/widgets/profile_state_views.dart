@@ -50,7 +50,8 @@ class ProfileEmptyState extends StatelessWidget {
     return _MessageCard(
       icon: Icons.person_outline,
       title: 'No profile yet',
-      body: 'Set up your profile to unlock location history and favorites.',
+      body:
+          'Create an account to set up your profile and unlock location history and favorites.',
       action: FilledButton.icon(
         onPressed: onSetUp,
         icon: const Icon(Icons.add, size: 18),

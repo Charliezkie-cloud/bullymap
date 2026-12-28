@@ -28,6 +28,26 @@ class _FakeAuthApi extends AuthApi {
   }
 }
 
+class _FakeSignUpApi extends AuthApi {
+  _FakeSignUpApi(this._onRegister) : super(Dio());
+
+  final Future<AuthLoginResult> Function(
+    String password,
+    String confirmPassword,
+    Profile profile,
+  )
+  _onRegister;
+
+  @override
+  Future<AuthLoginResult> register({
+    required String password,
+    required String confirmPassword,
+    required Profile profile,
+  }) {
+    return _onRegister(password, confirmPassword, profile);
+  }
+}
+
 void main() {
   late AppDatabase db;
   late ProfileRepository profiles;
@@ -150,4 +170,165 @@ void main() {
       expect(await db.select(db.profiles).get(), isEmpty);
     },
   );
+
+  test(
+    'sign-up completes the session, caches the profile, and sends credentials',
+    () async {
+      await profiles.saveProfile(
+        const Profile(
+          firstName: 'Local',
+          lastName: 'Profile',
+          email: 'local@example.com',
+        ),
+      );
+      final store = FakeTokenStore();
+      final session = AuthSession(tokens: store, now: () => DateTime.utc(2026));
+      String? capturedPassword;
+      String? capturedConfirmation;
+      Profile? capturedProfile;
+      final repository = AuthRepository(
+        api: _FakeSignUpApi((password, confirmPassword, profile) async {
+          capturedPassword = password;
+          capturedConfirmation = confirmPassword;
+          capturedProfile = profile;
+          return AuthLoginResult(
+            session: StoredSession(
+              accessToken: 'token-a',
+              userId: 'user-a',
+              expiresAt: DateTime.utc(2027),
+            ),
+            profile: serverProfile,
+          );
+        }),
+        profiles: profiles,
+        session: session,
+        isConfigured: true,
+      );
+      const submitted = Profile(
+        firstName: 'Juan',
+        lastName: 'Dela Cruz',
+        email: 'juan@example.com',
+      );
+
+      await repository.signUp(
+        password: 'secret123',
+        confirmPassword: 'secret123',
+        profile: submitted,
+      );
+
+      expect(capturedPassword, 'secret123');
+      expect(capturedConfirmation, 'secret123');
+      expect(capturedProfile, submitted);
+      expect(session.isSignedIn, isTrue);
+      expect(store.value?.accessToken, 'token-a');
+      final row = await db.select(db.profiles).getSingle();
+      final user = await db.select(db.users).getSingle();
+      expect(row.firstName, 'Juan');
+      expect(user.email, 'juan@example.com');
+    },
+  );
+
+  test('sign-up validation failure leaves the local profile and session intact', () async {
+    await profiles.saveProfile(
+      const Profile(
+        firstName: 'Local',
+        lastName: 'Profile',
+        email: 'local@example.com',
+      ),
+    );
+    final store = FakeTokenStore();
+    final session = AuthSession(tokens: store, now: () => DateTime.utc(2026));
+    final repository = AuthRepository(
+      api: _FakeSignUpApi(
+        (_, _, _) async => throw const ApiFailure(
+          ApiFailureKind.validation,
+          fieldErrors: {'confirmPassword': 'Passwords do not match.'},
+        ),
+      ),
+      profiles: profiles,
+      session: session,
+      isConfigured: true,
+    );
+
+    await expectLater(
+      repository.signUp(
+        password: 'secret123',
+        confirmPassword: 'different',
+        profile: const Profile(
+          firstName: 'Juan',
+          lastName: 'Dela Cruz',
+          email: 'juan@example.com',
+        ),
+      ),
+      throwsA(
+        isA<AuthSignUpException>()
+            .having(
+              (error) => error.message,
+              'message',
+              'Check your sign-up details and try again.',
+            )
+            .having(
+              (error) => error.fieldErrors['confirmPassword'],
+              'confirm password error',
+              'Passwords do not match.',
+            ),
+      ),
+    );
+
+    expect(session.isSignedIn, isFalse);
+    expect(store.value, isNull);
+    final row = await db.select(db.profiles).getSingle();
+    expect(row.firstName, 'Local');
+  });
+
+  test('sign-up session failure restores the previous local profile', () async {
+    await profiles.saveProfile(
+      const Profile(
+        firstName: 'Local',
+        lastName: 'Profile',
+        email: 'local@example.com',
+      ),
+    );
+    final store = FakeTokenStore()..failSave = true;
+    final session = AuthSession(tokens: store, now: () => DateTime.utc(2026));
+    final repository = AuthRepository(
+      api: _FakeSignUpApi(
+        (_, _, _) async => AuthLoginResult(
+          session: StoredSession(
+            accessToken: 'token-a',
+            userId: 'user-a',
+            expiresAt: DateTime.utc(2027),
+          ),
+          profile: serverProfile,
+        ),
+      ),
+      profiles: profiles,
+      session: session,
+      isConfigured: true,
+    );
+
+    await expectLater(
+      repository.signUp(
+        password: 'secret123',
+        confirmPassword: 'secret123',
+        profile: const Profile(
+          firstName: 'Juan',
+          lastName: 'Dela Cruz',
+          email: 'juan@example.com',
+        ),
+      ),
+      throwsA(
+        isA<AuthSignUpException>().having(
+          (error) => error.message,
+          'message',
+          "Your account was created, but we couldn't save your session on this device. Sign in to continue.",
+        ),
+      ),
+    );
+
+    expect(session.isSignedIn, isFalse);
+    expect(store.value, isNull);
+    final row = await db.select(db.profiles).getSingle();
+    expect(row.firstName, 'Local');
+  });
 }

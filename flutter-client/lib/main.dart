@@ -3,6 +3,7 @@ import "package:bullymap/core/auth/auth_session.dart";
 import "package:bullymap/core/config/env.dart";
 import "package:bullymap/core/services/voice_preferences.dart";
 import "package:bullymap/core/theme/theme_controller.dart";
+import "package:bullymap/data/repositories/profile_repository.dart";
 import "package:bullymap/features/home/controllers/map_style_controller.dart";
 import "package:bullymap/features/home/data/services/navigation_voice_service.dart";
 import "package:flutter/foundation.dart";
@@ -21,6 +22,8 @@ Future<void> main() async {
   await MapStyleController.restore();
   await ThemeController.restore();
   await VoicePreferences.restore();
+  AuthSession.instance.onSignedOut =
+      ProfileRepository.instance.clearLocalAccountData;
   await AuthSession.instance.restore();
 
   NavigationVoiceService.setVoice(VoicePreferences.voiceId.value);

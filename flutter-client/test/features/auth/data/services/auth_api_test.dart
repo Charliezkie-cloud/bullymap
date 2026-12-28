@@ -1,4 +1,5 @@
 import 'package:bullymap/core/network/api_failure.dart';
+import 'package:bullymap/data/models/profile.dart';
 import 'package:bullymap/features/auth/data/services/auth_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -46,6 +47,46 @@ void main() {
     expect(result.session.expiresAt, DateTime.utc(2027));
     expect(result.profile.firstName, 'Juan');
     expect(result.profile.birthDate, DateTime(1990, 1, 5));
+  });
+
+  test('posts registration fields and maps the response', () async {
+    final adapter = FakeHttpClientAdapter(
+      (_) async => jsonResponse(loginResponse, statusCode: 201),
+    );
+    final api = AuthApi(fakeDio(adapter));
+
+    final result = await api.register(
+      password: 'secret',
+      confirmPassword: 'secret',
+      profile: Profile(
+        id: 'ignored-id',
+        firstName: 'Juan',
+        middleName: 'M.',
+        lastName: 'Dela Cruz',
+        suffix: 'Jr.',
+        email: 'juan@example.com',
+        phone: '+639171234567',
+        birthDate: DateTime(1990, 1, 5),
+        location: 'Cebu City',
+      ),
+    );
+
+    expect(adapter.requests.single.path, '/api/auth/register');
+    expect(adapter.requests.single.data, {
+      'firstName': 'Juan',
+      'middleName': 'M.',
+      'lastName': 'Dela Cruz',
+      'suffix': 'Jr.',
+      'birthDate': '1990-01-05',
+      'phone': '+639171234567',
+      'location': 'Cebu City',
+      'email': 'juan@example.com',
+      'password': 'secret',
+      'confirmPassword': 'secret',
+    });
+    expect(result.session.accessToken, 'token-a');
+    expect(result.session.userId, 'user-a');
+    expect(result.profile.firstName, 'Juan');
   });
 
   test('maps an invalid login response to a bad-response failure', () async {

@@ -47,6 +47,10 @@ class AuthSession {
     const AuthState.signedOut(),
   );
 
+  /// Runs before the signed-out state is published so cached account data
+  /// cannot be reloaded while signed out.
+  Future<void> Function()? onSignedOut;
+
   StoredSession? _session;
   Future<void> _pending = Future.value();
 
@@ -64,11 +68,13 @@ class AuthSession {
 
       final stored = await _tokens.read();
       if (stored == null) {
+        await _clearLocalAccount();
         _signOutLocally();
         return;
       }
       if (!stored.expiresAt.isAfter(_now().toUtc())) {
         await _clearTokensAfterExpiry();
+        await _clearLocalAccount();
         _signOutLocally();
         return;
       }
@@ -78,6 +84,7 @@ class AuthSession {
     } catch (_) {
       debugPrint('Could not restore auth session.');
       await _clearTokensBestEffort();
+      await _clearLocalAccount();
       _signOutLocally();
     }
   }
@@ -95,6 +102,7 @@ class AuthSession {
       try {
         await _tokens.clear();
       } finally {
+        await _clearLocalAccount();
         _signOutLocally();
       }
     });
@@ -108,6 +116,7 @@ class AuthSession {
       try {
         await _tokens.clear();
       } finally {
+        await _clearLocalAccount();
         _signOutLocally(expired: true);
       }
     });
@@ -126,6 +135,16 @@ class AuthSession {
       await _tokens.clear();
     } catch (_) {
       // Best effort: startup must not fail because secure storage is unhappy.
+    }
+  }
+
+  Future<void> _clearLocalAccount() async {
+    final callback = onSignedOut;
+    if (callback == null) return;
+    try {
+      await callback();
+    } catch (error) {
+      debugPrint('Could not clear local account data: $error');
     }
   }
 

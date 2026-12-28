@@ -32,7 +32,7 @@ This project is client work. The source code is closed.
 - Map navigation powered by the Mapbox SDK
 - Custom navigation voices that bully the user while giving directions
 - Voice guidance in three languages: English, Tagalog, and Cebuano
-- Sign-in and profile sync with the Bully Map backend
+- Sign-up, sign-in, and profile sync with the Bully Map backend
 - Single Flutter codebase for iOS and Android
 
 ## Voice Languages
@@ -61,7 +61,7 @@ Minimum versions: Android 7.0 (API level 24) and iOS 15.0.
 | Maps and Navigation | Mapbox SDK |
 | Target Platforms | iOS, Android |
 
-Voices are pre-recorded audio clips bundled with the app, not text-to-speech. Other libraries: go_router, geolocator, permission_handler, drift (local SQLite), shared_preferences, dio for the Bully Map API, and flutter_secure_storage for the signed-in session. The backend is the ASP.NET Core Web API in `../backend/`; sign-in and profile updates use it, while the remaining app data stays on the device.
+Voices are pre-recorded audio clips bundled with the app, not text-to-speech. Other libraries: go_router, geolocator, permission_handler, drift (local SQLite), shared_preferences, dio for the Bully Map API, and flutter_secure_storage for the signed-in session. The backend is the ASP.NET Core Web API in `../backend/`; sign-up, sign-in, and profile updates use it, while the remaining app data stays on the device.
 
 ## Project Structure
 
@@ -108,11 +108,11 @@ Access to this repository is restricted to the client and authorized developers.
 
 ## Configuration
 
-The app needs a Mapbox access token to load maps and run navigation, and an HTTPS API address to sign in. Do not commit tokens or local addresses to the repository.
+The app needs a Mapbox access token to load maps and run navigation, and an HTTPS API address for account access. Do not commit tokens or local addresses to the repository.
 
 Create a `.env` file in the project root containing `MAPBOX_ACCESS_TOKEN=pk.your_token_here` and `API_BASE_URL=https://your-api-host`, then pass it at run and build time with `--dart-define-from-file=.env`. The file is gitignored; never commit it. Use only the public `pk.` token in the app.
 
-Sign-in uses the existing backend account endpoints. New accounts can be created through `../backend/HTTP/Auth.http` until an in-app registration flow exists. Profiles can still be set up and edited locally when nobody is signed in.
+Sign-up and sign-in use the backend account endpoints. Sign-up collects credentials and profile details in two screens. Profiles can still be edited locally when nobody is signed in; creating the first profile from the empty Profile state starts sign-up.
 
 ## Content Notice
 

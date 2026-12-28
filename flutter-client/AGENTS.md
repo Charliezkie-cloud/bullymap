@@ -123,7 +123,7 @@ Bully Map is a geolocation/navigation app built with **Flutter** for **iOS and A
 
 The product differentiator is the voice guidance: pre-recorded clips that bully the user, bundled in English (David, Yas) and Cebuano (Jam) packs. Map rendering, search, and routing use Mapbox; turn-by-turn guidance, rerouting, and voice playback are custom app code.
 
-Server-side features (accounts, categories, places, place submissions) are provided by the **ASP.NET Core Web API** in `../backend/`; the Flutter client currently calls it for sign-in and profile reads/updates while the remaining data stays on device. See §2 for the backend API rules and `../backend/AGENTS.md` for the backend agent instructions.
+Server-side features (accounts, categories, places, place submissions) are provided by the **ASP.NET Core Web API** in `../backend/`; the Flutter client currently calls it for sign-up, sign-in, and profile reads/updates while the remaining data stays on device. See §2 for the backend API rules and `../backend/AGENTS.md` for the backend agent instructions.
 
 **Screens and features in the codebase today:**
 
@@ -132,8 +132,8 @@ Server-side features (accounts, categories, places, place submissions) are provi
 | Intro (`features/intro`) | Entry route after the Mapbox token check. Placeholder content today; leads to Home. |
 | Home (`features/home`) | Full-screen Mapbox map: live location, recenter/compass, style picker, text and voice search, category chips, pin details, and an "advertise location" form saved to the local database. |
 | Navigation (`features/home`) | In-app driving mode on the Home map: Directions API route, route line, HUD with ETA, step tracking, off-route reroute, and voice prompts. Picture-in-picture HUD on Android. |
-| Profile (`features/profile`) | Profile card and edit form (name, contact, address), stored on device when signed out and synced with the backend profile when signed in. Loading, empty, and error states. |
-| Auth (`features/auth`) | Email/password sign-in against the backend, JWT session restore, and sign-out. No in-app registration yet. |
+| Profile (`features/profile`) | Profile card and edit form (name, contact, address), stored on device when signed out and synced with the backend profile when signed in. Loading, empty, and error states; setting up a first profile starts sign-up. |
+| Auth (`features/auth`) | Two-step email/password registration with profile details, sign-in against the backend, JWT session restore, and sign-out. |
 | Settings (`features/settings`) | Appearance (System/Light/Dark), voice language and character, About, and Feedback. Tagalog is listed but has no recorded lines yet. |
 | Error (`features/error`) | Missing-Mapbox-token screen and not-found screen. |
 
@@ -170,7 +170,7 @@ Versions are the constraints declared in `pubspec.yaml`; `pubspec.lock` has the 
 | SVG assets | `flutter_svg` `^2.3.2` | Pins, navigation puck, map-style previews |
 | IDs | `uuid` `^4.6.0` | Local primary keys and offline drafts (UUID v7) |
 | Native bridge | `MethodChannel('bullymap/pip')` | Android picture-in-picture (`MainActivity.kt`) |
-| Backend | ASP.NET Core Web API (.NET 11) in `../backend/` | Server API for accounts, categories, places, and place submissions; Flutter currently calls auth and profile endpoints only |
+| Backend | ASP.NET Core Web API (.NET 11) in `../backend/` | Server API for accounts, categories, places, and place submissions; Flutter currently calls auth (including registration) and profile endpoints only |
 
 **Reality checks (do not assume otherwise):**
 
@@ -179,7 +179,7 @@ Versions are the constraints declared in `pubspec.yaml`; `pubspec.lock` has the 
 - `go_router` is already in use, not a proposal.
 - Material widgets come from the standalone `material_ui` package; do not import `package:flutter/material.dart`.
 - `cupertino_icons`, `path`, and `path_provider` are declared but have no direct imports in `lib/` or `test/` today.
-- There is no analytics or ads SDK. The backend is an ASP.NET Core Web API in `../backend/`; the Flutter client currently calls it for sign-in and backend profile reads/updates, while other data remains on device.
+- There is no analytics or ads SDK. The backend is an ASP.NET Core Web API in `../backend/`; the Flutter client currently calls it for sign-up, sign-in, and backend profile reads/updates, while other data remains on device.
 - Recorded voices are bundled assets, not text-to-speech. See §4 for the asset layout.
 
 Rule: **do not add a dependency without stating why** in the PR/commit message. Prefer the Flutter SDK or an existing dependency first.
@@ -188,7 +188,7 @@ Rule: **do not add a dependency without stating why** in the PR/commit message. 
 
 - The server is an **ASP.NET Core Web API** on .NET 11 located at `../backend/` (MVC controllers, JWT bearer authentication, EF Core + SQL Server). Its endpoints live under `/api/` and currently cover health, auth, categories, places, and place submissions.
 - Before changing Flutter code that talks to the API, read `../backend/AGENTS.md` for the current endpoint contract and `../backend/Docs/DATABASE_DESIGN.md` for the target schema. Do not guess request or response shapes, and keep both sides in sync if a contract changes.
-- The Flutter client currently uses `/api/auth/login` and `/api/profiles/{userPublicId}`. A signed-in profile is read and updated through the API with a local Drift cache; signed-out profiles, advertised places, and the remaining data stay on device. Keep HTTP calls in data services (or the auth/profile services), keep URLs and tokens out of widgets, and align request/response models with the backend DTOs.
+- The Flutter client currently uses `/api/auth/register`, `/api/auth/login`, and `/api/profiles/{userPublicId}`. A signed-in profile is read and updated through the API with a local Drift cache; signed-out profiles, advertised places, and the remaining data stay on device. Keep HTTP calls in data services (or the auth/profile services), keep URLs and tokens out of widgets, and align request/response models with the backend DTOs.
 
 ---
 
@@ -266,7 +266,7 @@ lib/
 │       ├── profile_repository.dart
 │       └── saved_place_repository.dart  # Favorites and history projections
 ├── features/
-│   ├── auth/                            # sign-in, auth API/repository, sign-in screen
+│   ├── auth/                            # sign-up, sign-in, auth API/repository, screens
 │   ├── error/presentation/screens/
 │   │   ├── no_mapbox_token_screen.dart
 │   │   └── not_found_screen.dart
@@ -375,7 +375,7 @@ docs/                                     # these docs + performance notes
 - Features do not import each other's folders. Existing seams to know about (do not copy them): `data/repositories/place_repository.dart` imports `features/home/data/models/pinned_location.dart`, and `widgets/main_navigation_scaffold.dart` listens to `NavigationController`. Put new shared code in `lib/data`, `lib/core`, or `lib/widgets`.
 - There is no `domain/` layer and no `shared/` folder. There is no Riverpod/BLoC; follow the static-controller pattern in §2.
 - Generated files (`*.g.dart`, `*.steps.dart`, `GeneratedPluginRegistrant.*`) are never edited by hand.
-- Authentication and the backend are the ASP.NET Core Web API in `../backend/` (§2). The Flutter client currently calls sign-in and profile endpoints; the other data remains local until those integrations are added.
+- Authentication and the backend are the ASP.NET Core Web API in `../backend/` (§2). The Flutter client currently calls auth and profile endpoints; the other data remains local until those integrations are added.
 
 ---
 
@@ -387,7 +387,7 @@ The previous app stored its Mapbox token in a committed XML file. **Do not repea
 - **Secret Mapbox token (`sk.`)** — never in the repo, never in app code, never in the app bundle. If the build tooling needs it (check current Mapbox docs; recent SDK versions may not), keep it in the developer's local `~/.gradle/gradle.properties` (Android) and `~/.netrc` (iOS) only.
 - The token file is `.env` in the project root: `MAPBOX_ACCESS_TOKEN=pk...` plus `API_BASE_URL=https://...`. It is **gitignored** (`*.env` in `.gitignore`) and is never committed. Pass it with `--dart-define-from-file=.env` (see §3 and §6).
 - `Env.mapBoxAccessToken` in `core/config/env.dart` reads `String.fromEnvironment('MAPBOX_ACCESS_TOKEN')`. `main.dart` gives it to `MapboxOptions`; `app/router.dart` gates the routes on a non-empty `pk` value and shows `NoMapboxTokenScreen` otherwise.
-- `Env.apiBaseUrl` reads `String.fromEnvironment('API_BASE_URL')` and must be an absolute HTTPS URL. Sign-in is unavailable when it is missing. JWTs and their expiry live only in platform secure storage, never in `.env`, source, prefs, or logs.
+- `Env.apiBaseUrl` reads `String.fromEnvironment('API_BASE_URL')` and must be an absolute HTTPS URL. Sign-up and sign-in are unavailable when it is missing. JWTs and their expiry live only in platform secure storage, never in `.env`, source, prefs, or logs.
 - Restrict the public token in the Mapbox dashboard (URL/bundle ID restrictions where supported) and keep scopes minimal.
 - If a secret is ever committed: treat it as leaked, rotate it, then clean history. Do not just delete the file.
 - Agents: never print, log, or paste token values into chat, commits, or issues.
@@ -635,7 +635,7 @@ Native config touchpoints (edit carefully, keep both in sync):
 
 1. State management: the app uses static controllers + `ValueNotifier` (no Riverpod/BLoC), and `go_router` is in use. Decide whether to keep that pattern or adopt a package; until then, match the existing pattern (§2, §0.7 Rule 2).
 2. Navigation depth: the current implementation is Directions API + custom UI. Decide whether to move to the Mapbox Navigation SDK (higher cost, more native work).
-3. Backend integration: auth and profile read/update are connected (see §2 and `../backend/AGENTS.md`). Decide when and how the Flutter client adopts registration, refresh tokens, categories, places, and submission endpoints; those remain local for now.
+3. Backend integration: registration, sign-in, and profile read/update are connected (see §2 and `../backend/AGENTS.md`). Decide when and how the Flutter client adopts refresh tokens, categories, places, and submission endpoints; those remain local for now.
 4. Ads: does the legacy ads video feature carry over?
 5. Offline maps required?
 6. Localization languages.

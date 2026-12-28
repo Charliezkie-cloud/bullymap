@@ -60,6 +60,20 @@ class ProfileRepository {
     return _saveLocalProfile(profile);
   }
 
+  Future<void> clearLocalAccountData() async {
+    final db = _dao.attachedDatabase;
+    await db.transaction(() async {
+      await db.delete(db.placeSubmissions).go();
+      await db.delete(db.userFavorites).go();
+      await db.delete(db.userHistories).go();
+      await (db.delete(
+        db.places,
+      )..where((place) => place.ownerUserId.isNotNull())).go();
+      await db.delete(db.profiles).go();
+      await db.delete(db.users).go();
+    });
+  }
+
   Future<CachedProfileChange> cacheAccountProfile(Profile profile) async {
     final previous = await _getLocalProfile();
     final cached = await _saveLocalProfile(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bullymap/app/routes.dart';
 import 'package:bullymap/core/services/place_pin_bridge.dart';
 import 'package:bullymap/core/theme/dark_theme.dart';
 import 'package:bullymap/data/datasources/local/app_database.dart';
@@ -7,6 +8,7 @@ import 'package:bullymap/data/models/profile.dart';
 import 'package:bullymap/data/models/saved_place.dart';
 import 'package:bullymap/data/repositories/profile_repository.dart';
 import 'package:bullymap/data/repositories/saved_place_repository.dart';
+import 'package:bullymap/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:bullymap/features/profile/presentation/screens/profile_screen.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_state_views.dart';
 import 'package:drift/native.dart';
@@ -132,7 +134,7 @@ void main() {
 
     expect(
       find.text(
-        'Set up your profile to unlock location history and favorites.',
+        'Create an account to set up your profile and unlock location history and favorites.',
       ),
       findsOneWidget,
     );
@@ -300,40 +302,48 @@ void main() {
     expect(find.byIcon(Icons.phone_outlined), findsNothing);
   });
 
-  testWidgets('set up profile saves a new row and shows the card', (
+  testWidgets('set up profile opens the sign-up flow without a local row', (
     tester,
   ) async {
-    await pumpProfile(tester);
+    final router = GoRouter(
+      initialLocation: Routes.profile,
+      routes: [
+        GoRoute(
+          path: Routes.profile,
+          builder: (context, state) => ProfileScreen(
+            title: 'Profile',
+            repository: repository,
+            placesRepository: placesRepository,
+          ),
+        ),
+        GoRoute(
+          path: Routes.signUp,
+          builder: (context, state) => SignUpScreen(
+            onSignUp:
+                ({
+                  required password,
+                  required confirmPassword,
+                  required profile,
+                }) async {},
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.binding.setSurfaceSize(const Size(800, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Set up profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Create profile'), findsOneWidget);
 
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'First name'),
-      'Juan',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Last name'),
-      'Dela Cruz',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Email'),
-      'juan@example.com',
-    );
-    await tester.pump();
-
-    await tester.tap(find.text('Create profile'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Juan Dela Cruz'), findsOneWidget);
-    expect(find.text('Edit Profile'), findsOneWidget);
-
-    final user = await db.select(db.users).getSingle();
-    final row = await db.select(db.profiles).getSingle();
-    expect(row.firstName, 'Juan');
-    expect(user.email, 'juan@example.com');
+    expect(find.text('Sign up'), findsOneWidget);
+    expect(find.text('Confirm password'), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
+    expect(await db.select(db.profiles).get(), isEmpty);
+    expect(await db.select(db.users).get(), isEmpty);
   });
 
   testWidgets('editing the profile updates the card and the row', (

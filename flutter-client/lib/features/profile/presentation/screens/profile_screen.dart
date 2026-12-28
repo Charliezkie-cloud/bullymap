@@ -61,6 +61,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _onAuthChanged() {
     if (!mounted) return;
+    setState(() {
+      _favorites = null;
+      _history = null;
+      _placesError = null;
+    });
+    _watchPlaces();
     _load();
   }
 
@@ -167,6 +173,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await context.push<bool>(Routes.signIn);
   }
 
+  Future<void> _openSignUp() async {
+    await context.push<bool>(Routes.signUp);
+  }
+
   Future<void> _signOut() async {
     await _authSession.signOut();
   }
@@ -218,6 +228,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ProfileAccountAction(
                   session: _authSession,
                   onSignIn: _openSignIn,
+                  onSignUp: _openSignUp,
                   onSignOut: _signOut,
                 ),
               ],
@@ -267,7 +278,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       ProfileEmpty() => ProfileEmptyState(
         key: const ValueKey('profile-empty'),
-        onSetUp: () => _openEditor(),
+        onSetUp: _openSignUp,
       ),
       ProfileLoaded(:final profile) => Column(
         key: const ValueKey('profile-loaded'),

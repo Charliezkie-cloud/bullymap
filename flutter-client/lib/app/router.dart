@@ -1,6 +1,7 @@
 import 'package:bullymap/core/config/env.dart';
 import 'package:bullymap/features/auth/data/repositories/auth_repository.dart';
 import 'package:bullymap/features/auth/presentation/screens/sign_in_screen.dart';
+import 'package:bullymap/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:bullymap/features/error/presentation/screens/no_mapbox_token_screen.dart';
 import 'package:bullymap/features/error/presentation/screens/not_found_screen.dart';
 import 'package:bullymap/features/profile/presentation/screens/profile_screen.dart';
@@ -64,6 +65,14 @@ final GoRouter appRouter = GoRouter(
             name: 'signIn',
             builder: (context, state) => SignInScreen(
               onSignIn: AuthRepository.instance.signIn,
+            ),
+          ),
+
+          GoRoute(
+            path: Routes.signUp,
+            name: 'signUp',
+            builder: (context, state) => SignUpScreen(
+              onSignUp: AuthRepository.instance.signUp,
             ),
           ),
         ]

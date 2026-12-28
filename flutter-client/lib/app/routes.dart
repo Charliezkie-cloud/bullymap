@@ -4,4 +4,5 @@ abstract final class Routes {
   static const profile = '/profile';
   static const settings = '/settings';
   static const signIn = '/sign-in';
+  static const signUp = '/sign-up';
 }

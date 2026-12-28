@@ -6,11 +6,13 @@ class ProfileAccountAction extends StatelessWidget {
     super.key,
     required this.session,
     required this.onSignIn,
+    required this.onSignUp,
     required this.onSignOut,
   });
 
   final AuthSession session;
   final VoidCallback onSignIn;
+  final VoidCallback onSignUp;
   final VoidCallback onSignOut;
 
   @override
@@ -18,9 +20,17 @@ class ProfileAccountAction extends StatelessWidget {
     return ValueListenableBuilder<AuthState>(
       valueListenable: session.state,
       builder: (context, state, _) {
-        return TextButton(
-          onPressed: state.isSignedIn ? onSignOut : onSignIn,
-          child: Text(state.isSignedIn ? 'Sign out' : 'Sign in'),
+        if (state.isSignedIn) {
+          return TextButton(onPressed: onSignOut, child: const Text('Sign out'));
+        }
+
+        return Wrap(
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 4,
+          children: [
+            TextButton(onPressed: onSignIn, child: const Text('Sign in')),
+          ],
         );
       },
     );
