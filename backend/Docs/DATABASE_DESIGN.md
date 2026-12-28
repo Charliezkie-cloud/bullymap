@@ -1,6 +1,6 @@
 # Database Design
 
-This document defines the target-state database for the Bully Map backend. It covers the schema, relationships, invariants, admin review workflow, Flutter client mapping, and known gaps. Some of this design is implemented today; [Implementation Status and Guardrails](#implementation-status-and-guardrails) explains the boundary between the target state and current behavior. The Flutter client currently stores its data locally and does not call this backend; client sync and updates to the client privacy policy remain future work.
+This document defines the target-state database for the Bully Map backend. It covers the schema, relationships, invariants, admin review workflow, Flutter client mapping, and known gaps. Some of this design is implemented today; [Implementation Status and Guardrails](#implementation-status-and-guardrails) explains the boundary between the target state and current behavior. The Flutter client currently calls the backend for sign-in and profile reads/updates and keeps the rest of its data locally; general client sync and updates to the client privacy policy remain future work.
 
 The design assumes:
 
@@ -264,7 +264,7 @@ A business submission's public contact email is separate from the submitter's ac
 
 ## Alignment with the Flutter Client
 
-The Flutter cache (schema v5) uses the backend table names and client-facing fields: `Users`, `Profiles`, `Categories`, `Places`, `PlaceSubmissions`, `UserFavorites`, and `UserHistories`. Rows use local UUIDs plus nullable server public IDs; categories use codes. The cache intentionally omits `PasswordHash`, `RowVersion`, the computed `Geo` column, server internal `BIGINT` IDs, and `LogoKey`. Timestamps are UTC. The client still makes no API calls and there is no sync engine.
+The Flutter cache (schema v5) uses the backend table names and client-facing fields: `Users`, `Profiles`, `Categories`, `Places`, `PlaceSubmissions`, `UserFavorites`, and `UserHistories`. Rows use local UUIDs plus nullable server public IDs; categories use codes. The cache intentionally omits `PasswordHash`, `RowVersion`, the computed `Geo` column, server internal `BIGINT` IDs, and `LogoKey`. Timestamps are UTC. The client currently calls the API for sign-in and profile reads/updates; there is no general sync engine yet.
 
 ### Users, Profiles, and accounts
 

@@ -13,7 +13,7 @@ Authentication is implemented by `AuthService` and uses password credentials wit
 - Auth endpoints have a fixed-window limit of 10 requests per minute per connection IP.
 - Account field input is trimmed and rejects invalid characters instead of stripping them. Unicode letters and combining marks, spaces, apostrophes, hyphens, and periods are allowed in names; digits, emoji, and other symbols are rejected. Suffix must be blank or one of `Jr.`, `Sr.`, `II`, `III`, `IV`, or `V`. Email is a practical ASCII address with no consecutive/leading/trailing local-part dots, case-folded to lowercase. Phone must be E.164. Location allows letters, digits, spaces, comma, period, apostrophe, hyphen, slash, and `#`. Passwords are never character-filtered.
 - A Member changing their password through the profile endpoint must verify the current password; an Admin may set a new password without it. Email changes must remain unique among active accounts.
-- Profile reads, updates, email/password changes, Admin account creation, and account soft-deletion are served by `/api/profiles`; see [API Endpoints](API_ENDPOINTS.md) and [Authorization](AUTHORIZATION.md). The Flutter profile screen remains local for now and does not call these endpoints.
+- Profile reads, updates, email/password changes, Admin account creation, and account soft-deletion are served by `/api/profiles`; see [API Endpoints](API_ENDPOINTS.md) and [Authorization](AUTHORIZATION.md). The Flutter client currently calls `/api/auth/login` and the profile read/update endpoints; in-app registration, refresh tokens, and the remaining client integrations are still pending.
 
 ## Related Documentation
 
