@@ -45,6 +45,7 @@ void main() {
       expect(first.address, '123 Mango Ave, Cebu City');
       expect(first.latitude, 10.3157);
       expect(first.longitude, 123.8854);
+      expect(first.mapboxId, 'mbx_cafe_123');
       expect(getCallCount, 1);
       expect(capturedUri?.path, '/search/searchbox/v1/retrieve/mbx_cafe_123');
 

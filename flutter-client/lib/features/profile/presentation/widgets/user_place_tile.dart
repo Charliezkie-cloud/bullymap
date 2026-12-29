@@ -1,9 +1,9 @@
-import 'package:bullymap/data/models/saved_place.dart';
+import 'package:bullymap/data/models/user_place.dart';
 import 'package:bullymap/features/profile/presentation/models/profile_view_data.dart';
 import 'package:material_ui/material_ui.dart';
 
-class SavedPlaceTile extends StatelessWidget {
-  const SavedPlaceTile({
+class UserPlaceTile extends StatelessWidget {
+  const UserPlaceTile({
     super.key,
     required this.place,
     this.showTimestamp = false,
@@ -11,7 +11,7 @@ class SavedPlaceTile extends StatelessWidget {
     this.onRemove,
   });
 
-  final SavedPlace place;
+  final UserPlace place;
   final bool showTimestamp;
   final VoidCallback? onTap;
   final VoidCallback? onRemove;

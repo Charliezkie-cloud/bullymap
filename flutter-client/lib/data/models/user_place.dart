@@ -1,14 +1,16 @@
 import 'package:flutter/foundation.dart';
 
 @immutable
-class SavedPlace {
-  const SavedPlace({
+class UserPlace {
+  const UserPlace({
     required this.id,
     required this.name,
-    this.address,
     required this.latitude,
     required this.longitude,
     required this.timestamp,
+    this.placeId,
+    this.mapboxId,
+    this.address,
     this.phone,
     this.email,
     this.logoUrl,
@@ -16,6 +18,8 @@ class SavedPlace {
   });
 
   final String id;
+  final String? placeId;
+  final String? mapboxId;
   final String name;
   final String? address;
   final double latitude;

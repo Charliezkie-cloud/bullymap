@@ -1,4 +1,4 @@
-import 'package:bullymap/data/models/saved_place.dart';
+import 'package:bullymap/data/models/user_place.dart';
 import 'package:flutter/foundation.dart';
 
 /// A saved place waiting to be shown on the home map.
@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 class PlacePinRequest {
   const PlacePinRequest(this.place);
 
-  final SavedPlace place;
+  final UserPlace place;
 }
 
 /// Hands a place from another feature to the home map.
@@ -17,7 +17,7 @@ abstract final class PlacePinBridge {
   static final ValueNotifier<PlacePinRequest?> pending =
       ValueNotifier<PlacePinRequest?>(null);
 
-  static void request(SavedPlace place) {
+  static void request(UserPlace place) {
     pending.value = PlacePinRequest(place);
   }
 

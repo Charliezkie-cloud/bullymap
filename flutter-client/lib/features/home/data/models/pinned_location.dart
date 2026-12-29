@@ -3,6 +3,7 @@ class PinnedLocation {
   final String address;
   final double latitude;
   final double longitude;
+  final String? mapboxId;
   final String? phone;
   final String? email;
   final String? logoUrl;
@@ -13,6 +14,7 @@ class PinnedLocation {
     required this.address,
     required this.latitude,
     required this.longitude,
+    this.mapboxId,
     this.phone,
     this.email,
     this.logoUrl,

@@ -2,10 +2,10 @@ import 'package:bullymap/data/datasources/local/app_database.dart';
 import 'package:bullymap/data/models/enums/place_source.dart';
 import 'package:bullymap/data/models/enums/user_role.dart';
 import 'package:bullymap/data/models/profile.dart';
-import 'package:bullymap/data/models/saved_place.dart';
+import 'package:bullymap/data/models/user_place.dart';
 import 'package:bullymap/data/repositories/profile_repository.dart';
 import 'package:bullymap/data/repositories/place_repository.dart';
-import 'package:bullymap/data/repositories/saved_place_repository.dart';
+import 'package:bullymap/data/repositories/user_places_repository.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,12 +13,12 @@ import 'package:uuid/uuid.dart';
 
 void main() {
   late AppDatabase db;
-  late SavedPlaceRepository repository;
+  late UserPlacesRepository repository;
   late ProfileRepository profiles;
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
-    repository = SavedPlaceRepository(db);
+    repository = UserPlacesRepository(db);
     profiles = ProfileRepository(db.profileDao);
   });
 
@@ -234,7 +234,7 @@ void main() {
     );
 
     final favorite = (await favoriteRows()).single;
-    await repository.removeFavorite(favorite.placeId);
+    await repository.removeFavorite(favorite.id);
 
     final tombstone = await db.select(db.userFavorites).getSingle();
     expect(tombstone.deletedAt, isNotNull);
@@ -296,7 +296,7 @@ void main() {
     expect(favorites, hasLength(6));
   });
 
-  test('maps history and favorite timestamps to SavedPlace', () async {
+  test('maps history and favorite timestamps to UserPlace', () async {
     final userId = await seedProfile();
     final historyPlace = await createPlace(
       'History place',
@@ -326,7 +326,7 @@ void main() {
     expect(favorites.single.timestamp, DateTime.utc(2026, 5, 6).toLocal());
   });
 
-  test('SavedPlace carries the place fields', () async {
+  test('UserPlace carries the place fields', () async {
     await seedProfile();
     await repository.recordVisit(
       name: 'Mango Eatery',
@@ -335,7 +335,7 @@ void main() {
       address: '123 Mango Avenue',
     );
 
-    final SavedPlace place = (await repository.watchHistory().first).single;
+    final UserPlace place = (await repository.watchHistory().first).single;
 
     expect(place.name, 'Mango Eatery');
     expect(place.address, '123 Mango Avenue');
@@ -434,5 +434,208 @@ void main() {
 
     expect(await favoriteRows(), hasLength(2));
     expect(await historyRows(), hasLength(1));
+  });
+
+  test(
+    'stores a Mapbox favorite as a snapshot without a local place',
+    () async {
+      await seedProfile();
+
+      final added = await repository.toggleFavorite(
+        name: 'Mango Eatery',
+        address: '123 Mango Avenue',
+        latitude: 10.3157,
+        longitude: 123.8854,
+        mapboxId: 'poi.mango',
+      );
+
+      expect(added, isTrue);
+      expect(await db.select(db.places).get(), isEmpty);
+
+      final favorite = (await favoriteRows()).single;
+      expect(favorite.id, isNotEmpty);
+      expect(favorite.placeId, isNull);
+      expect(favorite.mapboxId, 'poi.mango');
+      expect(favorite.name, 'Mango Eatery');
+      expect(favorite.address, '123 Mango Avenue');
+      expect(favorite.latitude, 10.3157);
+      expect(favorite.longitude, 123.8854);
+      expect(
+        await repository.isFavorite(
+          latitude: 10.3157,
+          longitude: 123.8854,
+          mapboxId: 'poi.mango',
+        ),
+        isTrue,
+      );
+
+      final favorites = await repository.watchFavorites().first;
+      expect(favorites, hasLength(1));
+      expect(favorites.single.id, favorite.id);
+      expect(favorites.single.mapboxId, 'poi.mango');
+      expect(favorites.single.placeId, isNull);
+      expect(favorites.single.phone, isNull);
+      expect(favorites.single.email, isNull);
+      expect(favorites.single.logoUrl, isNull);
+      expect(favorites.single.isCustomLocation, isFalse);
+
+      await repository.removeFavorite(favorites.single.id);
+      expect(await favoriteRows(), isEmpty);
+      expect(
+        await repository.isFavorite(
+          latitude: 10.3157,
+          longitude: 123.8854,
+          mapboxId: 'poi.mango',
+        ),
+        isFalse,
+      );
+    },
+  );
+
+  test('records and updates Mapbox history snapshots by feature id', () async {
+    await seedProfile();
+
+    await repository.recordVisit(
+      name: 'Mango Eatery',
+      address: '123 Mango Avenue',
+      latitude: 10.3157,
+      longitude: 123.8854,
+      mapboxId: 'poi.mango',
+    );
+    await repository.recordVisit(
+      name: 'Mango Eatery Updated',
+      address: '456 Mango Avenue',
+      latitude: 10.3157,
+      longitude: 123.8854,
+      mapboxId: 'poi.mango',
+    );
+
+    expect(await db.select(db.places).get(), isEmpty);
+    final history = (await historyRows()).single;
+    expect(history.id, isNotEmpty);
+    expect(history.placeId, isNull);
+    expect(history.mapboxId, 'poi.mango');
+    expect(history.name, 'Mango Eatery Updated');
+    expect(history.address, '456 Mango Avenue');
+    expect(history.viewCount, 2);
+
+    final places = await repository.watchHistory().first;
+    expect(places, hasLength(1));
+    expect(places.single.id, history.id);
+    expect(places.single.mapboxId, 'poi.mango');
+    expect(places.single.name, 'Mango Eatery Updated');
+  });
+
+  test('keeps Mapbox target ids case-sensitive', () async {
+    await seedProfile();
+
+    await repository.toggleFavorite(
+      name: 'Upper Mango',
+      latitude: 1,
+      longitude: 1,
+      mapboxId: 'poi.Mango',
+    );
+    await repository.toggleFavorite(
+      name: 'Lower Mango',
+      latitude: 2,
+      longitude: 2,
+      mapboxId: 'poi.mango',
+    );
+
+    expect(await favoriteRows(), hasLength(2));
+    expect(
+      (await repository.isFavorite(
+        latitude: 1,
+        longitude: 1,
+        mapboxId: 'poi.Mango',
+      )),
+      isTrue,
+    );
+    expect(
+      (await repository.isFavorite(
+        latitude: 2,
+        longitude: 2,
+        mapboxId: 'poi.MANGO',
+      )),
+      isFalse,
+    );
+  });
+
+  test('reuses a legacy place target before creating a Mapbox row', () async {
+    await seedProfile();
+    await repository.toggleFavorite(
+      name: 'Legacy Mango',
+      latitude: 10.3157,
+      longitude: 123.8854,
+    );
+    final legacy = (await favoriteRows()).single;
+    expect(legacy.placeId, isNotNull);
+
+    final removed = await repository.toggleFavorite(
+      name: 'Legacy Mango',
+      latitude: 10.3157,
+      longitude: 123.8854,
+      mapboxId: 'poi.legacy-mango',
+    );
+
+    expect(removed, isFalse);
+    expect(await favoriteRows(), isEmpty);
+    expect(await db.select(db.places).get(), hasLength(1));
+
+    final added = await repository.toggleFavorite(
+      name: 'Legacy Mango',
+      latitude: 10.3157,
+      longitude: 123.8854,
+      mapboxId: 'poi.legacy-mango',
+    );
+
+    expect(added, isTrue);
+    final active = await favoriteRows();
+    expect(active, hasLength(1));
+    expect(active.single.placeId, isNull);
+    expect(active.single.mapboxId, 'poi.legacy-mango');
+  });
+
+  test('rejects an invalid snapshot before writing it', () async {
+    await seedProfile();
+
+    await expectLater(
+      repository.toggleFavorite(
+        name: '   ',
+        latitude: 10.3157,
+        longitude: 123.8854,
+        mapboxId: 'poi.invalid',
+      ),
+      throwsArgumentError,
+    );
+    await expectLater(
+      repository.recordVisit(
+        name: 'Invalid place',
+        latitude: 91,
+        longitude: 123.8854,
+        mapboxId: 'poi.invalid',
+      ),
+      throwsArgumentError,
+    );
+
+    expect(await favoriteRows(), isEmpty);
+    expect(await historyRows(), isEmpty);
+  });
+
+  test('hides a favorite whose place was soft-deleted', () async {
+    await seedProfile();
+    await repository.toggleFavorite(
+      name: 'Mango Eatery',
+      latitude: 10.3157,
+      longitude: 123.8854,
+    );
+    final place = await db.select(db.places).getSingle();
+
+    await (db.update(db.places)..where((row) => row.id.equals(place.id))).write(
+      PlacesCompanion(deletedAt: Value(DateTime.utc(2026, 12, 29))),
+    );
+
+    expect(await repository.watchFavorites().first, isEmpty);
+    expect(await favoriteRows(), hasLength(1));
   });
 }

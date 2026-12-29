@@ -20,6 +20,7 @@ import 'package:uuid/uuid.dart';
 
 part 'app_database.g.dart';
 part 'app_database_v4_to_v5.dart';
+part 'app_database_v5_to_v6.dart';
 
 @DriftDatabase(
   tables: [
@@ -43,7 +44,7 @@ class AppDatabase extends _$AppDatabase {
   static AppDatabase get instance => _instance ??= AppDatabase();
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration {
@@ -83,7 +84,8 @@ class AppDatabase extends _$AppDatabase {
           await m.createIndex(schema.idxFavoritesPlace);
           await m.createIndex(schema.idxFavoritesCreated);
         },
-        from4To5: (m, _) => _migrateV4ToV5(m),
+        from4To5: (m, schema) => _migrateV4ToV5(m, schema),
+        from5To6: (m, _) => _migrateV5ToV6(m),
       ),
       beforeOpen: (details) async {
         await customStatement('PRAGMA foreign_keys = ON');

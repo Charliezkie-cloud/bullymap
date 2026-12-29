@@ -1,7 +1,7 @@
 part of 'app_database.dart';
 
 extension _V4ToV5Migration on AppDatabase {
-  Future<void> _migrateV4ToV5(Migrator m) async {
+  Future<void> _migrateV4ToV5(Migrator m, Schema5 schema) async {
     final legacyProfiles = await _readLegacyProfiles();
     final customPlaces = await _readLegacyCustomPlaces();
     final favorites = await _readLegacyFavorites();
@@ -20,7 +20,29 @@ extension _V4ToV5Migration on AppDatabase {
       'ALTER TABLE "favorites" RENAME TO "legacy_v4_favorites"',
     );
 
-    await m.createAll();
+    await m.createTable(schema.users);
+    await m.createTable(schema.profiles);
+    await m.createTable(schema.categories);
+    await m.createTable(schema.places);
+    await m.createTable(schema.placeSubmissions);
+    await m.createTable(schema.userFavorites);
+    await m.createTable(schema.userHistories);
+    await m.createIndex(schema.idxUsersPublicId);
+    await m.createIndex(schema.idxUsersEmail);
+    await m.createIndex(schema.idxProfilesUpdatedAt);
+    await m.createIndex(schema.idxCategoriesActiveSort);
+    await m.createIndex(schema.idxPlacesPublicId);
+    await m.createIndex(schema.idxPlacesOwner);
+    await m.createIndex(schema.idxPlacesCategorySource);
+    await m.createIndex(schema.idxPlacesCoordinates);
+    await m.createIndex(schema.idxPlaceSubmissionsPublicId);
+    await m.createIndex(schema.idxPlaceSubmissionsPlace);
+    await m.createIndex(schema.idxPlaceSubmissionsSubmitter);
+    await m.createIndex(schema.idxPlaceSubmissionsReviewQueue);
+    await m.createIndex(schema.idxUserFavoritesUserCreated);
+    await m.createIndex(schema.idxUserFavoritesPlace);
+    await m.createIndex(schema.idxUserHistoriesUserLastViewed);
+    await m.createIndex(schema.idxUserHistoriesPlace);
     await _seedCategories();
 
     final now = DateTime.now().toUtc();
@@ -40,8 +62,14 @@ extension _V4ToV5Migration on AppDatabase {
     final userCount = (await select(users).get()).length;
     final profileCount = (await select(profiles).get()).length;
     final placeCount = (await select(places).get()).length;
-    final favoriteCount = (await select(userFavorites).get()).length;
-    final historyCount = (await select(userHistories).get()).length;
+    final favoriteCount =
+        (await customSelect(
+          'SELECT "user_id" FROM "UserFavorites"',
+        ).get()).length;
+    final historyCount =
+        (await customSelect(
+          'SELECT "user_id" FROM "UserHistories"',
+        ).get()).length;
 
     if (userCount != legacyProfiles.length ||
         profileCount != legacyProfiles.length) {
@@ -228,34 +256,40 @@ extension _V4ToV5Migration on AppDatabase {
       for (final place in placesToInsert) {
         batch.insert(places, place);
       }
+    });
 
-      if (currentUserId == null) return;
-
+    if (currentUserId != null) {
+      // The v5 tables do not have the v6 identity and snapshot columns, so
+      // write their pre-v6 shape directly instead of using current companions.
       for (final favorite in favorites) {
-        batch.insert(
-          userFavorites,
-          UserFavoritesCompanion.insert(
-            userId: currentUserId,
-            placeId: snapshotPlaceIds[favorite]!,
-            createdAt: Value(favorite.createdAt),
-            updatedAt: Value(favorite.updatedAt),
-          ),
+        await customStatement(
+          'INSERT INTO "UserFavorites" '
+          '("user_id", "place_id", "created_at", "updated_at") '
+          'VALUES (?, ?, ?, ?)',
+          [
+            currentUserId,
+            snapshotPlaceIds[favorite]!,
+            favorite.createdAt.toUtc().toIso8601String(),
+            favorite.updatedAt.toUtc().toIso8601String(),
+          ],
         );
       }
       for (final history in histories) {
-        batch.insert(
-          userHistories,
-          UserHistoriesCompanion.insert(
-            userId: currentUserId,
-            placeId: snapshotPlaceIds[history]!,
-            firstViewedAt: Value(history.createdAt),
-            lastViewedAt: Value(history.lastVisitedAt!),
-            viewCount: const Value(1),
-            updatedAt: Value(history.updatedAt),
-          ),
+        await customStatement(
+          'INSERT INTO "UserHistories" '
+          '("user_id", "place_id", "first_viewed_at", "last_viewed_at", '
+          '"view_count", "updated_at") VALUES (?, ?, ?, ?, ?, ?)',
+          [
+            currentUserId,
+            snapshotPlaceIds[history]!,
+            history.createdAt.toUtc().toIso8601String(),
+            history.lastVisitedAt!.toUtc().toIso8601String(),
+            1,
+            history.updatedAt.toUtc().toIso8601String(),
+          ],
         );
       }
-    });
+    }
 
     return (
       places: customPlaces.length + groupedSnapshots.length,

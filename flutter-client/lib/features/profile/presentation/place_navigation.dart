@@ -1,6 +1,6 @@
 import 'package:bullymap/app/routes.dart';
 import 'package:bullymap/core/services/place_pin_bridge.dart';
-import 'package:bullymap/data/models/saved_place.dart';
+import 'package:bullymap/data/models/user_place.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,7 +9,7 @@ import 'package:go_router/go_router.dart';
 /// Navigating to the home route can rebuild the shell, and with it the map
 /// screen, while the intro route is still below it. Switching the shell branch
 /// keeps the existing map alive so the place is pinned on the first try.
-void openPlaceOnMap(BuildContext context, SavedPlace place) {
+void openPlaceOnMap(BuildContext context, UserPlace place) {
   final shell = StatefulNavigationShell.maybeOf(context);
   final homeBranch = shell?.route.branches.indexWhere(
     (branch) => branch.defaultRoute?.path == Routes.home,

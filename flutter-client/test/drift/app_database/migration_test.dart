@@ -12,6 +12,7 @@ import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v5.dart' as v5;
+import 'generated/schema_v6.dart' as v6;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -209,7 +210,7 @@ void main() {
     },
   );
 
-  test('migration from v4 to v5 preserves the normalized saved data', () async {
+  test('migration from v4 to v6 preserves the normalized saved data', () async {
     const profileCreatedAt = '2026-01-01T00:00:00.000Z';
     const profileUpdatedAt = '2026-01-02T00:00:00.000Z';
     const customLocationName = 'Mango Eatery';
@@ -218,9 +219,9 @@ void main() {
 
     await verifier.testWithDataIntegrity(
       oldVersion: 4,
-      newVersion: 5,
+      newVersion: 6,
       createOld: v4.DatabaseAtV4.new,
-      createNew: v5.DatabaseAtV5.new,
+      createNew: v6.DatabaseAtV6.new,
       openTestedDatabase: AppDatabase.new,
       createItems: (batch, oldDb) {
         batch.insertAll(oldDb.profiles, [
@@ -387,4 +388,88 @@ void main() {
       },
     );
   });
+
+  test(
+    'migration from v5 to v6 preserves saved targets and tombstones',
+    () async {
+      await verifier.testWithDataIntegrity(
+        oldVersion: 5,
+        newVersion: 6,
+        createOld: v5.DatabaseAtV5.new,
+        createNew: v6.DatabaseAtV6.new,
+        openTestedDatabase: AppDatabase.new,
+        createItems: (batch, oldDb) {
+          batch.insertAll(oldDb.users, [
+            const v5.UsersData(
+              id: 'user-1',
+              email: 'juan@example.com',
+              role: 'member',
+              createdAt: '2026-01-01T00:00:00.000Z',
+              updatedAt: '2026-01-01T00:00:00.000Z',
+            ),
+          ]);
+          batch.insertAll(oldDb.places, [
+            const v5.PlacesData(
+              id: 'place-1',
+              name: 'Mango Eatery',
+              latitude: 10.3157,
+              longitude: 123.8854,
+              source: 'mapbox',
+              createdAt: '2026-01-01T00:00:00.000Z',
+              updatedAt: '2026-01-01T00:00:00.000Z',
+            ),
+          ]);
+          batch.insertAll(oldDb.userFavorites, [
+            const v5.UserFavoritesData(
+              userId: 'user-1',
+              placeId: 'place-1',
+              createdAt: '2026-01-02T00:00:00.000Z',
+              updatedAt: '2026-01-03T00:00:00.000Z',
+              deletedAt: '2026-01-04T00:00:00.000Z',
+            ),
+          ]);
+          batch.insertAll(oldDb.userHistories, [
+            const v5.UserHistoriesData(
+              userId: 'user-1',
+              placeId: 'place-1',
+              firstViewedAt: '2026-01-05T00:00:00.000Z',
+              lastViewedAt: '2026-01-06T00:00:00.000Z',
+              viewCount: 3,
+              updatedAt: '2026-01-06T00:00:00.000Z',
+            ),
+          ]);
+        },
+        validateItems: (newDb) async {
+          final favorites = await newDb.select(newDb.userFavorites).get();
+          final histories = await newDb.select(newDb.userHistories).get();
+
+          expect(favorites, hasLength(1));
+          final favorite = favorites.single;
+          expect(favorite.id, isNotEmpty);
+          expect(favorite.userId, 'user-1');
+          expect(favorite.placeId, 'place-1');
+          expect(favorite.mapboxId, isNull);
+          expect(favorite.name, isNull);
+          expect(favorite.address, isNull);
+          expect(favorite.latitude, isNull);
+          expect(favorite.longitude, isNull);
+          expect(favorite.createdAt, '2026-01-02T00:00:00.000Z');
+          expect(favorite.updatedAt, '2026-01-03T00:00:00.000Z');
+          expect(favorite.deletedAt, '2026-01-04T00:00:00.000Z');
+          expect(favorite.rowVersion, isNull);
+
+          expect(histories, hasLength(1));
+          final history = histories.single;
+          expect(history.id, isNotEmpty);
+          expect(history.userId, 'user-1');
+          expect(history.placeId, 'place-1');
+          expect(history.viewCount, 3);
+          expect(history.firstViewedAt, '2026-01-05T00:00:00.000Z');
+          expect(history.lastViewedAt, '2026-01-06T00:00:00.000Z');
+          expect(history.deletedAt, isNull);
+          expect(history.rowVersion, isNull);
+        },
+      );
+    },
+  );
 }

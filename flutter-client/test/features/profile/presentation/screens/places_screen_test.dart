@@ -1,7 +1,7 @@
 import 'package:bullymap/core/services/place_pin_bridge.dart';
 import 'package:bullymap/data/datasources/local/app_database.dart';
-import 'package:bullymap/data/models/saved_place.dart';
-import 'package:bullymap/data/repositories/saved_place_repository.dart';
+import 'package:bullymap/data/models/user_place.dart';
+import 'package:bullymap/data/repositories/user_places_repository.dart';
 import 'package:bullymap/features/profile/presentation/screens/places_screen.dart';
 import 'package:bullymap/features/profile/presentation/widgets/places_pager.dart';
 import 'package:drift/native.dart';
@@ -9,43 +9,43 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-class _FakePlacesRepository extends SavedPlaceRepository {
+class _FakePlacesRepository extends UserPlacesRepository {
   _FakePlacesRepository(
     super.database, {
     this.favorites = const [],
     this.history = const [],
   });
 
-  final List<SavedPlace> favorites;
-  final List<SavedPlace> history;
+  final List<UserPlace> favorites;
+  final List<UserPlace> history;
 
   @override
-  Stream<List<SavedPlace>> watchFavorites({int? limit = 5}) {
+  Stream<List<UserPlace>> watchFavorites({int? limit = 5}) {
     return Stream.value(favorites);
   }
 
   @override
-  Stream<List<SavedPlace>> watchHistory({int? limit = 5}) {
+  Stream<List<UserPlace>> watchHistory({int? limit = 5}) {
     return Stream.value(history);
   }
 }
 
-class _FailingPlacesRepository extends SavedPlaceRepository {
+class _FailingPlacesRepository extends UserPlacesRepository {
   _FailingPlacesRepository(super.database);
 
   @override
-  Stream<List<SavedPlace>> watchFavorites({int? limit = 5}) {
+  Stream<List<UserPlace>> watchFavorites({int? limit = 5}) {
     return Stream.error(Exception('disk unavailable'));
   }
 
   @override
-  Stream<List<SavedPlace>> watchHistory({int? limit = 5}) {
+  Stream<List<UserPlace>> watchHistory({int? limit = 5}) {
     return Stream.error(Exception('disk unavailable'));
   }
 }
 
-SavedPlace _place(String id, String name) {
-  return SavedPlace(
+UserPlace _place(String id, String name) {
+  return UserPlace(
     id: id,
     name: name,
     address: '123 Place Street',
@@ -75,8 +75,8 @@ void main() {
 
   Future<void> pumpPlaces(
     WidgetTester tester, {
-    List<SavedPlace> favorites = const [],
-    List<SavedPlace> history = const [],
+    List<UserPlace> favorites = const [],
+    List<UserPlace> history = const [],
   }) async {
     await useLargeSurface(tester);
 

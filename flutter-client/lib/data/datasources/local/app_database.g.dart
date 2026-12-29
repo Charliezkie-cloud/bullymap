@@ -3512,6 +3512,16 @@ class $UserFavoritesTable extends UserFavorites
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $UserFavoritesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => const Uuid().v7(),
+  );
   static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
   @override
   late final GeneratedColumn<String> userId = GeneratedColumn<String>(
@@ -3528,9 +3538,65 @@ class $UserFavoritesTable extends UserFavorites
   late final GeneratedColumn<String> placeId = GeneratedColumn<String>(
     'place_id',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _mapboxIdMeta = const VerificationMeta(
+    'mapboxId',
+  );
+  @override
+  late final GeneratedColumn<String> mapboxId = GeneratedColumn<String>(
+    'mapbox_id',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 255),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 100),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _addressMeta = const VerificationMeta(
+    'address',
+  );
+  @override
+  late final GeneratedColumn<String> address = GeneratedColumn<String>(
+    'address',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 255),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _latitudeMeta = const VerificationMeta(
+    'latitude',
+  );
+  @override
+  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
+    'latitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _longitudeMeta = const VerificationMeta(
+    'longitude',
+  );
+  @override
+  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
+    'longitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
@@ -3567,13 +3633,31 @@ class $UserFavoritesTable extends UserFavorites
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _rowVersionMeta = const VerificationMeta(
+    'rowVersion',
+  );
+  @override
+  late final GeneratedColumn<Uint8List> rowVersion = GeneratedColumn<Uint8List>(
+    'row_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
+    id,
     userId,
     placeId,
+    mapboxId,
+    name,
+    address,
+    latitude,
+    longitude,
     createdAt,
     updatedAt,
     deletedAt,
+    rowVersion,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3587,6 +3671,9 @@ class $UserFavoritesTable extends UserFavorites
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
     if (data.containsKey('user_id')) {
       context.handle(
         _userIdMeta,
@@ -3600,8 +3687,36 @@ class $UserFavoritesTable extends UserFavorites
         _placeIdMeta,
         placeId.isAcceptableOrUnknown(data['place_id']!, _placeIdMeta),
       );
-    } else if (isInserting) {
-      context.missing(_placeIdMeta);
+    }
+    if (data.containsKey('mapbox_id')) {
+      context.handle(
+        _mapboxIdMeta,
+        mapboxId.isAcceptableOrUnknown(data['mapbox_id']!, _mapboxIdMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('address')) {
+      context.handle(
+        _addressMeta,
+        address.isAcceptableOrUnknown(data['address']!, _addressMeta),
+      );
+    }
+    if (data.containsKey('latitude')) {
+      context.handle(
+        _latitudeMeta,
+        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
+      );
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(
+        _longitudeMeta,
+        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
+      );
     }
     if (data.containsKey('created_at')) {
       context.handle(
@@ -3621,15 +3736,25 @@ class $UserFavoritesTable extends UserFavorites
         deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
       );
     }
+    if (data.containsKey('row_version')) {
+      context.handle(
+        _rowVersionMeta,
+        rowVersion.isAcceptableOrUnknown(data['row_version']!, _rowVersionMeta),
+      );
+    }
     return context;
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {userId, placeId};
+  Set<GeneratedColumn> get $primaryKey => {id};
   @override
   UserFavoriteRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return UserFavoriteRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
       userId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}user_id'],
@@ -3637,7 +3762,27 @@ class $UserFavoritesTable extends UserFavorites
       placeId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}place_id'],
-      )!,
+      ),
+      mapboxId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mapbox_id'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      ),
+      address: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}address'],
+      ),
+      latitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}latitude'],
+      ),
+      longitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}longitude'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -3650,6 +3795,10 @@ class $UserFavoritesTable extends UserFavorites
         DriftSqlType.dateTime,
         data['${effectivePrefix}deleted_at'],
       ),
+      rowVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}row_version'],
+      ),
     );
   }
 
@@ -3660,40 +3809,94 @@ class $UserFavoritesTable extends UserFavorites
 }
 
 class UserFavoriteRow extends DataClass implements Insertable<UserFavoriteRow> {
+  final String id;
   final String userId;
-  final String placeId;
+  final String? placeId;
+  final String? mapboxId;
+  final String? name;
+  final String? address;
+  final double? latitude;
+  final double? longitude;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
+  final Uint8List? rowVersion;
   const UserFavoriteRow({
+    required this.id,
     required this.userId,
-    required this.placeId,
+    this.placeId,
+    this.mapboxId,
+    this.name,
+    this.address,
+    this.latitude,
+    this.longitude,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
+    this.rowVersion,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
     map['user_id'] = Variable<String>(userId);
-    map['place_id'] = Variable<String>(placeId);
+    if (!nullToAbsent || placeId != null) {
+      map['place_id'] = Variable<String>(placeId);
+    }
+    if (!nullToAbsent || mapboxId != null) {
+      map['mapbox_id'] = Variable<String>(mapboxId);
+    }
+    if (!nullToAbsent || name != null) {
+      map['name'] = Variable<String>(name);
+    }
+    if (!nullToAbsent || address != null) {
+      map['address'] = Variable<String>(address);
+    }
+    if (!nullToAbsent || latitude != null) {
+      map['latitude'] = Variable<double>(latitude);
+    }
+    if (!nullToAbsent || longitude != null) {
+      map['longitude'] = Variable<double>(longitude);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    if (!nullToAbsent || rowVersion != null) {
+      map['row_version'] = Variable<Uint8List>(rowVersion);
     }
     return map;
   }
 
   UserFavoritesCompanion toCompanion(bool nullToAbsent) {
     return UserFavoritesCompanion(
+      id: Value(id),
       userId: Value(userId),
-      placeId: Value(placeId),
+      placeId: placeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(placeId),
+      mapboxId: mapboxId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mapboxId),
+      name: name == null && nullToAbsent ? const Value.absent() : Value(name),
+      address: address == null && nullToAbsent
+          ? const Value.absent()
+          : Value(address),
+      latitude: latitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(latitude),
+      longitude: longitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(longitude),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
+      rowVersion: rowVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rowVersion),
     );
   }
 
@@ -3703,130 +3906,241 @@ class UserFavoriteRow extends DataClass implements Insertable<UserFavoriteRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return UserFavoriteRow(
+      id: serializer.fromJson<String>(json['id']),
       userId: serializer.fromJson<String>(json['userId']),
-      placeId: serializer.fromJson<String>(json['placeId']),
+      placeId: serializer.fromJson<String?>(json['placeId']),
+      mapboxId: serializer.fromJson<String?>(json['mapboxId']),
+      name: serializer.fromJson<String?>(json['name']),
+      address: serializer.fromJson<String?>(json['address']),
+      latitude: serializer.fromJson<double?>(json['latitude']),
+      longitude: serializer.fromJson<double?>(json['longitude']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      rowVersion: serializer.fromJson<Uint8List?>(json['rowVersion']),
     );
   }
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
       'userId': serializer.toJson<String>(userId),
-      'placeId': serializer.toJson<String>(placeId),
+      'placeId': serializer.toJson<String?>(placeId),
+      'mapboxId': serializer.toJson<String?>(mapboxId),
+      'name': serializer.toJson<String?>(name),
+      'address': serializer.toJson<String?>(address),
+      'latitude': serializer.toJson<double?>(latitude),
+      'longitude': serializer.toJson<double?>(longitude),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'rowVersion': serializer.toJson<Uint8List?>(rowVersion),
     };
   }
 
   UserFavoriteRow copyWith({
+    String? id,
     String? userId,
-    String? placeId,
+    Value<String?> placeId = const Value.absent(),
+    Value<String?> mapboxId = const Value.absent(),
+    Value<String?> name = const Value.absent(),
+    Value<String?> address = const Value.absent(),
+    Value<double?> latitude = const Value.absent(),
+    Value<double?> longitude = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
+    Value<Uint8List?> rowVersion = const Value.absent(),
   }) => UserFavoriteRow(
+    id: id ?? this.id,
     userId: userId ?? this.userId,
-    placeId: placeId ?? this.placeId,
+    placeId: placeId.present ? placeId.value : this.placeId,
+    mapboxId: mapboxId.present ? mapboxId.value : this.mapboxId,
+    name: name.present ? name.value : this.name,
+    address: address.present ? address.value : this.address,
+    latitude: latitude.present ? latitude.value : this.latitude,
+    longitude: longitude.present ? longitude.value : this.longitude,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    rowVersion: rowVersion.present ? rowVersion.value : this.rowVersion,
   );
   UserFavoriteRow copyWithCompanion(UserFavoritesCompanion data) {
     return UserFavoriteRow(
+      id: data.id.present ? data.id.value : this.id,
       userId: data.userId.present ? data.userId.value : this.userId,
       placeId: data.placeId.present ? data.placeId.value : this.placeId,
+      mapboxId: data.mapboxId.present ? data.mapboxId.value : this.mapboxId,
+      name: data.name.present ? data.name.value : this.name,
+      address: data.address.present ? data.address.value : this.address,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      rowVersion: data.rowVersion.present
+          ? data.rowVersion.value
+          : this.rowVersion,
     );
   }
 
   @override
   String toString() {
     return (StringBuffer('UserFavoriteRow(')
+          ..write('id: $id, ')
           ..write('userId: $userId, ')
           ..write('placeId: $placeId, ')
+          ..write('mapboxId: $mapboxId, ')
+          ..write('name: $name, ')
+          ..write('address: $address, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('deletedAt: $deletedAt')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowVersion: $rowVersion')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(userId, placeId, createdAt, updatedAt, deletedAt);
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    placeId,
+    mapboxId,
+    name,
+    address,
+    latitude,
+    longitude,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    $driftBlobEquality.hash(rowVersion),
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is UserFavoriteRow &&
+          other.id == this.id &&
           other.userId == this.userId &&
           other.placeId == this.placeId &&
+          other.mapboxId == this.mapboxId &&
+          other.name == this.name &&
+          other.address == this.address &&
+          other.latitude == this.latitude &&
+          other.longitude == this.longitude &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
-          other.deletedAt == this.deletedAt);
+          other.deletedAt == this.deletedAt &&
+          $driftBlobEquality.equals(other.rowVersion, this.rowVersion));
 }
 
 class UserFavoritesCompanion extends UpdateCompanion<UserFavoriteRow> {
+  final Value<String> id;
   final Value<String> userId;
-  final Value<String> placeId;
+  final Value<String?> placeId;
+  final Value<String?> mapboxId;
+  final Value<String?> name;
+  final Value<String?> address;
+  final Value<double?> latitude;
+  final Value<double?> longitude;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
+  final Value<Uint8List?> rowVersion;
   final Value<int> rowid;
   const UserFavoritesCompanion({
+    this.id = const Value.absent(),
     this.userId = const Value.absent(),
     this.placeId = const Value.absent(),
+    this.mapboxId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.address = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.rowVersion = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   UserFavoritesCompanion.insert({
+    this.id = const Value.absent(),
     required String userId,
-    required String placeId,
+    this.placeId = const Value.absent(),
+    this.mapboxId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.address = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.rowVersion = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : userId = Value(userId),
-       placeId = Value(placeId);
+  }) : userId = Value(userId);
   static Insertable<UserFavoriteRow> custom({
+    Expression<String>? id,
     Expression<String>? userId,
     Expression<String>? placeId,
+    Expression<String>? mapboxId,
+    Expression<String>? name,
+    Expression<String>? address,
+    Expression<double>? latitude,
+    Expression<double>? longitude,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
+    Expression<Uint8List>? rowVersion,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (id != null) 'id': id,
       if (userId != null) 'user_id': userId,
       if (placeId != null) 'place_id': placeId,
+      if (mapboxId != null) 'mapbox_id': mapboxId,
+      if (name != null) 'name': name,
+      if (address != null) 'address': address,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowVersion != null) 'row_version': rowVersion,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
   UserFavoritesCompanion copyWith({
+    Value<String>? id,
     Value<String>? userId,
-    Value<String>? placeId,
+    Value<String?>? placeId,
+    Value<String?>? mapboxId,
+    Value<String?>? name,
+    Value<String?>? address,
+    Value<double?>? latitude,
+    Value<double?>? longitude,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
+    Value<Uint8List?>? rowVersion,
     Value<int>? rowid,
   }) {
     return UserFavoritesCompanion(
+      id: id ?? this.id,
       userId: userId ?? this.userId,
       placeId: placeId ?? this.placeId,
+      mapboxId: mapboxId ?? this.mapboxId,
+      name: name ?? this.name,
+      address: address ?? this.address,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
+      rowVersion: rowVersion ?? this.rowVersion,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3834,11 +4148,29 @@ class UserFavoritesCompanion extends UpdateCompanion<UserFavoriteRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
     if (userId.present) {
       map['user_id'] = Variable<String>(userId.value);
     }
     if (placeId.present) {
       map['place_id'] = Variable<String>(placeId.value);
+    }
+    if (mapboxId.present) {
+      map['mapbox_id'] = Variable<String>(mapboxId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (address.present) {
+      map['address'] = Variable<String>(address.value);
+    }
+    if (latitude.present) {
+      map['latitude'] = Variable<double>(latitude.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<double>(longitude.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -3849,6 +4181,9 @@ class UserFavoritesCompanion extends UpdateCompanion<UserFavoriteRow> {
     if (deletedAt.present) {
       map['deleted_at'] = Variable<DateTime>(deletedAt.value);
     }
+    if (rowVersion.present) {
+      map['row_version'] = Variable<Uint8List>(rowVersion.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3858,11 +4193,18 @@ class UserFavoritesCompanion extends UpdateCompanion<UserFavoriteRow> {
   @override
   String toString() {
     return (StringBuffer('UserFavoritesCompanion(')
+          ..write('id: $id, ')
           ..write('userId: $userId, ')
           ..write('placeId: $placeId, ')
+          ..write('mapboxId: $mapboxId, ')
+          ..write('name: $name, ')
+          ..write('address: $address, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
+          ..write('rowVersion: $rowVersion, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3875,6 +4217,16 @@ class $UserHistoriesTable extends UserHistories
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $UserHistoriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => const Uuid().v7(),
+  );
   static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
   @override
   late final GeneratedColumn<String> userId = GeneratedColumn<String>(
@@ -3891,9 +4243,65 @@ class $UserHistoriesTable extends UserHistories
   late final GeneratedColumn<String> placeId = GeneratedColumn<String>(
     'place_id',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _mapboxIdMeta = const VerificationMeta(
+    'mapboxId',
+  );
+  @override
+  late final GeneratedColumn<String> mapboxId = GeneratedColumn<String>(
+    'mapbox_id',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 255),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 100),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _addressMeta = const VerificationMeta(
+    'address',
+  );
+  @override
+  late final GeneratedColumn<String> address = GeneratedColumn<String>(
+    'address',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 255),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _latitudeMeta = const VerificationMeta(
+    'latitude',
+  );
+  @override
+  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
+    'latitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _longitudeMeta = const VerificationMeta(
+    'longitude',
+  );
+  @override
+  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
+    'longitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _firstViewedAtMeta = const VerificationMeta(
     'firstViewedAt',
@@ -3955,15 +4363,33 @@ class $UserHistoriesTable extends UserHistories
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _rowVersionMeta = const VerificationMeta(
+    'rowVersion',
+  );
+  @override
+  late final GeneratedColumn<Uint8List> rowVersion = GeneratedColumn<Uint8List>(
+    'row_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
+    id,
     userId,
     placeId,
+    mapboxId,
+    name,
+    address,
+    latitude,
+    longitude,
     firstViewedAt,
     lastViewedAt,
     viewCount,
     updatedAt,
     deletedAt,
+    rowVersion,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3977,6 +4403,9 @@ class $UserHistoriesTable extends UserHistories
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
     if (data.containsKey('user_id')) {
       context.handle(
         _userIdMeta,
@@ -3990,8 +4419,36 @@ class $UserHistoriesTable extends UserHistories
         _placeIdMeta,
         placeId.isAcceptableOrUnknown(data['place_id']!, _placeIdMeta),
       );
-    } else if (isInserting) {
-      context.missing(_placeIdMeta);
+    }
+    if (data.containsKey('mapbox_id')) {
+      context.handle(
+        _mapboxIdMeta,
+        mapboxId.isAcceptableOrUnknown(data['mapbox_id']!, _mapboxIdMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('address')) {
+      context.handle(
+        _addressMeta,
+        address.isAcceptableOrUnknown(data['address']!, _addressMeta),
+      );
+    }
+    if (data.containsKey('latitude')) {
+      context.handle(
+        _latitudeMeta,
+        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
+      );
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(
+        _longitudeMeta,
+        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
+      );
     }
     if (data.containsKey('first_viewed_at')) {
       context.handle(
@@ -4029,15 +4486,25 @@ class $UserHistoriesTable extends UserHistories
         deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
       );
     }
+    if (data.containsKey('row_version')) {
+      context.handle(
+        _rowVersionMeta,
+        rowVersion.isAcceptableOrUnknown(data['row_version']!, _rowVersionMeta),
+      );
+    }
     return context;
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {userId, placeId};
+  Set<GeneratedColumn> get $primaryKey => {id};
   @override
   UserHistoryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return UserHistoryRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
       userId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}user_id'],
@@ -4045,7 +4512,27 @@ class $UserHistoriesTable extends UserHistories
       placeId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}place_id'],
-      )!,
+      ),
+      mapboxId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mapbox_id'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      ),
+      address: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}address'],
+      ),
+      latitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}latitude'],
+      ),
+      longitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}longitude'],
+      ),
       firstViewedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}first_viewed_at'],
@@ -4066,6 +4553,10 @@ class $UserHistoriesTable extends UserHistories
         DriftSqlType.dateTime,
         data['${effectivePrefix}deleted_at'],
       ),
+      rowVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}row_version'],
+      ),
     );
   }
 
@@ -4076,27 +4567,59 @@ class $UserHistoriesTable extends UserHistories
 }
 
 class UserHistoryRow extends DataClass implements Insertable<UserHistoryRow> {
+  final String id;
   final String userId;
-  final String placeId;
+  final String? placeId;
+  final String? mapboxId;
+  final String? name;
+  final String? address;
+  final double? latitude;
+  final double? longitude;
   final DateTime firstViewedAt;
   final DateTime lastViewedAt;
   final int viewCount;
   final DateTime updatedAt;
   final DateTime? deletedAt;
+  final Uint8List? rowVersion;
   const UserHistoryRow({
+    required this.id,
     required this.userId,
-    required this.placeId,
+    this.placeId,
+    this.mapboxId,
+    this.name,
+    this.address,
+    this.latitude,
+    this.longitude,
     required this.firstViewedAt,
     required this.lastViewedAt,
     required this.viewCount,
     required this.updatedAt,
     this.deletedAt,
+    this.rowVersion,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
     map['user_id'] = Variable<String>(userId);
-    map['place_id'] = Variable<String>(placeId);
+    if (!nullToAbsent || placeId != null) {
+      map['place_id'] = Variable<String>(placeId);
+    }
+    if (!nullToAbsent || mapboxId != null) {
+      map['mapbox_id'] = Variable<String>(mapboxId);
+    }
+    if (!nullToAbsent || name != null) {
+      map['name'] = Variable<String>(name);
+    }
+    if (!nullToAbsent || address != null) {
+      map['address'] = Variable<String>(address);
+    }
+    if (!nullToAbsent || latitude != null) {
+      map['latitude'] = Variable<double>(latitude);
+    }
+    if (!nullToAbsent || longitude != null) {
+      map['longitude'] = Variable<double>(longitude);
+    }
     map['first_viewed_at'] = Variable<DateTime>(firstViewedAt);
     map['last_viewed_at'] = Variable<DateTime>(lastViewedAt);
     map['view_count'] = Variable<int>(viewCount);
@@ -4104,13 +4627,32 @@ class UserHistoryRow extends DataClass implements Insertable<UserHistoryRow> {
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
     }
+    if (!nullToAbsent || rowVersion != null) {
+      map['row_version'] = Variable<Uint8List>(rowVersion);
+    }
     return map;
   }
 
   UserHistoriesCompanion toCompanion(bool nullToAbsent) {
     return UserHistoriesCompanion(
+      id: Value(id),
       userId: Value(userId),
-      placeId: Value(placeId),
+      placeId: placeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(placeId),
+      mapboxId: mapboxId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mapboxId),
+      name: name == null && nullToAbsent ? const Value.absent() : Value(name),
+      address: address == null && nullToAbsent
+          ? const Value.absent()
+          : Value(address),
+      latitude: latitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(latitude),
+      longitude: longitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(longitude),
       firstViewedAt: Value(firstViewedAt),
       lastViewedAt: Value(lastViewedAt),
       viewCount: Value(viewCount),
@@ -4118,6 +4660,9 @@ class UserHistoryRow extends DataClass implements Insertable<UserHistoryRow> {
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
+      rowVersion: rowVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rowVersion),
     );
   }
 
@@ -4127,50 +4672,84 @@ class UserHistoryRow extends DataClass implements Insertable<UserHistoryRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return UserHistoryRow(
+      id: serializer.fromJson<String>(json['id']),
       userId: serializer.fromJson<String>(json['userId']),
-      placeId: serializer.fromJson<String>(json['placeId']),
+      placeId: serializer.fromJson<String?>(json['placeId']),
+      mapboxId: serializer.fromJson<String?>(json['mapboxId']),
+      name: serializer.fromJson<String?>(json['name']),
+      address: serializer.fromJson<String?>(json['address']),
+      latitude: serializer.fromJson<double?>(json['latitude']),
+      longitude: serializer.fromJson<double?>(json['longitude']),
       firstViewedAt: serializer.fromJson<DateTime>(json['firstViewedAt']),
       lastViewedAt: serializer.fromJson<DateTime>(json['lastViewedAt']),
       viewCount: serializer.fromJson<int>(json['viewCount']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      rowVersion: serializer.fromJson<Uint8List?>(json['rowVersion']),
     );
   }
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
       'userId': serializer.toJson<String>(userId),
-      'placeId': serializer.toJson<String>(placeId),
+      'placeId': serializer.toJson<String?>(placeId),
+      'mapboxId': serializer.toJson<String?>(mapboxId),
+      'name': serializer.toJson<String?>(name),
+      'address': serializer.toJson<String?>(address),
+      'latitude': serializer.toJson<double?>(latitude),
+      'longitude': serializer.toJson<double?>(longitude),
       'firstViewedAt': serializer.toJson<DateTime>(firstViewedAt),
       'lastViewedAt': serializer.toJson<DateTime>(lastViewedAt),
       'viewCount': serializer.toJson<int>(viewCount),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'rowVersion': serializer.toJson<Uint8List?>(rowVersion),
     };
   }
 
   UserHistoryRow copyWith({
+    String? id,
     String? userId,
-    String? placeId,
+    Value<String?> placeId = const Value.absent(),
+    Value<String?> mapboxId = const Value.absent(),
+    Value<String?> name = const Value.absent(),
+    Value<String?> address = const Value.absent(),
+    Value<double?> latitude = const Value.absent(),
+    Value<double?> longitude = const Value.absent(),
     DateTime? firstViewedAt,
     DateTime? lastViewedAt,
     int? viewCount,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
+    Value<Uint8List?> rowVersion = const Value.absent(),
   }) => UserHistoryRow(
+    id: id ?? this.id,
     userId: userId ?? this.userId,
-    placeId: placeId ?? this.placeId,
+    placeId: placeId.present ? placeId.value : this.placeId,
+    mapboxId: mapboxId.present ? mapboxId.value : this.mapboxId,
+    name: name.present ? name.value : this.name,
+    address: address.present ? address.value : this.address,
+    latitude: latitude.present ? latitude.value : this.latitude,
+    longitude: longitude.present ? longitude.value : this.longitude,
     firstViewedAt: firstViewedAt ?? this.firstViewedAt,
     lastViewedAt: lastViewedAt ?? this.lastViewedAt,
     viewCount: viewCount ?? this.viewCount,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    rowVersion: rowVersion.present ? rowVersion.value : this.rowVersion,
   );
   UserHistoryRow copyWithCompanion(UserHistoriesCompanion data) {
     return UserHistoryRow(
+      id: data.id.present ? data.id.value : this.id,
       userId: data.userId.present ? data.userId.value : this.userId,
       placeId: data.placeId.present ? data.placeId.value : this.placeId,
+      mapboxId: data.mapboxId.present ? data.mapboxId.value : this.mapboxId,
+      name: data.name.present ? data.name.value : this.name,
+      address: data.address.present ? data.address.value : this.address,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
       firstViewedAt: data.firstViewedAt.present
           ? data.firstViewedAt.value
           : this.firstViewedAt,
@@ -4180,116 +4759,188 @@ class UserHistoryRow extends DataClass implements Insertable<UserHistoryRow> {
       viewCount: data.viewCount.present ? data.viewCount.value : this.viewCount,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      rowVersion: data.rowVersion.present
+          ? data.rowVersion.value
+          : this.rowVersion,
     );
   }
 
   @override
   String toString() {
     return (StringBuffer('UserHistoryRow(')
+          ..write('id: $id, ')
           ..write('userId: $userId, ')
           ..write('placeId: $placeId, ')
+          ..write('mapboxId: $mapboxId, ')
+          ..write('name: $name, ')
+          ..write('address: $address, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
           ..write('firstViewedAt: $firstViewedAt, ')
           ..write('lastViewedAt: $lastViewedAt, ')
           ..write('viewCount: $viewCount, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('deletedAt: $deletedAt')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowVersion: $rowVersion')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode => Object.hash(
+    id,
     userId,
     placeId,
+    mapboxId,
+    name,
+    address,
+    latitude,
+    longitude,
     firstViewedAt,
     lastViewedAt,
     viewCount,
     updatedAt,
     deletedAt,
+    $driftBlobEquality.hash(rowVersion),
   );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is UserHistoryRow &&
+          other.id == this.id &&
           other.userId == this.userId &&
           other.placeId == this.placeId &&
+          other.mapboxId == this.mapboxId &&
+          other.name == this.name &&
+          other.address == this.address &&
+          other.latitude == this.latitude &&
+          other.longitude == this.longitude &&
           other.firstViewedAt == this.firstViewedAt &&
           other.lastViewedAt == this.lastViewedAt &&
           other.viewCount == this.viewCount &&
           other.updatedAt == this.updatedAt &&
-          other.deletedAt == this.deletedAt);
+          other.deletedAt == this.deletedAt &&
+          $driftBlobEquality.equals(other.rowVersion, this.rowVersion));
 }
 
 class UserHistoriesCompanion extends UpdateCompanion<UserHistoryRow> {
+  final Value<String> id;
   final Value<String> userId;
-  final Value<String> placeId;
+  final Value<String?> placeId;
+  final Value<String?> mapboxId;
+  final Value<String?> name;
+  final Value<String?> address;
+  final Value<double?> latitude;
+  final Value<double?> longitude;
   final Value<DateTime> firstViewedAt;
   final Value<DateTime> lastViewedAt;
   final Value<int> viewCount;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
+  final Value<Uint8List?> rowVersion;
   final Value<int> rowid;
   const UserHistoriesCompanion({
+    this.id = const Value.absent(),
     this.userId = const Value.absent(),
     this.placeId = const Value.absent(),
+    this.mapboxId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.address = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
     this.firstViewedAt = const Value.absent(),
     this.lastViewedAt = const Value.absent(),
     this.viewCount = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.rowVersion = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   UserHistoriesCompanion.insert({
+    this.id = const Value.absent(),
     required String userId,
-    required String placeId,
+    this.placeId = const Value.absent(),
+    this.mapboxId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.address = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
     this.firstViewedAt = const Value.absent(),
     this.lastViewedAt = const Value.absent(),
     this.viewCount = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.rowVersion = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : userId = Value(userId),
-       placeId = Value(placeId);
+  }) : userId = Value(userId);
   static Insertable<UserHistoryRow> custom({
+    Expression<String>? id,
     Expression<String>? userId,
     Expression<String>? placeId,
+    Expression<String>? mapboxId,
+    Expression<String>? name,
+    Expression<String>? address,
+    Expression<double>? latitude,
+    Expression<double>? longitude,
     Expression<DateTime>? firstViewedAt,
     Expression<DateTime>? lastViewedAt,
     Expression<int>? viewCount,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
+    Expression<Uint8List>? rowVersion,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (id != null) 'id': id,
       if (userId != null) 'user_id': userId,
       if (placeId != null) 'place_id': placeId,
+      if (mapboxId != null) 'mapbox_id': mapboxId,
+      if (name != null) 'name': name,
+      if (address != null) 'address': address,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
       if (firstViewedAt != null) 'first_viewed_at': firstViewedAt,
       if (lastViewedAt != null) 'last_viewed_at': lastViewedAt,
       if (viewCount != null) 'view_count': viewCount,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowVersion != null) 'row_version': rowVersion,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
   UserHistoriesCompanion copyWith({
+    Value<String>? id,
     Value<String>? userId,
-    Value<String>? placeId,
+    Value<String?>? placeId,
+    Value<String?>? mapboxId,
+    Value<String?>? name,
+    Value<String?>? address,
+    Value<double?>? latitude,
+    Value<double?>? longitude,
     Value<DateTime>? firstViewedAt,
     Value<DateTime>? lastViewedAt,
     Value<int>? viewCount,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
+    Value<Uint8List?>? rowVersion,
     Value<int>? rowid,
   }) {
     return UserHistoriesCompanion(
+      id: id ?? this.id,
       userId: userId ?? this.userId,
       placeId: placeId ?? this.placeId,
+      mapboxId: mapboxId ?? this.mapboxId,
+      name: name ?? this.name,
+      address: address ?? this.address,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
       firstViewedAt: firstViewedAt ?? this.firstViewedAt,
       lastViewedAt: lastViewedAt ?? this.lastViewedAt,
       viewCount: viewCount ?? this.viewCount,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
+      rowVersion: rowVersion ?? this.rowVersion,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4297,11 +4948,29 @@ class UserHistoriesCompanion extends UpdateCompanion<UserHistoryRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
     if (userId.present) {
       map['user_id'] = Variable<String>(userId.value);
     }
     if (placeId.present) {
       map['place_id'] = Variable<String>(placeId.value);
+    }
+    if (mapboxId.present) {
+      map['mapbox_id'] = Variable<String>(mapboxId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (address.present) {
+      map['address'] = Variable<String>(address.value);
+    }
+    if (latitude.present) {
+      map['latitude'] = Variable<double>(latitude.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<double>(longitude.value);
     }
     if (firstViewedAt.present) {
       map['first_viewed_at'] = Variable<DateTime>(firstViewedAt.value);
@@ -4318,6 +4987,9 @@ class UserHistoriesCompanion extends UpdateCompanion<UserHistoryRow> {
     if (deletedAt.present) {
       map['deleted_at'] = Variable<DateTime>(deletedAt.value);
     }
+    if (rowVersion.present) {
+      map['row_version'] = Variable<Uint8List>(rowVersion.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -4327,13 +4999,20 @@ class UserHistoriesCompanion extends UpdateCompanion<UserHistoryRow> {
   @override
   String toString() {
     return (StringBuffer('UserHistoriesCompanion(')
+          ..write('id: $id, ')
           ..write('userId: $userId, ')
           ..write('placeId: $placeId, ')
+          ..write('mapboxId: $mapboxId, ')
+          ..write('name: $name, ')
+          ..write('address: $address, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
           ..write('firstViewedAt: $firstViewedAt, ')
           ..write('lastViewedAt: $lastViewedAt, ')
           ..write('viewCount: $viewCount, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
+          ..write('rowVersion: $rowVersion, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4408,6 +5087,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_user_favorites_place',
     'CREATE INDEX idx_user_favorites_place ON UserFavorites (place_id)',
   );
+  late final Index idxUserFavoritesUserPlace = Index(
+    'idx_user_favorites_user_place',
+    'CREATE UNIQUE INDEX idx_user_favorites_user_place ON UserFavorites (user_id, place_id)',
+  );
+  late final Index idxUserFavoritesUserMapbox = Index(
+    'idx_user_favorites_user_mapbox',
+    'CREATE UNIQUE INDEX idx_user_favorites_user_mapbox ON UserFavorites (user_id, mapbox_id)',
+  );
   late final Index idxUserHistoriesUserLastViewed = Index(
     'idx_user_histories_user_last_viewed',
     'CREATE INDEX idx_user_histories_user_last_viewed ON UserHistories (user_id, last_viewed_at)',
@@ -4415,6 +5102,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index idxUserHistoriesPlace = Index(
     'idx_user_histories_place',
     'CREATE INDEX idx_user_histories_place ON UserHistories (place_id)',
+  );
+  late final Index idxUserHistoriesUserPlace = Index(
+    'idx_user_histories_user_place',
+    'CREATE UNIQUE INDEX idx_user_histories_user_place ON UserHistories (user_id, place_id)',
+  );
+  late final Index idxUserHistoriesUserMapbox = Index(
+    'idx_user_histories_user_mapbox',
+    'CREATE UNIQUE INDEX idx_user_histories_user_mapbox ON UserHistories (user_id, mapbox_id)',
   );
   late final PlaceDao placeDao = PlaceDao(this as AppDatabase);
   late final ProfileDao profileDao = ProfileDao(this as AppDatabase);
@@ -4450,8 +5145,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxPlaceSubmissionsReviewQueue,
     idxUserFavoritesUserCreated,
     idxUserFavoritesPlace,
+    idxUserFavoritesUserPlace,
+    idxUserFavoritesUserMapbox,
     idxUserHistoriesUserLastViewed,
     idxUserHistoriesPlace,
+    idxUserHistoriesUserPlace,
+    idxUserHistoriesUserMapbox,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -6106,20 +6805,34 @@ typedef $$PlaceSubmissionsTableProcessedTableManager =
     >;
 typedef $$UserFavoritesTableCreateCompanionBuilder =
     UserFavoritesCompanion Function({
+      Value<String> id,
       required String userId,
-      required String placeId,
+      Value<String?> placeId,
+      Value<String?> mapboxId,
+      Value<String?> name,
+      Value<String?> address,
+      Value<double?> latitude,
+      Value<double?> longitude,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
+      Value<Uint8List?> rowVersion,
       Value<int> rowid,
     });
 typedef $$UserFavoritesTableUpdateCompanionBuilder =
     UserFavoritesCompanion Function({
+      Value<String> id,
       Value<String> userId,
-      Value<String> placeId,
+      Value<String?> placeId,
+      Value<String?> mapboxId,
+      Value<String?> name,
+      Value<String?> address,
+      Value<double?> latitude,
+      Value<double?> longitude,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
+      Value<Uint8List?> rowVersion,
       Value<int> rowid,
     });
 
@@ -6132,6 +6845,11 @@ class $$UserFavoritesTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get userId => $composableBuilder(
     column: $table.userId,
     builder: (column) => ColumnFilters(column),
@@ -6139,6 +6857,31 @@ class $$UserFavoritesTableFilterComposer
 
   ColumnFilters<String> get placeId => $composableBuilder(
     column: $table.placeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mapboxId => $composableBuilder(
+    column: $table.mapboxId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get address => $composableBuilder(
+    column: $table.address,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get longitude => $composableBuilder(
+    column: $table.longitude,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6156,6 +6899,11 @@ class $$UserFavoritesTableFilterComposer
     column: $table.deletedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<Uint8List> get rowVersion => $composableBuilder(
+    column: $table.rowVersion,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$UserFavoritesTableOrderingComposer
@@ -6167,6 +6915,11 @@ class $$UserFavoritesTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get userId => $composableBuilder(
     column: $table.userId,
     builder: (column) => ColumnOrderings(column),
@@ -6174,6 +6927,31 @@ class $$UserFavoritesTableOrderingComposer
 
   ColumnOrderings<String> get placeId => $composableBuilder(
     column: $table.placeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mapboxId => $composableBuilder(
+    column: $table.mapboxId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get address => $composableBuilder(
+    column: $table.address,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get longitude => $composableBuilder(
+    column: $table.longitude,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -6191,6 +6969,11 @@ class $$UserFavoritesTableOrderingComposer
     column: $table.deletedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<Uint8List> get rowVersion => $composableBuilder(
+    column: $table.rowVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$UserFavoritesTableAnnotationComposer
@@ -6202,11 +6985,29 @@ class $$UserFavoritesTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
   GeneratedColumn<String> get userId =>
       $composableBuilder(column: $table.userId, builder: (column) => column);
 
   GeneratedColumn<String> get placeId =>
       $composableBuilder(column: $table.placeId, builder: (column) => column);
+
+  GeneratedColumn<String> get mapboxId =>
+      $composableBuilder(column: $table.mapboxId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get address =>
+      $composableBuilder(column: $table.address, builder: (column) => column);
+
+  GeneratedColumn<double> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
+
+  GeneratedColumn<double> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -6216,6 +7017,11 @@ class $$UserFavoritesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get rowVersion => $composableBuilder(
+    column: $table.rowVersion,
+    builder: (column) => column,
+  );
 }
 
 class $$UserFavoritesTableTableManager
@@ -6249,34 +7055,62 @@ class $$UserFavoritesTableTableManager
               $$UserFavoritesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<String> id = const Value.absent(),
                 Value<String> userId = const Value.absent(),
-                Value<String> placeId = const Value.absent(),
+                Value<String?> placeId = const Value.absent(),
+                Value<String?> mapboxId = const Value.absent(),
+                Value<String?> name = const Value.absent(),
+                Value<String?> address = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<Uint8List?> rowVersion = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UserFavoritesCompanion(
+                id: id,
                 userId: userId,
                 placeId: placeId,
+                mapboxId: mapboxId,
+                name: name,
+                address: address,
+                latitude: latitude,
+                longitude: longitude,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
+                rowVersion: rowVersion,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
+                Value<String> id = const Value.absent(),
                 required String userId,
-                required String placeId,
+                Value<String?> placeId = const Value.absent(),
+                Value<String?> mapboxId = const Value.absent(),
+                Value<String?> name = const Value.absent(),
+                Value<String?> address = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<Uint8List?> rowVersion = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UserFavoritesCompanion.insert(
+                id: id,
                 userId: userId,
                 placeId: placeId,
+                mapboxId: mapboxId,
+                name: name,
+                address: address,
+                latitude: latitude,
+                longitude: longitude,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
+                rowVersion: rowVersion,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -6306,24 +7140,38 @@ typedef $$UserFavoritesTableProcessedTableManager =
     >;
 typedef $$UserHistoriesTableCreateCompanionBuilder =
     UserHistoriesCompanion Function({
+      Value<String> id,
       required String userId,
-      required String placeId,
+      Value<String?> placeId,
+      Value<String?> mapboxId,
+      Value<String?> name,
+      Value<String?> address,
+      Value<double?> latitude,
+      Value<double?> longitude,
       Value<DateTime> firstViewedAt,
       Value<DateTime> lastViewedAt,
       Value<int> viewCount,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
+      Value<Uint8List?> rowVersion,
       Value<int> rowid,
     });
 typedef $$UserHistoriesTableUpdateCompanionBuilder =
     UserHistoriesCompanion Function({
+      Value<String> id,
       Value<String> userId,
-      Value<String> placeId,
+      Value<String?> placeId,
+      Value<String?> mapboxId,
+      Value<String?> name,
+      Value<String?> address,
+      Value<double?> latitude,
+      Value<double?> longitude,
       Value<DateTime> firstViewedAt,
       Value<DateTime> lastViewedAt,
       Value<int> viewCount,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
+      Value<Uint8List?> rowVersion,
       Value<int> rowid,
     });
 
@@ -6336,6 +7184,11 @@ class $$UserHistoriesTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get userId => $composableBuilder(
     column: $table.userId,
     builder: (column) => ColumnFilters(column),
@@ -6343,6 +7196,31 @@ class $$UserHistoriesTableFilterComposer
 
   ColumnFilters<String> get placeId => $composableBuilder(
     column: $table.placeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mapboxId => $composableBuilder(
+    column: $table.mapboxId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get address => $composableBuilder(
+    column: $table.address,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get longitude => $composableBuilder(
+    column: $table.longitude,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6370,6 +7248,11 @@ class $$UserHistoriesTableFilterComposer
     column: $table.deletedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<Uint8List> get rowVersion => $composableBuilder(
+    column: $table.rowVersion,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$UserHistoriesTableOrderingComposer
@@ -6381,6 +7264,11 @@ class $$UserHistoriesTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get userId => $composableBuilder(
     column: $table.userId,
     builder: (column) => ColumnOrderings(column),
@@ -6388,6 +7276,31 @@ class $$UserHistoriesTableOrderingComposer
 
   ColumnOrderings<String> get placeId => $composableBuilder(
     column: $table.placeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mapboxId => $composableBuilder(
+    column: $table.mapboxId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get address => $composableBuilder(
+    column: $table.address,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get longitude => $composableBuilder(
+    column: $table.longitude,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -6415,6 +7328,11 @@ class $$UserHistoriesTableOrderingComposer
     column: $table.deletedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<Uint8List> get rowVersion => $composableBuilder(
+    column: $table.rowVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$UserHistoriesTableAnnotationComposer
@@ -6426,11 +7344,29 @@ class $$UserHistoriesTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
   GeneratedColumn<String> get userId =>
       $composableBuilder(column: $table.userId, builder: (column) => column);
 
   GeneratedColumn<String> get placeId =>
       $composableBuilder(column: $table.placeId, builder: (column) => column);
+
+  GeneratedColumn<String> get mapboxId =>
+      $composableBuilder(column: $table.mapboxId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get address =>
+      $composableBuilder(column: $table.address, builder: (column) => column);
+
+  GeneratedColumn<double> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
+
+  GeneratedColumn<double> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
 
   GeneratedColumn<DateTime> get firstViewedAt => $composableBuilder(
     column: $table.firstViewedAt,
@@ -6450,6 +7386,11 @@ class $$UserHistoriesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get rowVersion => $composableBuilder(
+    column: $table.rowVersion,
+    builder: (column) => column,
+  );
 }
 
 class $$UserHistoriesTableTableManager
@@ -6483,42 +7424,70 @@ class $$UserHistoriesTableTableManager
               $$UserHistoriesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<String> id = const Value.absent(),
                 Value<String> userId = const Value.absent(),
-                Value<String> placeId = const Value.absent(),
+                Value<String?> placeId = const Value.absent(),
+                Value<String?> mapboxId = const Value.absent(),
+                Value<String?> name = const Value.absent(),
+                Value<String?> address = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
                 Value<DateTime> firstViewedAt = const Value.absent(),
                 Value<DateTime> lastViewedAt = const Value.absent(),
                 Value<int> viewCount = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<Uint8List?> rowVersion = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UserHistoriesCompanion(
+                id: id,
                 userId: userId,
                 placeId: placeId,
+                mapboxId: mapboxId,
+                name: name,
+                address: address,
+                latitude: latitude,
+                longitude: longitude,
                 firstViewedAt: firstViewedAt,
                 lastViewedAt: lastViewedAt,
                 viewCount: viewCount,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
+                rowVersion: rowVersion,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
+                Value<String> id = const Value.absent(),
                 required String userId,
-                required String placeId,
+                Value<String?> placeId = const Value.absent(),
+                Value<String?> mapboxId = const Value.absent(),
+                Value<String?> name = const Value.absent(),
+                Value<String?> address = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
                 Value<DateTime> firstViewedAt = const Value.absent(),
                 Value<DateTime> lastViewedAt = const Value.absent(),
                 Value<int> viewCount = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<Uint8List?> rowVersion = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UserHistoriesCompanion.insert(
+                id: id,
                 userId: userId,
                 placeId: placeId,
+                mapboxId: mapboxId,
+                name: name,
+                address: address,
+                latitude: latitude,
+                longitude: longitude,
                 firstViewedAt: firstViewedAt,
                 lastViewedAt: lastViewedAt,
                 viewCount: viewCount,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
+                rowVersion: rowVersion,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

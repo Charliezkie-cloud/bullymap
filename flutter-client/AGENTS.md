@@ -162,7 +162,7 @@ Versions are the constraints declared in `pubspec.yaml`; `pubspec.lock` has the 
 | Turn-by-turn | Custom code, no Navigation SDK | `NavigationController`, HUD widgets, recorded audio |
 | State management | No package | Static controller classes exposing `ValueNotifier`s |
 | Routing (screens) | `go_router` `^18.1.3` | `StatefulShellRoute` for Home/Profile/Settings, plus Intro and Error |
-| Local database | `drift` `^2.24.2`, `drift_flutter` `^0.2.4` | Backend-shaped SQLite cache (`Users`, `Profiles`, `Categories`, `Places`, `PlaceSubmissions`, `UserFavorites`, `UserHistories`); schema v5 |
+| Local database | `drift` `^2.24.2`, `drift_flutter` `^0.2.4` | Backend-shaped SQLite cache (`Users`, `Profiles`, `Categories`, `Places`, `PlaceSubmissions`, `UserFavorites`, `UserHistories`); schema v6 |
 | DB codegen | `drift_dev` `^2.24.2`, `build_runner` `^2.4.15` (dev) | `*.g.dart`, schema exports, migration tests |
 | Preferences | `shared_preferences` `^2.5.3` | Theme mode, voice language, voice id |
 | Voice input | `speech_to_text` `^7.5.0` | Voice search in the map search bar |
@@ -239,8 +239,9 @@ lib/
 │   └── utils/svg_utils.dart             # SVG -> PNG bytes for map annotations
 ├── data/                                # data shared by more than one feature
 │   ├── datasources/local/
-│   │   ├── app_database.dart            # Drift DB, schema v5, migration, queries
+│   │   ├── app_database.dart            # Drift DB, schema v6, migration, queries
 │   │   ├── app_database_v4_to_v5.dart   # one-time normalized backfill
+│   │   ├── app_database_v5_to_v6.dart   # normalized saved-location migration
 │   │   ├── app_database.g.dart          # GENERATED: never edit
 │   │   ├── app_database.steps.dart      # GENERATED migrations: never edit
 │   │   ├── place_dao.dart               # Places and Categories
@@ -259,12 +260,12 @@ lib/
 │   │   ├── enums/                       # UserRole, PlaceSubmissionStatus, PlaceSource
 │   │   ├── profile.dart                 # Profile domain model
 │   │   ├── profile_json.dart            # Profile request/response mapping
-│   │   └── saved_place.dart             # SavedPlace presentation projection
+│   │   └── user_place.dart              # Resolved favorite/history display entry
 │   └── repositories/
 │       ├── place_repository.dart        # Local advertised places
 │       ├── preferences_repository.dart  # shared_preferences keys
 │       ├── profile_repository.dart
-│       └── saved_place_repository.dart  # Favorites and history projections
+│       └── user_places_repository.dart  # Favorites and history reads/writes
 ├── features/
 │   ├── auth/                            # sign-up, sign-in, auth API/repository, screens
 │   ├── error/presentation/screens/
@@ -319,7 +320,7 @@ assets/
 └── images/map/                           # pins, puck, style previews (SVG)
 
 test/                                     # mirrors lib/, plus test/drift migrations
-drift_schemas/app_database/               # exported Drift schema v1–v5
+drift_schemas/app_database/               # exported Drift schema v1–v6
 android/, ios/                            # native projects (Android PiP in MainActivity.kt)
 docs/                                     # these docs + performance notes
 ```

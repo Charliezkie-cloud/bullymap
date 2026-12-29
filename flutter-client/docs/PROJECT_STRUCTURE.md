@@ -26,8 +26,9 @@ lib/
 │   └── utils/svg_utils.dart             # SVG -> PNG bytes for map annotations
 ├── data/                                # data shared by more than one feature
 │   ├── datasources/local/
-│   │   ├── app_database.dart            # Drift DB, schema v5, migration, queries
+│   │   ├── app_database.dart            # Drift DB, schema v6, migration, queries
 │   │   ├── app_database_v4_to_v5.dart   # one-time normalized backfill
+│   │   ├── app_database_v5_to_v6.dart   # normalized saved-location migration
 │   │   ├── app_database.g.dart          # GENERATED: never edit
 │   │   ├── app_database.steps.dart      # GENERATED migrations: never edit
 │   │   ├── place_dao.dart               # Places and Categories
@@ -45,12 +46,12 @@ lib/
 │   │   ├── user_histories.dart          # UserHistories Drift table
 │   │   ├── enums/                       # UserRole, PlaceSubmissionStatus, PlaceSource
 │   │   ├── profile.dart                 # Profile domain model
-│   │   └── saved_place.dart             # SavedPlace presentation projection
+│   │   └── user_place.dart              # Resolved favorite/history display entry
 │   └── repositories/
 │       ├── place_repository.dart        # Local advertised places
 │       ├── preferences_repository.dart  # shared_preferences keys
 │       ├── profile_repository.dart
-│       └── saved_place_repository.dart  # Favorites and history projections
+│       └── user_places_repository.dart  # Favorites and history reads/writes
 ├── features/
 │   ├── error/presentation/screens/
 │   │   ├── no_mapbox_token_screen.dart
@@ -102,7 +103,7 @@ assets/
 └── images/map/                           # pins, puck, style previews (SVG)
 
 test/                                     # mirrors lib/, plus test/drift migrations
-drift_schemas/app_database/               # exported Drift schema v1–v5
+drift_schemas/app_database/               # exported Drift schema v1–v6
 android/, ios/                            # native projects (Android PiP in MainActivity.kt)
 docs/                                     # these docs + performance notes
 ```

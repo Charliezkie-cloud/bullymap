@@ -1,17 +1,17 @@
 import 'package:bullymap/core/theme/dark_theme.dart';
-import 'package:bullymap/data/models/saved_place.dart';
+import 'package:bullymap/data/models/user_place.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_places_card.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  SavedPlace place(
+  UserPlace place(
     String id,
     String name, {
     String? address,
     DateTime? timestamp,
   }) {
-    return SavedPlace(
+    return UserPlace(
       id: id,
       name: name,
       address: address,
@@ -119,7 +119,7 @@ void main() {
   });
 
   testWidgets('tapping a place reports it', (tester) async {
-    SavedPlace? tapped;
+    UserPlace? tapped;
 
     await tester.pumpWidget(
       wrap(

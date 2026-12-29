@@ -3,7 +3,7 @@ import 'package:bullymap/core/network/token_store.dart';
 import 'package:bullymap/data/datasources/local/app_database.dart';
 import 'package:bullymap/data/models/profile.dart';
 import 'package:bullymap/data/repositories/profile_repository.dart';
-import 'package:bullymap/data/repositories/saved_place_repository.dart';
+import 'package:bullymap/data/repositories/user_places_repository.dart';
 import 'package:bullymap/features/profile/presentation/screens/profile_screen.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,7 +47,7 @@ void main() {
         home: ProfileScreen(
           title: 'Profile',
           repository: repository,
-          placesRepository: SavedPlaceRepository(db),
+          placesRepository: UserPlacesRepository(db),
           authSession: session,
         ),
       ),

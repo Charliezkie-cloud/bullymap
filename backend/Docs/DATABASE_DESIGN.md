@@ -17,7 +17,7 @@ The design assumes:
 - EF Core cannot represent SQL Server spatial indexes in the model. The `Places.Geo` computed column is mapped, but `SIX_Places_Geo` must be created with explicit SQL in the migration that creates the schema.
 - Read this design before adding persistence, entity models, migrations, authentication, or database-backed API contracts.
 - Follow these key decisions: UUIDv7 public IDs, account-scoped ownership, admin-only catalog and category management, moderated business submissions, view-based history, and soft deletes with explicit tombstones.
-- The Flutter client now uses backend-shaped local Drift tables (schema v5) with explicit local ownership. It remains an offline cache, not the server schema: local IDs differ from server public IDs and server-internal columns are omitted. Do not treat the cache as the source of truth or assume sync exists.
+- The Flutter client now uses backend-shaped local Drift tables (schema v6) with explicit local ownership. It remains an offline cache, not the server schema: local IDs differ from server public IDs and server-internal identity columns are omitted. Do not treat the cache as the source of truth or assume sync exists.
 - Keep this document updated when the schema, data rules, or moderation workflow changes.
 
 ## Design Conventions
@@ -280,7 +280,7 @@ A business submission's public contact email is separate from the submitter's ac
 
 ## Alignment with the Flutter Client
 
-The Flutter cache (schema v5) uses the backend table names and client-facing fields: `Users`, `Profiles`, `Categories`, `Places`, `PlaceSubmissions`, `UserFavorites`, and `UserHistories`. Rows use local UUIDs plus nullable server public IDs; categories use codes. The cache intentionally omits `PasswordHash`, `RowVersion`, the computed `Geo` column, server internal `BIGINT` IDs, and `LogoKey`. Timestamps are UTC. The client currently calls the API for sign-in and profile reads/updates; there is no general sync engine yet.
+The Flutter cache (schema v6) uses the backend table names and client-facing fields: `Users`, `Profiles`, `Categories`, `Places`, `PlaceSubmissions`, `UserFavorites`, and `UserHistories`. Rows use local UUIDs plus nullable server public IDs; categories use codes. The cache omits `PasswordHash`, the computed `Geo` column, and server internal `BIGINT` IDs, including the favorite/history identity key. It stores a nullable copy of `RowVersion` as a future sync token, not as a local concurrency control. Timestamps are UTC. The client currently calls the API for sign-in and profile reads/updates; there is no general sync engine yet.
 
 ### Users, Profiles, and accounts
 
@@ -294,33 +294,35 @@ The Flutter cache (schema v5) uses the backend table names and client-facing fie
 
 - `Places` is the cache for server catalog/business places, Mapbox-only results, and locally advertised pins. `source` records which one: `server`, `mapbox`, or `localCustom`.
 - Locally advertised pins remain `localCustom` Places and still appear immediately on the device. `PlaceSubmissions` exists with the backend's submission fields and status, but the current Advertise flow does not write submissions; moving that flow to moderation requires account linking and UI work.
-- `Places.publicId` is null for Mapbox and local-only rows. Once the client retains the Mapbox ID, a Mapbox row can use the favorite/history snapshot routes but cannot use the place or submission routes. Locally advertised pins still require resolution or submission. Place ownership and submission actors use local user FKs in the cache; the API will reference server public IDs.
+- `Places.publicId` is null for Mapbox and local-only rows. Mapbox results now retain the feature ID and use the favorite/history snapshot rows instead of requiring a local place for those lists. A Mapbox row cannot use the place or submission routes. Locally advertised pins still require resolution or submission. Place ownership and submission actors use local user FKs in the cache; the API will reference server public IDs.
 - Category labels are migrated to `Categories.code`, and legacy labels that do not match the seed are preserved as local-only `LOCAL_…` categories.
 - Logo fields use the API's `logoUrl`. The client does not store upload keys. Uploading a local logo through the multipart API remains future work.
 
 ### UserFavorites
 
-- The local `UserFavorites` table is the normalized `(userId, placeId)` relation and has no duplicated place display columns. `SavedPlace` is joined from the relation and the cached `Places` row.
-- Removing a favorite soft-deletes the relation; adding it again restores the same row. Reads exclude tombstones and unavailable places.
-- Local-only Mapbox results and locally advertised places can be favorited offline. The server now accepts a Mapbox favorite keyed by `mapboxId`, but the client cannot synchronize one until it retains and sends the Mapbox feature ID and snapshot values. Locally advertised pins still require resolution or submission before they can be synchronized.
-- The server addresses catalog favorites by user and place public UUIDs, refreshes Mapbox snapshots by user and Mapbox ID, and deduplicates catalog rows by `(UserId, PlaceId)` and Mapbox rows by `(UserId, MapboxId)`. Coordinate matching is not server identity.
-- A soft-deleted favorite is represented by `DeletedAt`, matching the server. The client list remains built from `UserFavorites` plus cached `Places`; a future sync projection must use the server snapshot for Mapbox rows.
+- Local favorites use a client-generated UUID primary key plus a target: either a cached `placeId` or a Mapbox `mapboxId` with snapshot name, address, and coordinates. The schema enforces the backend target/snapshot rules. It also stores an optional `rowVersion`; no sync engine consumes it yet.
+- Local `(userId, placeId)` and `(userId, mapboxId)` pairs are unique, so adding the same target restores its soft-deleted row instead of creating another.
+- Catalog and locally advertised pins target a cached `Places` row. A Mapbox search result targets its `mapboxId` and snapshot and does not create a synthetic local place. Removing a favorite soft-deletes the row; reads exclude tombstones and rows whose target place is unavailable.
+- Existing schema-v5 favorites remain place-targeted because their Mapbox IDs were never stored. New interactions avoid creating a second active row for the same legacy location. Locally advertised pins still require resolution or submission before they can be synchronized.
+- The server addresses catalog favorites by user and place public UUIDs, refreshes Mapbox snapshots by user and Mapbox ID, and deduplicates catalog rows by `(UserId, PlaceId)` and Mapbox rows by `(UserId, MapboxId)`. Coordinate matching remains a local compatibility aid, not server identity.
+- A soft-deleted favorite is represented by `DeletedAt`, matching the server. The client list is built from `UserFavorites` plus an optional cached `Places` row when the target is a place; Mapbox entries use their snapshot fields. The client does not call the favorites API yet.
 
 ### UserHistories
 
-- The local `UserHistories` table records a place when its pin is selected. This is a view, not an arrival, and matches the backend table name and shape.
+- The local `UserHistories` table records a place when its pin is selected. This is a view, not an arrival, and mirrors the backend table name and shape.
 - Local recording preserves `firstViewedAt`, updates `lastViewedAt`, and increments `viewCount`. Soft-deleted rows are hidden. The current client has no clear-history action yet.
-- The display fields are projections from the cached place, not duplicate history columns. `isCustomLocation` is derived from place source/ownership.
-- The server now accepts both server-known places and Mapbox snapshots. A Mapbox-only result can be synchronized only after the client retains its `mapbox_id`; API writes by members are scoped to the authenticated user, and the client does not call them yet.
+- History targets use the same `placeId` or `mapboxId` snapshot shape as favorites. Mapbox history stores name, address, and coordinates on the row; place-target history reads display fields from the cached place. `isCustomLocation` is derived from place source/ownership.
+- API writes by members are scoped to the authenticated user, and the client does not call the history API yet.
 
-### SavedPlace
+### UserPlace display projection
 
-`SavedPlace` is a projection for the screen, not a database table. Its fields are assembled from a favorite or history row plus the referenced cached place:
+`UserPlace` is the application-facing favorite/history entry used by profile lists and map handoff; it is not a database table and no longer corresponds to a persisted `SavedPlace` model.
 
-- `id` is the local `Places.id`, shared by both projections.
-- `name`, `address`, `latitude`, `longitude`, `phone`, `email`, `logoUrl`, and `isCustomLocation` come from the cached place.
+- `id` is the local favorite or history row ID, so removal addresses the exact row; target identity is kept separately as `placeId` or `mapboxId`.
+- Place-target entries take `name`, `address`, `latitude`, `longitude`, phone, email, logo, and `isCustomLocation` from the cached place.
+- Mapbox entries take their snapshot fields. Phone, email, and logo are absent by design.
 - `timestamp` is the favorite's `createdAt` or the view's `lastViewedAt`, converted from the cache's UTC timestamps for display.
-- The server stores no `SavedPlace` rows. It stores Mapbox location snapshots in the favorite/history rows themselves; catalog rows read live place data. If a catalog or approved business changes, later sync will return the updated place data unless the place is soft-deleted or unavailable.
+- The server stores no display projection. It stores Mapbox snapshots in favorite/history rows and catalog rows read live place data. If a catalog or approved business changes, later sync will return updated place data unless the place is soft-deleted or unavailable.
 
 ### Categories
 
@@ -328,7 +330,7 @@ The local cache seeds the ten backend category codes so Places can store stable 
 
 ### Mapbox Results
 
-The backend stores client-supplied Mapbox location snapshots keyed by `MapboxId`, but it does not store a provider-reference table, call Mapbox, or verify the feature ID. A result that exists only in Mapbox still has a local `Places.id` and no server `Places.PublicId`; the client must retain the Mapbox feature ID before it can call the Mapbox favorite/history routes. Automatic mapping to a catalog place is not implemented. Storing and synchronizing this data requires confirmation that it is permitted by the applicable Mapbox terms and the app's privacy policy.
+The backend stores client-supplied Mapbox location snapshots keyed by `MapboxId`, but it does not store a provider-reference table, call Mapbox, or verify the feature ID. The client now retains the Mapbox feature ID for search results and stores favorite/history rows by that ID with the required snapshot instead of creating a local `Places` row for them. Automatic mapping to a catalog place is not implemented. Storing and synchronizing this data requires confirmation that it is permitted by the applicable Mapbox terms and the app's privacy policy.
 
 ## Known Gaps and Future Debt
 
@@ -340,7 +342,7 @@ The backend stores client-supplied Mapbox location snapshots keyed by `MapboxId`
 - **Ownership and duplicates:** A user cannot claim an existing catalog place, merge duplicates, or verify business ownership. An admin may assign or change an owner manually, but business ownership verification is still absent.
 - **Authentication lifecycle:** Email verification, password recovery, refresh tokens, and session revocation are not modeled. Account deletion is a soft delete through `Users.DeletedAt`; there is no physical deletion, retention policy, or session revocation on delete. The current schema only stores credentials and a role.
 - **View-count precision:** `ViewCount` is best-effort unless the API makes each view write idempotent. A retried view operation can otherwise increment the count more than once.
-- **Client migration:** The v4→v5 client migration converts local profiles, advertised places, favorites, and history into the normalized cache. Those rows keep local IDs and nullable server public IDs; they cannot be uploaded or reconciled automatically until accounts are linked and local places are resolved to server IDs.
+- **Client migration:** The v4→v6 client migration chain converts local profiles, advertised places, favorites, and history into the normalized cache, then adds local favorite/history row IDs and the snapshot columns. Existing rows keep local IDs and place targets; they cannot be uploaded or reconciled automatically until accounts are linked and local places are resolved to server IDs.
 - **Pending local listings:** The current Advertise flow still writes local-only `Places` rows. `PlaceSubmissions` has no client writer yet, so business moderation and submission sync remain future work.
 
 ## Related Documentation

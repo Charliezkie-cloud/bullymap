@@ -19,7 +19,7 @@ Versions are the constraints declared in `pubspec.yaml`; `pubspec.lock` has the 
 | Turn-by-turn | Custom code, no Navigation SDK | `NavigationController`, HUD widgets, recorded audio |
 | State management | No package | Static controller classes exposing `ValueNotifier`s |
 | Routing (screens) | `go_router` `^18.1.3` | `StatefulShellRoute` for Home/Profile/Settings, plus Intro and Error |
-| Local database | `drift` `^2.24.2`, `drift_flutter` `^0.2.4` | Backend-shaped SQLite cache (`Users`, `Profiles`, `Categories`, `Places`, `PlaceSubmissions`, `UserFavorites`, `UserHistories`); schema v5 |
+| Local database | `drift` `^2.24.2`, `drift_flutter` `^0.2.4` | Backend-shaped SQLite cache (`Users`, `Profiles`, `Categories`, `Places`, `PlaceSubmissions`, `UserFavorites`, `UserHistories`); schema v6 |
 | DB codegen | `drift_dev` `^2.24.2`, `build_runner` `^2.4.15` (dev) | `*.g.dart`, schema exports, migration tests |
 | Preferences | `shared_preferences` `^2.5.3` | Theme mode, voice language, voice id |
 | Voice input | `speech_to_text` `^7.5.0` | Voice search in the map search bar |

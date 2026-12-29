@@ -1,18 +1,18 @@
 import 'dart:async';
 
-import 'package:bullymap/data/models/saved_place.dart';
-import 'package:bullymap/data/repositories/saved_place_repository.dart';
+import 'package:bullymap/data/models/user_place.dart';
+import 'package:bullymap/data/repositories/user_places_repository.dart';
 import 'package:bullymap/features/profile/presentation/place_navigation.dart';
 import 'package:bullymap/features/profile/presentation/widgets/places_pager.dart';
-import 'package:bullymap/features/profile/presentation/widgets/saved_place_tile.dart';
+import 'package:bullymap/features/profile/presentation/widgets/user_place_tile.dart';
 import 'package:bullymap/widgets/skeleton_views.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _placesPageSize = 15;
 
-final _skeletonPlaces = List<SavedPlace>.generate(
+final _skeletonPlaces = List<UserPlace>.generate(
   8,
-  (index) => SavedPlace(
+  (index) => UserPlace(
     id: 'skeleton-$index',
     name: 'Skeleton Place',
     address: '123 Skeleton Street, Skeleton City',
@@ -23,7 +23,7 @@ final _skeletonPlaces = List<SavedPlace>.generate(
 );
 
 class PlacesScreen extends StatefulWidget {
-  final SavedPlaceRepository? repository;
+  final UserPlacesRepository? repository;
 
   const PlacesScreen({super.key, this.repository});
 
@@ -32,17 +32,17 @@ class PlacesScreen extends StatefulWidget {
 }
 
 class _PlacesScreenState extends State<PlacesScreen> {
-  late final SavedPlaceRepository _repository;
-  StreamSubscription<List<SavedPlace>>? _favoritesSub;
-  StreamSubscription<List<SavedPlace>>? _historySub;
-  List<SavedPlace>? _favorites;
-  List<SavedPlace>? _history;
+  late final UserPlacesRepository _repository;
+  StreamSubscription<List<UserPlace>>? _favoritesSub;
+  StreamSubscription<List<UserPlace>>? _historySub;
+  List<UserPlace>? _favorites;
+  List<UserPlace>? _history;
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-    _repository = widget.repository ?? SavedPlaceRepository.instance;
+    _repository = widget.repository ?? UserPlacesRepository.instance;
     _watchPlaces();
   }
 
@@ -88,12 +88,12 @@ class _PlacesScreenState extends State<PlacesScreen> {
     _watchPlaces();
   }
 
-  void _openPlace(SavedPlace place) {
+  void _openPlace(UserPlace place) {
     openPlaceOnMap(context, place);
     Navigator.of(context).pop();
   }
 
-  Future<void> _removeFavorite(SavedPlace place) async {
+  Future<void> _removeFavorite(UserPlace place) async {
     try {
       await _repository.removeFavorite(place.id);
       if (!mounted) return;
@@ -187,11 +187,11 @@ class _PlacesPage extends StatefulWidget {
   });
 
   final String listKey;
-  final List<SavedPlace> places;
+  final List<UserPlace> places;
   final String emptyMessage;
   final IconData emptyIcon;
-  final ValueChanged<SavedPlace> onPlaceTap;
-  final ValueChanged<SavedPlace>? onRemoveFavorite;
+  final ValueChanged<UserPlace> onPlaceTap;
+  final ValueChanged<UserPlace>? onRemoveFavorite;
   final bool showTimestamp;
 
   @override
@@ -251,7 +251,7 @@ class _PlacesPageState extends State<_PlacesPage>
             itemBuilder: (context, index) {
               final place = places[index];
               final onRemoveFavorite = widget.onRemoveFavorite;
-              return SavedPlaceTile(
+              return UserPlaceTile(
                 place: place,
                 showTimestamp: widget.showTimestamp,
                 onTap: () => widget.onPlaceTap(place),
@@ -287,7 +287,7 @@ class _PlacesSkeleton extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
                 for (final place in _skeletonPlaces)
-                  SavedPlaceTile(place: place),
+                  UserPlaceTile(place: place),
               ],
             ),
           ),

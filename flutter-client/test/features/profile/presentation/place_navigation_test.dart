@@ -1,16 +1,17 @@
 import 'package:bullymap/core/services/place_pin_bridge.dart';
-import 'package:bullymap/data/models/saved_place.dart';
+import 'package:bullymap/data/models/user_place.dart';
 import 'package:bullymap/features/profile/presentation/place_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-final _place = SavedPlace(
+final _place = UserPlace(
   id: 'favorite-1',
   name: 'Mango Eatery',
   address: '123 Mango Avenue',
   latitude: 10.3157,
   longitude: 123.8854,
+  mapboxId: 'poi.mango',
   timestamp: DateTime(2026, 12, 8),
 );
 
@@ -138,5 +139,6 @@ void main() {
     expect(_homeDisposals, 0);
     expect(find.text('home'), findsOneWidget);
     expect(PlacePinBridge.pending.value?.place.id, 'favorite-1');
+    expect(PlacePinBridge.pending.value?.place.mapboxId, 'poi.mango');
   });
 }

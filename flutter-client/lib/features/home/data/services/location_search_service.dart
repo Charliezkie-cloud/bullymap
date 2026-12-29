@@ -119,10 +119,11 @@ class LocationSearchService {
     final props = feature['properties'] as Map<String, dynamic>;
 
     final location = PinnedLocation(
-      name: props['name'] as String? ?? '',
+      name: props['name'] as String? ?? 'Selected place',
       address: props['address'] as String? ?? '',
       longitude: (coords[0] as num).toDouble(),
       latitude: (coords[1] as num).toDouble(),
+      mapboxId: mapboxId,
     );
 
     _placeCache[mapboxId] = location;

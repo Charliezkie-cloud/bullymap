@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:bullymap/app/routes.dart';
 import 'package:bullymap/core/auth/auth_session.dart';
-import 'package:bullymap/data/models/saved_place.dart';
+import 'package:bullymap/data/models/user_place.dart';
 import 'package:bullymap/data/repositories/profile_repository.dart';
-import 'package:bullymap/data/repositories/saved_place_repository.dart';
+import 'package:bullymap/data/repositories/user_places_repository.dart';
 import 'package:bullymap/features/profile/presentation/models/profile_view_data.dart';
 import 'package:bullymap/features/profile/presentation/place_navigation.dart';
 import 'package:bullymap/features/profile/presentation/screens/edit_profile_screen.dart';
@@ -20,7 +20,7 @@ import 'package:material_ui/material_ui.dart';
 class ProfileScreen extends StatefulWidget {
   final String title;
   final ProfileRepository? repository;
-  final SavedPlaceRepository? placesRepository;
+  final UserPlacesRepository? placesRepository;
   final AuthSession? authSession;
 
   const ProfileScreen({
@@ -37,13 +37,13 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   late final ProfileRepository _repository;
-  late final SavedPlaceRepository _placesRepository;
+  late final UserPlacesRepository _placesRepository;
   late final AuthSession _authSession;
   int _loadId = 0;
-  StreamSubscription<List<SavedPlace>>? _favoritesSub;
-  StreamSubscription<List<SavedPlace>>? _historySub;
-  List<SavedPlace>? _favorites;
-  List<SavedPlace>? _history;
+  StreamSubscription<List<UserPlace>>? _favoritesSub;
+  StreamSubscription<List<UserPlace>>? _historySub;
+  List<UserPlace>? _favorites;
+  List<UserPlace>? _history;
   String? _placesError;
   ProfileViewState _state = const ProfileLoading();
 
@@ -52,7 +52,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.initState();
     _repository = widget.repository ?? ProfileRepository.instance;
     _placesRepository =
-        widget.placesRepository ?? SavedPlaceRepository.instance;
+        widget.placesRepository ?? UserPlacesRepository.instance;
     _authSession = widget.authSession ?? AuthSession.instance;
     _authSession.state.addListener(_onAuthChanged);
     _watchPlaces();
@@ -142,7 +142,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ).push<void>(MaterialPageRoute(builder: (context) => const PlacesScreen()));
   }
 
-  Future<void> _removeFavorite(SavedPlace place) async {
+  Future<void> _removeFavorite(UserPlace place) async {
     try {
       await _placesRepository.removeFavorite(place.id);
       if (!mounted) return;

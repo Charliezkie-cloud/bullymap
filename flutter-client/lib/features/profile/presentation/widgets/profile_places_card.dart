@@ -1,10 +1,10 @@
-import 'package:bullymap/data/models/saved_place.dart';
-import 'package:bullymap/features/profile/presentation/widgets/saved_place_tile.dart';
+import 'package:bullymap/data/models/user_place.dart';
+import 'package:bullymap/features/profile/presentation/widgets/user_place_tile.dart';
 import 'package:bullymap/widgets/skeleton_views.dart';
 import 'package:material_ui/material_ui.dart';
 
-final _skeletonFavorites = <SavedPlace>[
-  SavedPlace(
+final _skeletonFavorites = <UserPlace>[
+  UserPlace(
     id: 'skeleton-favorite-1',
     name: 'Skeleton Cafe',
     address: '123 Skeleton Street, Skeleton City',
@@ -12,7 +12,7 @@ final _skeletonFavorites = <SavedPlace>[
     longitude: 123.8854,
     timestamp: DateTime(2026, 12, 8),
   ),
-  SavedPlace(
+  UserPlace(
     id: 'skeleton-favorite-2',
     name: 'Skeleton Hotel',
     address: '45 Skeleton Avenue, Skeleton City',
@@ -22,8 +22,8 @@ final _skeletonFavorites = <SavedPlace>[
   ),
 ];
 
-final _skeletonHistory = <SavedPlace>[
-  SavedPlace(
+final _skeletonHistory = <UserPlace>[
+  UserPlace(
     id: 'skeleton-history-1',
     name: 'Skeleton Market',
     address: '8 Skeleton Road, Skeleton City',
@@ -31,7 +31,7 @@ final _skeletonHistory = <SavedPlace>[
     longitude: 123.8854,
     timestamp: DateTime(2026, 12, 8),
   ),
-  SavedPlace(
+  UserPlace(
     id: 'skeleton-history-2',
     name: 'Skeleton Pharmacy',
     address: '210 Skeleton Boulevard, Skeleton City',
@@ -39,7 +39,7 @@ final _skeletonHistory = <SavedPlace>[
     longitude: 123.8854,
     timestamp: DateTime(2026, 12, 7),
   ),
-  SavedPlace(
+  UserPlace(
     id: 'skeleton-history-3',
     name: 'Skeleton Bakery',
     address: '77 Skeleton Lane, Skeleton City',
@@ -61,12 +61,12 @@ class ProfilePlacesCard extends StatelessWidget {
     this.onViewAll,
   });
 
-  final List<SavedPlace> favorites;
-  final List<SavedPlace> history;
+  final List<UserPlace> favorites;
+  final List<UserPlace> history;
   final String? errorMessage;
   final VoidCallback? onRetry;
-  final ValueChanged<SavedPlace>? onPlaceTap;
-  final ValueChanged<SavedPlace>? onRemoveFavorite;
+  final ValueChanged<UserPlace>? onPlaceTap;
+  final ValueChanged<UserPlace>? onRemoveFavorite;
   final VoidCallback? onViewAll;
 
   @override
@@ -163,11 +163,11 @@ class _PlacesSection extends StatelessWidget {
 
   final String title;
   final IconData icon;
-  final List<SavedPlace> places;
+  final List<UserPlace> places;
   final String emptyMessage;
   final bool showTimestamp;
-  final ValueChanged<SavedPlace>? onPlaceTap;
-  final ValueChanged<SavedPlace>? onRemove;
+  final ValueChanged<UserPlace>? onPlaceTap;
+  final ValueChanged<UserPlace>? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +206,7 @@ class _PlacesSection extends StatelessWidget {
           )
         else
           ...places.map(
-            (place) => SavedPlaceTile(
+            (place) => UserPlaceTile(
               place: place,
               showTimestamp: showTimestamp,
               onTap: onPlaceTap == null ? null : () => onPlaceTap(place),

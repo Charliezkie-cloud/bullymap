@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:bullymap/core/services/location_service.dart';
 import 'package:bullymap/core/services/pip_service.dart';
 import 'package:bullymap/core/services/place_pin_bridge.dart';
-import 'package:bullymap/data/models/saved_place.dart';
+import 'package:bullymap/data/models/user_place.dart';
 import 'package:bullymap/data/repositories/place_repository.dart';
 import 'package:bullymap/data/repositories/profile_repository.dart';
-import 'package:bullymap/data/repositories/saved_place_repository.dart';
+import 'package:bullymap/data/repositories/user_places_repository.dart';
 import 'package:bullymap/features/home/controllers/map_controller.dart';
 import 'package:bullymap/features/home/controllers/map_style_controller.dart';
 import 'package:bullymap/features/home/controllers/navigation_controller.dart';
@@ -303,9 +303,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     unawaited(_recordVisit(location));
 
     try {
-      final isFavorite = await SavedPlaceRepository.instance.isFavorite(
+      final isFavorite = await UserPlacesRepository.instance.isFavorite(
         latitude: location.latitude,
         longitude: location.longitude,
+        mapboxId: location.mapboxId,
+        isCustomLocation: location.isCustomLocation,
       );
       if (!mounted || _selectedLocation != location) return;
       setState(() => _isSelectedFavorite = isFavorite);
@@ -316,11 +318,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _recordVisit(PinnedLocation location) async {
     try {
-      await SavedPlaceRepository.instance.recordVisit(
+      await UserPlacesRepository.instance.recordVisit(
         name: location.name,
         latitude: location.latitude,
         longitude: location.longitude,
         address: location.address,
+        mapboxId: location.mapboxId,
         phone: location.phone,
         email: location.email,
         logoUrl: location.logoUrl,
@@ -337,11 +340,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     setState(() => _isFavoriteLoading = true);
 
     try {
-      final isFavorite = await SavedPlaceRepository.instance.toggleFavorite(
+      final isFavorite = await UserPlacesRepository.instance.toggleFavorite(
         name: location.name,
         latitude: location.latitude,
         longitude: location.longitude,
         address: location.address,
+        mapboxId: location.mapboxId,
         phone: location.phone,
         email: location.email,
         logoUrl: location.logoUrl,
@@ -670,13 +674,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final request = PlacePinBridge.take();
     if (request == null || !mounted) return;
 
-    unawaited(_openSavedPlace(request.place));
+    unawaited(_openUserPlace(request.place));
   }
 
   // Reuses the search-selection flow so a place opened from the profile lists
   // gets the same pin, camera move, visit record and details sheet as one
   // picked on the map.
-  Future<void> _openSavedPlace(SavedPlace place) async {
+  Future<void> _openUserPlace(UserPlace place) async {
     FocusManager.instance.primaryFocus?.unfocus();
 
     if (_selectedCategory != null) _onCategoryUnselected();
@@ -686,6 +690,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       address: place.address ?? '',
       latitude: place.latitude,
       longitude: place.longitude,
+      mapboxId: place.mapboxId,
       phone: place.phone,
       email: place.email,
       logoUrl: place.logoUrl,

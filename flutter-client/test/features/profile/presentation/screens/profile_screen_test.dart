@@ -5,9 +5,9 @@ import 'package:bullymap/core/services/place_pin_bridge.dart';
 import 'package:bullymap/core/theme/dark_theme.dart';
 import 'package:bullymap/data/datasources/local/app_database.dart';
 import 'package:bullymap/data/models/profile.dart';
-import 'package:bullymap/data/models/saved_place.dart';
+import 'package:bullymap/data/models/user_place.dart';
 import 'package:bullymap/data/repositories/profile_repository.dart';
-import 'package:bullymap/data/repositories/saved_place_repository.dart';
+import 'package:bullymap/data/repositories/user_places_repository.dart';
 import 'package:bullymap/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:bullymap/features/profile/presentation/screens/profile_screen.dart';
 import 'package:bullymap/features/profile/presentation/widgets/profile_state_views.dart';
@@ -40,23 +40,23 @@ class _FlakyRepository extends ProfileRepository {
   }
 }
 
-class _FakePlacesRepository extends SavedPlaceRepository {
+class _FakePlacesRepository extends UserPlacesRepository {
   _FakePlacesRepository(
     super.database, {
     this.favorites = const [],
     this.history = const [],
   });
 
-  final List<SavedPlace> favorites;
-  final List<SavedPlace> history;
+  final List<UserPlace> favorites;
+  final List<UserPlace> history;
 
   @override
-  Stream<List<SavedPlace>> watchFavorites({int? limit = 5}) {
+  Stream<List<UserPlace>> watchFavorites({int? limit = 5}) {
     return Stream.value(favorites);
   }
 
   @override
-  Stream<List<SavedPlace>> watchHistory({int? limit = 5}) {
+  Stream<List<UserPlace>> watchHistory({int? limit = 5}) {
     return Stream.value(history);
   }
 }
@@ -64,7 +64,7 @@ class _FakePlacesRepository extends SavedPlaceRepository {
 void main() {
   late AppDatabase db;
   late ProfileRepository repository;
-  late SavedPlaceRepository placesRepository;
+  late UserPlacesRepository placesRepository;
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
@@ -77,7 +77,7 @@ void main() {
   Future<void> pumpProfile(
     WidgetTester tester, {
     ProfileRepository? overrideRepository,
-    SavedPlaceRepository? overridePlacesRepository,
+    UserPlacesRepository? overridePlacesRepository,
     ThemeData? theme,
   }) async {
     await tester.binding.setSurfaceSize(const Size(800, 1600));
@@ -204,7 +204,7 @@ void main() {
     final places = _FakePlacesRepository(
       db,
       favorites: [
-        SavedPlace(
+        UserPlace(
           id: 'favorite-1',
           name: 'Mango Eatery',
           address: '123 Mango Avenue',
@@ -214,7 +214,7 @@ void main() {
         ),
       ],
       history: [
-        SavedPlace(
+        UserPlace(
           id: 'history-1',
           name: 'Skeleton Market',
           address: '8 Skeleton Road',
@@ -243,7 +243,7 @@ void main() {
     final places = _FakePlacesRepository(
       db,
       favorites: [
-        SavedPlace(
+        UserPlace(
           id: 'favorite-1',
           name: 'Mango Eatery',
           address: '123 Mango Avenue',
