@@ -1,5 +1,5 @@
-using backend.DTOs.History;
-using backend.Services.History;
+using backend.DTOs.Histories;
+using backend.Services.Histories;
 using backend.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Xunit;

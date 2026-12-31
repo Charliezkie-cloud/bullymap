@@ -1,4 +1,4 @@
-namespace backend.Services.History
+namespace backend.Services.Histories
 {
   public enum HistoryFailure
   {

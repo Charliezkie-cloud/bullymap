@@ -1,21 +1,21 @@
 using System.Linq.Expressions;
 using backend.Data;
-using backend.DTOs.UserFavorites;
+using backend.DTOs.Favorites;
 using backend.Models;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
-namespace backend.Services.UserFavorites
+namespace backend.Services.Favorites
 {
-  public class UserFavoriteService
+  public class FavoriteService
   {
     private const int NameMaxLength = 100;
     private const int AddressMaxLength = 255;
     private const int MapboxIdMaxLength = 255;
     private const int CoordinateScale = 6;
 
-    private static readonly Expression<Func<UserFavorite, UserFavoriteResponseDto>> ResponseProjection =
-      favorite => new UserFavoriteResponseDto
+    private static readonly Expression<Func<UserFavorite, FavoriteResponseDto>> ResponseProjection =
+      favorite => new FavoriteResponseDto
       {
         UserPublicId = favorite.User.PublicId,
         PlacePublicId = favorite.Place == null ? null : favorite.Place.PublicId,
@@ -36,12 +36,12 @@ namespace backend.Services.UserFavorites
 
     private readonly ApplicationDbContext _dbContext;
 
-    public UserFavoriteService(ApplicationDbContext dbContext)
+    public FavoriteService(ApplicationDbContext dbContext)
     {
       _dbContext = dbContext;
     }
 
-    public async Task<IReadOnlyList<UserFavoriteResponseDto>> GetAsync(
+    public async Task<IReadOnlyList<FavoriteResponseDto>> GetAsync(
       Guid requesterPublicId,
       bool isAdmin,
       CancellationToken cancellationToken)
@@ -71,7 +71,7 @@ namespace backend.Services.UserFavorites
       return favorites;
     }
 
-    public async Task<UserFavoriteResponseDto?> GetByKeysAsync(
+    public async Task<FavoriteResponseDto?> GetByKeysAsync(
       Guid userPublicId,
       Guid placePublicId,
       Guid requesterPublicId,
@@ -103,7 +103,7 @@ namespace backend.Services.UserFavorites
       return favorite;
     }
 
-    public async Task<UserFavoriteResponseDto?> GetByMapboxAsync(
+    public async Task<FavoriteResponseDto?> GetByMapboxAsync(
       Guid userPublicId,
       string mapboxId,
       Guid requesterPublicId,
@@ -140,16 +140,16 @@ namespace backend.Services.UserFavorites
       return favorite;
     }
 
-    public async Task<UserFavoriteResult> CreateAsync(
+    public async Task<FavoriteResult> CreateAsync(
       Guid requesterPublicId,
       bool isAdmin,
-      CreateUserFavoriteRequestDto request,
+      CreateFavoriteRequestDto request,
       CancellationToken cancellationToken)
     {
       var caller = await FindActiveUserAsync(requesterPublicId, cancellationToken);
       if (caller is null)
       {
-        return UserFavoriteResult.Unauthorized();
+        return FavoriteResult.Unauthorized();
       }
 
       var targetUser = caller;
@@ -157,7 +157,7 @@ namespace backend.Services.UserFavorites
       {
         if (!isAdmin)
         {
-          return UserFavoriteResult.Forbidden();
+          return FavoriteResult.Forbidden();
         }
 
         var target = await FindActiveUserAsync(
@@ -169,7 +169,7 @@ namespace backend.Services.UserFavorites
           {
             ["userPublicId"] = ["User was not found."]
           };
-          return UserFavoriteResult.Validation(userErrors);
+          return FavoriteResult.Validation(userErrors);
         }
 
         targetUser = target;
@@ -183,7 +183,7 @@ namespace backend.Services.UserFavorites
         {
           ["mapboxId"] = ["Provide either placePublicId or a Mapbox location, not both."]
         };
-        return UserFavoriteResult.Validation(sourceErrors);
+        return FavoriteResult.Validation(sourceErrors);
       }
 
       if (!hasPlace && !hasMapboxLocation)
@@ -192,7 +192,7 @@ namespace backend.Services.UserFavorites
         {
           ["placePublicId"] = ["A place or Mapbox location is required."]
         };
-        return UserFavoriteResult.Validation(sourceErrors);
+        return FavoriteResult.Validation(sourceErrors);
       }
 
       if (hasPlace)
@@ -213,18 +213,18 @@ namespace backend.Services.UserFavorites
         errors);
       if (location is null)
       {
-        return UserFavoriteResult.Validation(errors);
+        return FavoriteResult.Validation(errors);
       }
 
       return await CreateForMapboxAsync(targetUser, location, cancellationToken);
     }
 
-    public async Task<UserFavoriteResult> UpdateAsync(
+    public async Task<FavoriteResult> UpdateAsync(
       Guid userPublicId,
       Guid placePublicId,
       Guid requesterPublicId,
       bool isAdmin,
-      UpdateUserFavoriteRequestDto request,
+      UpdateFavoriteRequestDto request,
       CancellationToken cancellationToken)
     {
       if (request.IsDeleted is null)
@@ -233,12 +233,12 @@ namespace backend.Services.UserFavorites
         {
           ["isDeleted"] = ["Deletion state is required."]
         };
-        return UserFavoriteResult.Validation(errors);
+        return FavoriteResult.Validation(errors);
       }
 
       if (!isAdmin && userPublicId != requesterPublicId)
       {
-        return UserFavoriteResult.NotFound();
+        return FavoriteResult.NotFound();
       }
 
       var favorite = await _dbContext.UserFavorites
@@ -255,7 +255,7 @@ namespace backend.Services.UserFavorites
           cancellationToken);
       if (favorite is null)
       {
-        return UserFavoriteResult.NotFound();
+        return FavoriteResult.NotFound();
       }
 
       var now = GetUtcNow();
@@ -276,19 +276,19 @@ namespace backend.Services.UserFavorites
       }
       catch (DbUpdateConcurrencyException)
       {
-        return UserFavoriteResult.ConcurrencyConflict();
+        return FavoriteResult.ConcurrencyConflict();
       }
 
-      return UserFavoriteResult.Success(
+      return FavoriteResult.Success(
         ToResponse(favorite, favorite.User.PublicId, favorite.Place));
     }
 
-    public async Task<UserFavoriteResult> UpdateByMapboxAsync(
+    public async Task<FavoriteResult> UpdateByMapboxAsync(
       Guid userPublicId,
       string mapboxId,
       Guid requesterPublicId,
       bool isAdmin,
-      UpdateUserFavoriteRequestDto request,
+      UpdateFavoriteRequestDto request,
       CancellationToken cancellationToken)
     {
       if (request.IsDeleted is null)
@@ -297,18 +297,18 @@ namespace backend.Services.UserFavorites
         {
           ["isDeleted"] = ["Deletion state is required."]
         };
-        return UserFavoriteResult.Validation(errors);
+        return FavoriteResult.Validation(errors);
       }
 
       if (!isAdmin && userPublicId != requesterPublicId)
       {
-        return UserFavoriteResult.NotFound();
+        return FavoriteResult.NotFound();
       }
 
       var key = NormalizeMapboxKey(mapboxId);
       if (key.Length == 0)
       {
-        return UserFavoriteResult.NotFound();
+        return FavoriteResult.NotFound();
       }
 
       var favorite = await _dbContext.UserFavorites
@@ -320,7 +320,7 @@ namespace backend.Services.UserFavorites
           cancellationToken);
       if (favorite is null)
       {
-        return UserFavoriteResult.NotFound();
+        return FavoriteResult.NotFound();
       }
 
       var now = GetUtcNow();
@@ -341,14 +341,14 @@ namespace backend.Services.UserFavorites
       }
       catch (DbUpdateConcurrencyException)
       {
-        return UserFavoriteResult.ConcurrencyConflict();
+        return FavoriteResult.ConcurrencyConflict();
       }
 
-      return UserFavoriteResult.Success(
+      return FavoriteResult.Success(
         ToResponse(favorite, favorite.User.PublicId, null));
     }
 
-    public async Task<UserFavoriteResult> DeleteAsync(
+    public async Task<FavoriteResult> DeleteAsync(
       Guid userPublicId,
       Guid placePublicId,
       Guid requesterPublicId,
@@ -357,7 +357,7 @@ namespace backend.Services.UserFavorites
     {
       if (!isAdmin && userPublicId != requesterPublicId)
       {
-        return UserFavoriteResult.NotFound();
+        return FavoriteResult.NotFound();
       }
 
       var favorite = await _dbContext.UserFavorites
@@ -369,7 +369,7 @@ namespace backend.Services.UserFavorites
           cancellationToken);
       if (favorite is null)
       {
-        return UserFavoriteResult.NotFound();
+        return FavoriteResult.NotFound();
       }
 
       var now = GetUtcNow();
@@ -382,13 +382,13 @@ namespace backend.Services.UserFavorites
       }
       catch (DbUpdateConcurrencyException)
       {
-        return UserFavoriteResult.ConcurrencyConflict();
+        return FavoriteResult.ConcurrencyConflict();
       }
 
-      return UserFavoriteResult.Success();
+      return FavoriteResult.Success();
     }
 
-    public async Task<UserFavoriteResult> DeleteByMapboxAsync(
+    public async Task<FavoriteResult> DeleteByMapboxAsync(
       Guid userPublicId,
       string mapboxId,
       Guid requesterPublicId,
@@ -397,13 +397,13 @@ namespace backend.Services.UserFavorites
     {
       if (!isAdmin && userPublicId != requesterPublicId)
       {
-        return UserFavoriteResult.NotFound();
+        return FavoriteResult.NotFound();
       }
 
       var key = NormalizeMapboxKey(mapboxId);
       if (key.Length == 0)
       {
-        return UserFavoriteResult.NotFound();
+        return FavoriteResult.NotFound();
       }
 
       var favorite = await _dbContext.UserFavorites
@@ -415,7 +415,7 @@ namespace backend.Services.UserFavorites
           cancellationToken);
       if (favorite is null)
       {
-        return UserFavoriteResult.NotFound();
+        return FavoriteResult.NotFound();
       }
 
       var now = GetUtcNow();
@@ -428,20 +428,20 @@ namespace backend.Services.UserFavorites
       }
       catch (DbUpdateConcurrencyException)
       {
-        return UserFavoriteResult.ConcurrencyConflict();
+        return FavoriteResult.ConcurrencyConflict();
       }
 
-      return UserFavoriteResult.Success();
+      return FavoriteResult.Success();
     }
 
-    public async Task<UserFavoriteResult> ClearAsync(
+    public async Task<FavoriteResult> ClearAsync(
       Guid requesterPublicId,
       CancellationToken cancellationToken)
     {
       var user = await FindActiveUserAsync(requesterPublicId, cancellationToken);
       if (user is null)
       {
-        return UserFavoriteResult.Unauthorized();
+        return FavoriteResult.Unauthorized();
       }
 
       var favorites = await _dbContext.UserFavorites
@@ -449,7 +449,7 @@ namespace backend.Services.UserFavorites
         .ToListAsync(cancellationToken);
       if (favorites.Count == 0)
       {
-        return UserFavoriteResult.Success();
+        return FavoriteResult.Success();
       }
 
       var now = GetUtcNow();
@@ -465,13 +465,13 @@ namespace backend.Services.UserFavorites
       }
       catch (DbUpdateConcurrencyException)
       {
-        return UserFavoriteResult.ConcurrencyConflict();
+        return FavoriteResult.ConcurrencyConflict();
       }
 
-      return UserFavoriteResult.Success();
+      return FavoriteResult.Success();
     }
 
-    private async Task<UserFavoriteResult> CreateForPlaceAsync(
+    private async Task<FavoriteResult> CreateForPlaceAsync(
       User targetUser,
       Guid placePublicId,
       CancellationToken cancellationToken)
@@ -489,7 +489,7 @@ namespace backend.Services.UserFavorites
         {
           ["placePublicId"] = ["Place was not found."]
         };
-        return UserFavoriteResult.Validation(placeErrors);
+        return FavoriteResult.Validation(placeErrors);
       }
 
       var favorite = await _dbContext.UserFavorites
@@ -519,7 +519,7 @@ namespace backend.Services.UserFavorites
       }
       else
       {
-        return UserFavoriteResult.Success(
+        return FavoriteResult.Success(
           ToResponse(favorite, targetUser.PublicId, place));
       }
 
@@ -529,23 +529,23 @@ namespace backend.Services.UserFavorites
       }
       catch (DbUpdateConcurrencyException)
       {
-        return UserFavoriteResult.ConcurrencyConflict();
+        return FavoriteResult.ConcurrencyConflict();
       }
       catch (DbUpdateException exception) when (IsForeignKeyViolation(exception))
       {
-        return UserFavoriteResult.ReferenceConflict();
+        return FavoriteResult.ReferenceConflict();
       }
       catch (DbUpdateException exception) when (IsUniqueViolation(exception))
       {
-        return UserFavoriteResult.ConcurrencyConflict();
+        return FavoriteResult.ConcurrencyConflict();
       }
 
-      return UserFavoriteResult.Success(
+      return FavoriteResult.Success(
         ToResponse(favorite, targetUser.PublicId, place),
         isNew);
     }
 
-    private async Task<UserFavoriteResult> CreateForMapboxAsync(
+    private async Task<FavoriteResult> CreateForMapboxAsync(
       User targetUser,
       MapboxLocation location,
       CancellationToken cancellationToken)
@@ -592,7 +592,7 @@ namespace backend.Services.UserFavorites
 
       if (!shouldSave)
       {
-        return UserFavoriteResult.Success(
+        return FavoriteResult.Success(
           ToResponse(favorite, targetUser.PublicId, null));
       }
 
@@ -602,18 +602,18 @@ namespace backend.Services.UserFavorites
       }
       catch (DbUpdateConcurrencyException)
       {
-        return UserFavoriteResult.ConcurrencyConflict();
+        return FavoriteResult.ConcurrencyConflict();
       }
       catch (DbUpdateException exception) when (IsForeignKeyViolation(exception))
       {
-        return UserFavoriteResult.ReferenceConflict();
+        return FavoriteResult.ReferenceConflict();
       }
       catch (DbUpdateException exception) when (IsUniqueViolation(exception))
       {
-        return UserFavoriteResult.ConcurrencyConflict();
+        return FavoriteResult.ConcurrencyConflict();
       }
 
-      return UserFavoriteResult.Success(
+      return FavoriteResult.Success(
         ToResponse(favorite, targetUser.PublicId, null),
         isNew);
     }
@@ -767,12 +767,12 @@ namespace backend.Services.UserFavorites
       favorite.Longitude = location.Longitude;
     }
 
-    private static UserFavoriteResponseDto ToResponse(
+    private static FavoriteResponseDto ToResponse(
       UserFavorite favorite,
       Guid userPublicId,
       Place? place)
     {
-      return new UserFavoriteResponseDto
+      return new FavoriteResponseDto
       {
         UserPublicId = userPublicId,
         PlacePublicId = place?.PublicId,
@@ -791,7 +791,7 @@ namespace backend.Services.UserFavorites
       };
     }
 
-    private static void NormalizeTimestamps(UserFavoriteResponseDto favorite)
+    private static void NormalizeTimestamps(FavoriteResponseDto favorite)
     {
       favorite.CreatedAt = NormalizeTimestamp(favorite.CreatedAt);
       favorite.UpdatedAt = NormalizeTimestamp(favorite.UpdatedAt);

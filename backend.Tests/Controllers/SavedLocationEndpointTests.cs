@@ -2,8 +2,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using backend.Data;
-using backend.DTOs.History;
-using backend.DTOs.UserFavorites;
+using backend.DTOs.Histories;
+using backend.DTOs.Favorites;
 using backend.Models;
 using backend.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,7 +30,7 @@ namespace backend.Tests.Controllers
 
       using var createResponse = await client.PostAsJsonAsync(
         "/api/favorites",
-        new CreateUserFavoriteRequestDto
+        new CreateFavoriteRequestDto
         {
           MapboxId = mapboxId,
           PlaceName = "Mapbox Endpoint Cafe",
@@ -40,7 +40,7 @@ namespace backend.Tests.Controllers
         });
 
       Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
-      var created = await createResponse.Content.ReadFromJsonAsync<UserFavoriteResponseDto>();
+      var created = await createResponse.Content.ReadFromJsonAsync<FavoriteResponseDto>();
       Assert.NotNull(created);
       Assert.Equal(member.PublicId, created.UserPublicId);
       Assert.Null(created.PlacePublicId);
@@ -56,7 +56,7 @@ namespace backend.Tests.Controllers
       var route = $"/api/favorites/{member.PublicId}/mapbox/{Uri.EscapeDataString(mapboxId)}";
       using var readResponse = await client.GetAsync(route);
       Assert.Equal(HttpStatusCode.OK, readResponse.StatusCode);
-      var read = await readResponse.Content.ReadFromJsonAsync<UserFavoriteResponseDto>();
+      var read = await readResponse.Content.ReadFromJsonAsync<FavoriteResponseDto>();
       Assert.NotNull(read);
       Assert.Equal(mapboxId, read.MapboxId);
 
@@ -77,10 +77,10 @@ namespace backend.Tests.Controllers
 
       using var createResponse = await client.PostAsJsonAsync(
         "/api/favorites",
-        new CreateUserFavoriteRequestDto { PlacePublicId = place.PublicId });
+        new CreateFavoriteRequestDto { PlacePublicId = place.PublicId });
 
       Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
-      var created = await createResponse.Content.ReadFromJsonAsync<UserFavoriteResponseDto>();
+      var created = await createResponse.Content.ReadFromJsonAsync<FavoriteResponseDto>();
       Assert.NotNull(created);
       Assert.Equal(place.PublicId, created.PlacePublicId);
       Assert.Null(created.MapboxId);
@@ -105,7 +105,7 @@ namespace backend.Tests.Controllers
 
       using var response = await client.PostAsJsonAsync(
         "/api/favorites",
-        new CreateUserFavoriteRequestDto { PlaceName = "No Source" });
+        new CreateFavoriteRequestDto { PlaceName = "No Source" });
 
       Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -127,7 +127,7 @@ namespace backend.Tests.Controllers
 
       using var updateResponse = await client.PutAsJsonAsync(
         route,
-        new UpdateUserFavoriteRequestDto { IsDeleted = true });
+        new UpdateFavoriteRequestDto { IsDeleted = true });
       Assert.Equal(HttpStatusCode.NotFound, updateResponse.StatusCode);
 
       using var deleteResponse = await client.DeleteAsync(route);

@@ -1,11 +1,13 @@
-namespace backend.DTOs.UserFavorites
+namespace backend.DTOs.Histories
 {
-  public class UserFavoriteResponseDto
+  public class HistoryResponseDto
   {
     public Guid UserPublicId { get; set; }
     public Guid? PlacePublicId { get; set; }
     public string? MapboxId { get; set; }
-    public DateTime CreatedAt { get; set; }
+    public DateTime FirstViewedAt { get; set; }
+    public DateTime LastViewedAt { get; set; }
+    public int ViewCount { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
     public string PlaceName { get; set; } = string.Empty;

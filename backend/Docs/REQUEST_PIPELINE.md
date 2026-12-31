@@ -6,7 +6,7 @@ The request pipeline is composed in `Program.cs`. Registration order matters bec
 
 1. `AddDbContext<ApplicationDbContext>()` with SQL Server and NetTopologySuite, reading `DefaultConnection` (startup fails if it is missing)
 2. AWS SDK options and the S3 client, storage options validation, `LogoImageProcessor`, and `IImageStorage`/`S3ImageStorage`
-3. JWT options validation, `IPasswordHasher<User>`, `AuthService`, `CategoryService`, `PlaceService`, `PlaceSubmissionService`, `HistoryService`, `UserFavoriteService`, and `ProfileService`
+3. JWT options validation, `IPasswordHasher<User>`, `AuthService`, `CategoryService`, `PlaceService`, `PlaceSubmissionService`, `HistoryService`, `FavoriteService`, and `ProfileService`
 4. `AddAuthentication().AddJwtBearer()`, category, place, place submission, history, favorite, and profile authorization policies, and `AddRateLimiter()`
 5. `AddControllers()` and `AddOpenApi()`
 6. `MapOpenApi()` (Development only)

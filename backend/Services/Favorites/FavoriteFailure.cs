@@ -1,6 +1,6 @@
-namespace backend.Services.UserFavorites
+namespace backend.Services.Favorites
 {
-  public enum UserFavoriteFailure
+  public enum FavoriteFailure
   {
     None,
     Validation,

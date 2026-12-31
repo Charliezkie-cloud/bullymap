@@ -1,8 +1,8 @@
 using System.Security.Claims;
 using backend.Authorization;
-using backend.DTOs.History;
+using backend.DTOs.Histories;
 using backend.Models;
-using backend.Services.History;
+using backend.Services.Histories;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;

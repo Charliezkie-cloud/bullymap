@@ -34,7 +34,7 @@ namespace backend.DTOs.Health
 - Use `is null` / `is not null`; use pattern matching when it improves readability.
 - Use properties, not public fields. Avoid `dynamic` and unnecessary `#region`s.
 - Do not add `ConfigureAwait(false)` in ASP.NET Core application code.
-- Keep DTOs under `DTOs/<Feature>/` with a `Dto` suffix and follow the existing class-with-nullable-properties style. Do not change existing response shapes without a concrete need.
+- Keep DTOs under `DTOs/<Feature>/` with a `Dto` suffix and follow the existing class-with-nullable-properties style. `<Feature>` matches the owning controller's feature folder (for example `Favorites`, `Histories`), while class and file names use the singular feature noun (`CreateFavoriteRequestDto`). Do not change existing response shapes without a concrete need.
 - Record types and interfaces are fine when they have a concrete benefit; avoid introducing abstractions for their own sake.
 
 ## Related Documentation

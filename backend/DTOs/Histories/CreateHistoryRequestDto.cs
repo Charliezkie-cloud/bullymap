@@ -1,9 +1,9 @@
-namespace backend.DTOs.UserFavorites
+namespace backend.DTOs.Histories
 {
-  public class CreateUserFavoriteRequestDto
+  public class CreateHistoryRequestDto
   {
-    public Guid? UserPublicId { get; set; }
     public Guid? PlacePublicId { get; set; }
+    public Guid? UserPublicId { get; set; }
     public string? MapboxId { get; set; }
     public string? PlaceName { get; set; }
     public string? PlaceAddress { get; set; }

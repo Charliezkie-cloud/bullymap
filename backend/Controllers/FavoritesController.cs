@@ -1,8 +1,8 @@
 using System.Security.Claims;
 using backend.Authorization;
-using backend.DTOs.UserFavorites;
+using backend.DTOs.Favorites;
 using backend.Models;
-using backend.Services.UserFavorites;
+using backend.Services.Favorites;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -13,16 +13,16 @@ namespace backend.Controllers
   [Route("api/favorites")]
   public class FavoritesController : ControllerBase
   {
-    private readonly UserFavoriteService _userFavoriteService;
+    private readonly FavoriteService _favoriteService;
 
-    public FavoritesController(UserFavoriteService userFavoriteService)
+    public FavoritesController(FavoriteService favoriteService)
     {
-      _userFavoriteService = userFavoriteService;
+      _favoriteService = favoriteService;
     }
 
     [HttpGet]
     [Authorize(Policy = UserFavoritePolicies.Read)]
-    public async Task<ActionResult<IReadOnlyList<UserFavoriteResponseDto>>> GetFavorites(
+    public async Task<ActionResult<IReadOnlyList<FavoriteResponseDto>>> GetFavorites(
       CancellationToken cancellationToken)
     {
       if (!TryGetRequester(out var requesterPublicId, out var isAdmin))
@@ -30,7 +30,7 @@ namespace backend.Controllers
         return Unauthorized();
       }
 
-      var favorites = await _userFavoriteService.GetAsync(
+      var favorites = await _favoriteService.GetAsync(
         requesterPublicId,
         isAdmin,
         cancellationToken);
@@ -39,7 +39,7 @@ namespace backend.Controllers
 
     [HttpGet("{userPublicId:guid}/{placePublicId:guid}")]
     [Authorize(Policy = UserFavoritePolicies.Read)]
-    public async Task<ActionResult<UserFavoriteResponseDto>> GetByKeys(
+    public async Task<ActionResult<FavoriteResponseDto>> GetByKeys(
       [FromRoute] Guid userPublicId,
       [FromRoute] Guid placePublicId,
       CancellationToken cancellationToken)
@@ -49,7 +49,7 @@ namespace backend.Controllers
         return Unauthorized();
       }
 
-      var favorite = await _userFavoriteService.GetByKeysAsync(
+      var favorite = await _favoriteService.GetByKeysAsync(
         userPublicId,
         placePublicId,
         requesterPublicId,
@@ -65,7 +65,7 @@ namespace backend.Controllers
 
     [HttpGet("{userPublicId:guid}/mapbox/{mapboxId}")]
     [Authorize(Policy = UserFavoritePolicies.Read)]
-    public async Task<ActionResult<UserFavoriteResponseDto>> GetByMapbox(
+    public async Task<ActionResult<FavoriteResponseDto>> GetByMapbox(
       [FromRoute] Guid userPublicId,
       [FromRoute] string mapboxId,
       CancellationToken cancellationToken)
@@ -75,7 +75,7 @@ namespace backend.Controllers
         return Unauthorized();
       }
 
-      var favorite = await _userFavoriteService.GetByMapboxAsync(
+      var favorite = await _favoriteService.GetByMapboxAsync(
         userPublicId,
         mapboxId,
         requesterPublicId,
@@ -92,7 +92,7 @@ namespace backend.Controllers
     [HttpPost]
     [Authorize(Policy = UserFavoritePolicies.Create)]
     public async Task<IActionResult> Create(
-      [FromBody] CreateUserFavoriteRequestDto request,
+      [FromBody] CreateFavoriteRequestDto request,
       CancellationToken cancellationToken)
     {
       if (!TryGetRequester(out var requesterPublicId, out var isAdmin))
@@ -100,13 +100,13 @@ namespace backend.Controllers
         return Unauthorized();
       }
 
-      var result = await _userFavoriteService.CreateAsync(
+      var result = await _favoriteService.CreateAsync(
         requesterPublicId,
         isAdmin,
         request,
         cancellationToken);
       var favorite = result.Favorite;
-      if (result.Failure == UserFavoriteFailure.None && favorite is not null)
+      if (result.Failure == FavoriteFailure.None && favorite is not null)
       {
         if (result.IsNew)
         {
@@ -137,17 +137,17 @@ namespace backend.Controllers
 
       return result.Failure switch
       {
-        UserFavoriteFailure.Validation => ValidationError(result.Errors),
-        UserFavoriteFailure.Unauthorized => Unauthorized(),
-        UserFavoriteFailure.Forbidden => Problem(
+        FavoriteFailure.Validation => ValidationError(result.Errors),
+        FavoriteFailure.Unauthorized => Unauthorized(),
+        FavoriteFailure.Forbidden => Problem(
           statusCode: StatusCodes.Status403Forbidden,
           title: "Favorite not owned",
           detail: "Members can favorite places only for their own account."),
-        UserFavoriteFailure.ReferenceConflict => Problem(
+        FavoriteFailure.ReferenceConflict => Problem(
           statusCode: StatusCodes.Status409Conflict,
           title: "Referenced record unavailable",
           detail: "The selected place or user was removed by another request. Reload it and try again."),
-        UserFavoriteFailure.ConcurrencyConflict => Problem(
+        FavoriteFailure.ConcurrencyConflict => Problem(
           statusCode: StatusCodes.Status409Conflict,
           title: "Favorite conflict",
           detail: "The favorite was modified by another request. Reload it and try again."),
@@ -160,7 +160,7 @@ namespace backend.Controllers
     public async Task<IActionResult> Update(
       [FromRoute] Guid userPublicId,
       [FromRoute] Guid placePublicId,
-      [FromBody] UpdateUserFavoriteRequestDto request,
+      [FromBody] UpdateFavoriteRequestDto request,
       CancellationToken cancellationToken)
     {
       if (!TryGetRequester(out var requesterPublicId, out var isAdmin))
@@ -168,7 +168,7 @@ namespace backend.Controllers
         return Unauthorized();
       }
 
-      var result = await _userFavoriteService.UpdateAsync(
+      var result = await _favoriteService.UpdateAsync(
         userPublicId,
         placePublicId,
         requesterPublicId,
@@ -176,16 +176,16 @@ namespace backend.Controllers
         request,
         cancellationToken);
       var favorite = result.Favorite;
-      if (result.Failure == UserFavoriteFailure.None && favorite is not null)
+      if (result.Failure == FavoriteFailure.None && favorite is not null)
       {
         return Ok(favorite);
       }
 
       return result.Failure switch
       {
-        UserFavoriteFailure.Validation => ValidationError(result.Errors),
-        UserFavoriteFailure.NotFound => FavoriteNotFound(userPublicId, placePublicId),
-        UserFavoriteFailure.ConcurrencyConflict => Problem(
+        FavoriteFailure.Validation => ValidationError(result.Errors),
+        FavoriteFailure.NotFound => FavoriteNotFound(userPublicId, placePublicId),
+        FavoriteFailure.ConcurrencyConflict => Problem(
           statusCode: StatusCodes.Status409Conflict,
           title: "Favorite conflict",
           detail: "The favorite was modified by another request. Reload it and try again."),
@@ -198,7 +198,7 @@ namespace backend.Controllers
     public async Task<IActionResult> UpdateByMapbox(
       [FromRoute] Guid userPublicId,
       [FromRoute] string mapboxId,
-      [FromBody] UpdateUserFavoriteRequestDto request,
+      [FromBody] UpdateFavoriteRequestDto request,
       CancellationToken cancellationToken)
     {
       if (!TryGetRequester(out var requesterPublicId, out var isAdmin))
@@ -206,7 +206,7 @@ namespace backend.Controllers
         return Unauthorized();
       }
 
-      var result = await _userFavoriteService.UpdateByMapboxAsync(
+      var result = await _favoriteService.UpdateByMapboxAsync(
         userPublicId,
         mapboxId,
         requesterPublicId,
@@ -214,16 +214,16 @@ namespace backend.Controllers
         request,
         cancellationToken);
       var favorite = result.Favorite;
-      if (result.Failure == UserFavoriteFailure.None && favorite is not null)
+      if (result.Failure == FavoriteFailure.None && favorite is not null)
       {
         return Ok(favorite);
       }
 
       return result.Failure switch
       {
-        UserFavoriteFailure.Validation => ValidationError(result.Errors),
-        UserFavoriteFailure.NotFound => FavoriteNotFoundByMapbox(userPublicId, mapboxId),
-        UserFavoriteFailure.ConcurrencyConflict => Problem(
+        FavoriteFailure.Validation => ValidationError(result.Errors),
+        FavoriteFailure.NotFound => FavoriteNotFoundByMapbox(userPublicId, mapboxId),
+        FavoriteFailure.ConcurrencyConflict => Problem(
           statusCode: StatusCodes.Status409Conflict,
           title: "Favorite conflict",
           detail: "The favorite was modified by another request. Reload it and try again."),
@@ -243,7 +243,7 @@ namespace backend.Controllers
         return Unauthorized();
       }
 
-      var result = await _userFavoriteService.DeleteAsync(
+      var result = await _favoriteService.DeleteAsync(
         userPublicId,
         placePublicId,
         requesterPublicId,
@@ -251,9 +251,9 @@ namespace backend.Controllers
         cancellationToken);
       return result.Failure switch
       {
-        UserFavoriteFailure.None => NoContent(),
-        UserFavoriteFailure.NotFound => FavoriteNotFound(userPublicId, placePublicId),
-        UserFavoriteFailure.ConcurrencyConflict => Problem(
+        FavoriteFailure.None => NoContent(),
+        FavoriteFailure.NotFound => FavoriteNotFound(userPublicId, placePublicId),
+        FavoriteFailure.ConcurrencyConflict => Problem(
           statusCode: StatusCodes.Status409Conflict,
           title: "Favorite conflict",
           detail: "The favorite was modified by another request. Reload it and try again."),
@@ -273,7 +273,7 @@ namespace backend.Controllers
         return Unauthorized();
       }
 
-      var result = await _userFavoriteService.DeleteByMapboxAsync(
+      var result = await _favoriteService.DeleteByMapboxAsync(
         userPublicId,
         mapboxId,
         requesterPublicId,
@@ -281,9 +281,9 @@ namespace backend.Controllers
         cancellationToken);
       return result.Failure switch
       {
-        UserFavoriteFailure.None => NoContent(),
-        UserFavoriteFailure.NotFound => FavoriteNotFoundByMapbox(userPublicId, mapboxId),
-        UserFavoriteFailure.ConcurrencyConflict => Problem(
+        FavoriteFailure.None => NoContent(),
+        FavoriteFailure.NotFound => FavoriteNotFoundByMapbox(userPublicId, mapboxId),
+        FavoriteFailure.ConcurrencyConflict => Problem(
           statusCode: StatusCodes.Status409Conflict,
           title: "Favorite conflict",
           detail: "The favorite was modified by another request. Reload it and try again."),
@@ -300,14 +300,14 @@ namespace backend.Controllers
         return Unauthorized();
       }
 
-      var result = await _userFavoriteService.ClearAsync(
+      var result = await _favoriteService.ClearAsync(
         requesterPublicId,
         cancellationToken);
       return result.Failure switch
       {
-        UserFavoriteFailure.None => NoContent(),
-        UserFavoriteFailure.Unauthorized => Unauthorized(),
-        UserFavoriteFailure.ConcurrencyConflict => Problem(
+        FavoriteFailure.None => NoContent(),
+        FavoriteFailure.Unauthorized => Unauthorized(),
+        FavoriteFailure.ConcurrencyConflict => Problem(
           statusCode: StatusCodes.Status409Conflict,
           title: "Favorite conflict",
           detail: "A favorite was modified by another request. Reload the favorites and try again."),

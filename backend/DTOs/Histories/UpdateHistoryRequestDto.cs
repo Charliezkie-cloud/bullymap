@@ -1,4 +1,4 @@
-namespace backend.DTOs.History
+namespace backend.DTOs.Histories
 {
   public class UpdateHistoryRequestDto
   {

@@ -1,11 +1,11 @@
 using System.Linq.Expressions;
 using backend.Data;
-using backend.DTOs.History;
+using backend.DTOs.Histories;
 using backend.Models;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
-namespace backend.Services.History
+namespace backend.Services.Histories
 {
   public class HistoryService
   {

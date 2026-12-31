@@ -1,19 +1,19 @@
-using backend.DTOs.UserFavorites;
-using backend.Services.UserFavorites;
+using backend.DTOs.Favorites;
+using backend.Services.Favorites;
 using backend.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace backend.Tests.Services
 {
-  public class UserFavoriteServiceTests
+  public class FavoriteServiceTests
   {
     [Fact]
     public async Task CreateAsync_WithMapboxLocation_StoresSnapshot()
     {
       using var dbContext = TestDbContextFactory.Create();
       var user = await TestData.AddUserAsync(dbContext);
-      var service = new UserFavoriteService(dbContext);
+      var service = new FavoriteService(dbContext);
       var mapboxId = "mbx.favorite.one";
 
       var result = await service.CreateAsync(
@@ -22,9 +22,9 @@ namespace backend.Tests.Services
         MapboxRequest(mapboxId, name: "Mapbox Cafe", address: " 1 Main Street "),
         CancellationToken.None);
 
-      Assert.Equal(UserFavoriteFailure.None, result.Failure);
+      Assert.Equal(FavoriteFailure.None, result.Failure);
       Assert.True(result.IsNew);
-      var response = Assert.IsType<UserFavoriteResponseDto>(result.Favorite);
+      var response = Assert.IsType<FavoriteResponseDto>(result.Favorite);
       Assert.Equal(user.PublicId, response.UserPublicId);
       Assert.Null(response.PlacePublicId);
       Assert.Equal(mapboxId, response.MapboxId);
@@ -52,7 +52,7 @@ namespace backend.Tests.Services
     {
       using var dbContext = TestDbContextFactory.Create();
       var user = await TestData.AddUserAsync(dbContext);
-      var service = new UserFavoriteService(dbContext);
+      var service = new FavoriteService(dbContext);
       var mapboxId = "mbx.favorite.refresh";
       var originalCreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
       var originalUpdatedAt = originalCreatedAt.AddMinutes(1);
@@ -74,9 +74,9 @@ namespace backend.Tests.Services
         MapboxRequest(mapboxId, name: "Updated Name", address: null),
         CancellationToken.None);
 
-      Assert.Equal(UserFavoriteFailure.None, result.Failure);
+      Assert.Equal(FavoriteFailure.None, result.Failure);
       Assert.False(result.IsNew);
-      var response = Assert.IsType<UserFavoriteResponseDto>(result.Favorite);
+      var response = Assert.IsType<FavoriteResponseDto>(result.Favorite);
       Assert.Equal("Updated Name", response.PlaceName);
       Assert.Null(response.PlaceAddress);
       Assert.Equal(originalCreatedAt, response.CreatedAt);
@@ -100,16 +100,16 @@ namespace backend.Tests.Services
       place.Phone = "+639171234567";
       place.Email = "catalog@example.com";
       await dbContext.SaveChangesAsync();
-      var service = new UserFavoriteService(dbContext);
+      var service = new FavoriteService(dbContext);
 
       var result = await service.CreateAsync(
         user.PublicId,
         false,
-        new CreateUserFavoriteRequestDto { PlacePublicId = place.PublicId },
+        new CreateFavoriteRequestDto { PlacePublicId = place.PublicId },
         CancellationToken.None);
 
-      Assert.Equal(UserFavoriteFailure.None, result.Failure);
-      var response = Assert.IsType<UserFavoriteResponseDto>(result.Favorite);
+      Assert.Equal(FavoriteFailure.None, result.Failure);
+      var response = Assert.IsType<FavoriteResponseDto>(result.Favorite);
       Assert.Equal(place.PublicId, response.PlacePublicId);
       Assert.Null(response.MapboxId);
       Assert.Equal(place.Name, response.PlaceName);
@@ -127,19 +127,19 @@ namespace backend.Tests.Services
     {
       using var dbContext = TestDbContextFactory.Create();
       var user = await TestData.AddUserAsync(dbContext);
-      var service = new UserFavoriteService(dbContext);
+      var service = new FavoriteService(dbContext);
 
       var result = await service.CreateAsync(
         user.PublicId,
         false,
-        new CreateUserFavoriteRequestDto
+        new CreateFavoriteRequestDto
         {
           PlacePublicId = Guid.NewGuid(),
           MapboxId = "mbx.favorite.both"
         },
         CancellationToken.None);
 
-      Assert.Equal(UserFavoriteFailure.Validation, result.Failure);
+      Assert.Equal(FavoriteFailure.Validation, result.Failure);
       Assert.Contains("mapboxId", result.Errors.Keys);
       Assert.Empty(await dbContext.UserFavorites.ToListAsync());
     }
@@ -149,12 +149,12 @@ namespace backend.Tests.Services
     {
       using var dbContext = TestDbContextFactory.Create();
       var user = await TestData.AddUserAsync(dbContext);
-      var service = new UserFavoriteService(dbContext);
+      var service = new FavoriteService(dbContext);
 
       var result = await service.CreateAsync(
         user.PublicId,
         false,
-        new CreateUserFavoriteRequestDto
+        new CreateFavoriteRequestDto
         {
           MapboxId = "mbx.favorite.incomplete",
           PlaceName = " ",
@@ -162,7 +162,7 @@ namespace backend.Tests.Services
         },
         CancellationToken.None);
 
-      Assert.Equal(UserFavoriteFailure.Validation, result.Failure);
+      Assert.Equal(FavoriteFailure.Validation, result.Failure);
       Assert.Contains("placeName", result.Errors.Keys);
       Assert.Contains("placeLatitude", result.Errors.Keys);
       Assert.Contains("placeLongitude", result.Errors.Keys);
@@ -174,7 +174,7 @@ namespace backend.Tests.Services
     {
       using var dbContext = TestDbContextFactory.Create();
       var user = await TestData.AddUserAsync(dbContext);
-      var service = new UserFavoriteService(dbContext);
+      var service = new FavoriteService(dbContext);
 
       var first = await service.CreateAsync(
         user.PublicId,
@@ -187,8 +187,8 @@ namespace backend.Tests.Services
         MapboxRequest("mbx.favorite.case", name: "Lower"),
         CancellationToken.None);
 
-      Assert.Equal(UserFavoriteFailure.None, first.Failure);
-      Assert.Equal(UserFavoriteFailure.None, second.Failure);
+      Assert.Equal(FavoriteFailure.None, first.Failure);
+      Assert.Equal(FavoriteFailure.None, second.Failure);
       Assert.Equal(2, await dbContext.UserFavorites.CountAsync());
     }
 
@@ -199,7 +199,7 @@ namespace backend.Tests.Services
       var user = await TestData.AddUserAsync(dbContext);
       var category = await TestData.AddCategoryAsync(dbContext);
       var place = await TestData.AddPlaceAsync(dbContext, category);
-      var service = new UserFavoriteService(dbContext);
+      var service = new FavoriteService(dbContext);
       var mapboxId = "mbx.favorite.list";
 
       await service.CreateAsync(
@@ -210,7 +210,7 @@ namespace backend.Tests.Services
       await service.CreateAsync(
         user.PublicId,
         false,
-        new CreateUserFavoriteRequestDto { PlacePublicId = place.PublicId },
+        new CreateFavoriteRequestDto { PlacePublicId = place.PublicId },
         CancellationToken.None);
       place.DeletedAt = DateTime.UtcNow;
       await dbContext.SaveChangesAsync();
@@ -231,7 +231,7 @@ namespace backend.Tests.Services
     {
       using var dbContext = TestDbContextFactory.Create();
       var user = await TestData.AddUserAsync(dbContext);
-      var service = new UserFavoriteService(dbContext);
+      var service = new FavoriteService(dbContext);
       var mapboxId = "mbx.favorite.update";
       var createdAt = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc);
 
@@ -249,9 +249,9 @@ namespace backend.Tests.Services
         mapboxId,
         user.PublicId,
         false,
-        new UpdateUserFavoriteRequestDto { IsDeleted = true },
+        new UpdateFavoriteRequestDto { IsDeleted = true },
         CancellationToken.None);
-      Assert.Equal(UserFavoriteFailure.None, deleted.Failure);
+      Assert.Equal(FavoriteFailure.None, deleted.Failure);
       Assert.NotNull(deleted.Favorite);
       Assert.NotNull(deleted.Favorite.DeletedAt);
       Assert.Equal(createdAt, deleted.Favorite.CreatedAt);
@@ -267,19 +267,19 @@ namespace backend.Tests.Services
         mapboxId,
         user.PublicId,
         false,
-        new UpdateUserFavoriteRequestDto { IsDeleted = false },
+        new UpdateFavoriteRequestDto { IsDeleted = false },
         CancellationToken.None);
-      Assert.Equal(UserFavoriteFailure.None, restored.Failure);
+      Assert.Equal(FavoriteFailure.None, restored.Failure);
       Assert.Null(restored.Favorite?.DeletedAt);
       Assert.Equal(createdAt, restored.Favorite?.CreatedAt);
     }
 
-    private static CreateUserFavoriteRequestDto MapboxRequest(
+    private static CreateFavoriteRequestDto MapboxRequest(
       string mapboxId,
       string name = "Mapbox Cafe",
       string? address = null)
     {
-      return new CreateUserFavoriteRequestDto
+      return new CreateFavoriteRequestDto
       {
         MapboxId = mapboxId,
         PlaceName = name,

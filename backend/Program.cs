@@ -8,12 +8,12 @@ using backend.Middleware;
 using backend.Models;
 using backend.Services.Auth;
 using backend.Services.Categories;
-using backend.Services.History;
+using backend.Services.Histories;
 using backend.Services.ImageStorage;
 using backend.Services.Places;
 using backend.Services.PlaceSubmissions;
 using backend.Services.Profiles;
-using backend.Services.UserFavorites;
+using backend.Services.Favorites;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -28,9 +28,9 @@ namespace backend
     {
       var builder = WebApplication.CreateBuilder(args);
 
-      // var tempPath = Path.Combine(Directory.GetCurrentDirectory(), "TempUploads");
-      // Directory.CreateDirectory(tempPath);
-      // Environment.SetEnvironmentVariable("ASPNETCORE_TEMP", tempPath);
+      var tempPath = Path.Combine(Directory.GetCurrentDirectory(), "TempUploads");
+      Directory.CreateDirectory(tempPath);
+      Environment.SetEnvironmentVariable("ASPNETCORE_TEMP", tempPath);
 
       // Add services to the container.
 
@@ -80,7 +80,7 @@ namespace backend
       builder.Services.AddScoped<PlaceService>();
       builder.Services.AddScoped<PlaceSubmissionService>();
       builder.Services.AddScoped<HistoryService>();
-      builder.Services.AddScoped<UserFavoriteService>();
+      builder.Services.AddScoped<FavoriteService>();
       builder.Services.AddScoped<ProfileService>();
 
       builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
