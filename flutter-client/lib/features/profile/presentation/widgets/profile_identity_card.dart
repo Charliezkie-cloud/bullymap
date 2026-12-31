@@ -4,10 +4,16 @@ import 'package:bullymap/features/profile/presentation/widgets/profile_initials_
 import 'package:material_ui/material_ui.dart';
 
 class ProfileIdentityCard extends StatelessWidget {
-  const ProfileIdentityCard({super.key, required this.profile, this.onEdit});
+  const ProfileIdentityCard({
+    super.key,
+    required this.profile,
+    this.onEdit,
+    this.onChangePassword,
+  });
 
   final ProfileViewData profile;
   final VoidCallback? onEdit;
+  final VoidCallback? onChangePassword;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +60,21 @@ class ProfileIdentityCard extends StatelessWidget {
               ),
             ),
           ),
+          if (onChangePassword != null) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: onChangePassword,
+                icon: const Icon(Icons.lock_outline, size: 18),
+                label: const Text('Change password'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  shape: const StadiumBorder(),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

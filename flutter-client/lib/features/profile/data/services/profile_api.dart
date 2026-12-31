@@ -35,6 +35,26 @@ class ProfileApi {
     }
   }
 
+  Future<void> changePassword(
+    String userId, {
+    required String currentPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    try {
+      await _dio.put<Object?>(
+        '/api/profiles/${Uri.encodeComponent(userId)}/password',
+        data: {
+          'currentPassword': currentPassword,
+          'newPassword': newPassword,
+          'confirmPassword': confirmPassword,
+        },
+      );
+    } on DioException catch (error) {
+      throw ApiFailure.fromDioException(error);
+    }
+  }
+
   Profile _parseProfile(Object? data) {
     if (data is! Map<String, dynamic>) {
       if (data is Map) {

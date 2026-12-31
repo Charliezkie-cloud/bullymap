@@ -60,6 +60,36 @@ class ProfileRepository {
     return _saveLocalProfile(profile);
   }
 
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    final session = _authSession;
+    final current = session?.currentSession;
+    if (session == null || !session.isSignedIn || current == null) {
+      throw const ProfileDataException('Sign in to change your password.');
+    }
+    final api = _profileApi;
+    if (api == null) {
+      throw const ProfileDataException(
+        "Couldn't update your password. Please try again.",
+      );
+    }
+
+    try {
+      await api.changePassword(
+        current.userId,
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+        confirmPassword: confirmPassword,
+      );
+      _ensureSessionStillMatches(current.userId);
+    } on ApiFailure catch (failure) {
+      throw _passwordFailureFor(failure);
+    }
+  }
+
   Future<void> clearLocalAccountData() async {
     final db = _dao.attachedDatabase;
     await db.transaction(() async {
@@ -259,6 +289,39 @@ class ProfileRepository {
       ApiFailureKind.timeout ||
       ApiFailureKind.server => true,
       _ => false,
+    };
+  }
+
+  static ProfileDataException _passwordFailureFor(ApiFailure failure) {
+    return switch (failure.kind) {
+      ApiFailureKind.offline ||
+      ApiFailureKind.timeout => const ProfileDataException(
+        "Couldn't update your password. Check your connection and try again.",
+      ),
+      ApiFailureKind.unauthorized => const ProfileDataException(
+        'Your session expired. Sign in again.',
+      ),
+      ApiFailureKind.forbidden => const ProfileDataException(
+        "You don't have permission to change this password.",
+      ),
+      ApiFailureKind.notFound => const ProfileDataException(
+        "Your account couldn't be found. Please sign in again.",
+      ),
+      ApiFailureKind.validation => ProfileDataException(
+        'Check the highlighted password fields.',
+        fieldErrors: failure.fieldErrors,
+      ),
+      ApiFailureKind.conflict => const ProfileDataException(
+        'Your account changed on another device. Try again.',
+      ),
+      ApiFailureKind.rateLimited => const ProfileDataException(
+        'Too many requests. Wait a moment and try again.',
+      ),
+      ApiFailureKind.emailInUse ||
+      ApiFailureKind.server ||
+      ApiFailureKind.badResponse => const ProfileDataException(
+        "Couldn't update your password right now. Please try again.",
+      ),
     };
   }
 

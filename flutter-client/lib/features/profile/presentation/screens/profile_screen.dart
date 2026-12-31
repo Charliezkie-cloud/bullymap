@@ -7,6 +7,7 @@ import 'package:bullymap/data/repositories/profile_repository.dart';
 import 'package:bullymap/data/repositories/user_places_repository.dart';
 import 'package:bullymap/features/profile/presentation/models/profile_view_data.dart';
 import 'package:bullymap/features/profile/presentation/place_navigation.dart';
+import 'package:bullymap/features/profile/presentation/screens/change_password_screen.dart';
 import 'package:bullymap/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:bullymap/features/profile/presentation/screens/places_screen.dart';
 import 'package:bullymap/features/profile/presentation/widgets/account_action.dart';
@@ -169,6 +170,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Future<void> _openChangePassword() async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (context) =>
+            ChangePasswordScreen(onSubmit: _changePassword),
+      ),
+    );
+    if (!mounted || changed != true) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Password changed')));
+  }
+
+  Future<void> _changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    try {
+      await _repository.changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+        confirmPassword: confirmPassword,
+      );
+    } on ProfileDataException catch (error) {
+      throw ChangePasswordException(
+        error.message,
+        fieldErrors: error.fieldErrors,
+      );
+    }
+  }
+
   Future<void> _openSignIn() async {
     await context.push<bool>(Routes.signIn);
   }
@@ -287,6 +320,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ProfileIdentityCard(
             profile: profile,
             onEdit: () => _openEditor(profile),
+            onChangePassword: _authSession.isSignedIn
+                ? _openChangePassword
+                : null,
           ),
           ProfileDetailsCard(profile: profile),
         ],
