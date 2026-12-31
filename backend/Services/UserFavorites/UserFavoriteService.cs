@@ -44,20 +44,15 @@ namespace backend.Services.UserFavorites
     public async Task<IReadOnlyList<UserFavoriteResponseDto>> GetAsync(
       Guid requesterPublicId,
       bool isAdmin,
-      bool includeDeleted,
       CancellationToken cancellationToken)
     {
       var query = _dbContext.UserFavorites
         .AsNoTracking()
+        .Where(favorite => favorite.DeletedAt == null)
         .Where(favorite => favorite.Place == null || favorite.Place.DeletedAt == null);
       if (!isAdmin)
       {
         query = query.Where(favorite => favorite.User.PublicId == requesterPublicId);
-      }
-
-      if (!includeDeleted)
-      {
-        query = query.Where(favorite => favorite.DeletedAt == null);
       }
 
       var favorites = await query
@@ -81,7 +76,6 @@ namespace backend.Services.UserFavorites
       Guid placePublicId,
       Guid requesterPublicId,
       bool isAdmin,
-      bool includeDeleted,
       CancellationToken cancellationToken)
     {
       if (!isAdmin && userPublicId != requesterPublicId)
@@ -92,14 +86,11 @@ namespace backend.Services.UserFavorites
       var query = _dbContext.UserFavorites
         .AsNoTracking()
         .Where(
-          favorite => favorite.User.PublicId == userPublicId &&
+          favorite => favorite.DeletedAt == null &&
+            favorite.User.PublicId == userPublicId &&
             favorite.Place != null &&
             favorite.Place.PublicId == placePublicId &&
             favorite.Place.DeletedAt == null);
-      if (!includeDeleted)
-      {
-        query = query.Where(favorite => favorite.DeletedAt == null);
-      }
 
       var favorite = await query
         .Select(ResponseProjection)
@@ -117,7 +108,6 @@ namespace backend.Services.UserFavorites
       string mapboxId,
       Guid requesterPublicId,
       bool isAdmin,
-      bool includeDeleted,
       CancellationToken cancellationToken)
     {
       if (!isAdmin && userPublicId != requesterPublicId)
@@ -134,13 +124,10 @@ namespace backend.Services.UserFavorites
       var query = _dbContext.UserFavorites
         .AsNoTracking()
         .Where(
-          favorite => favorite.User.PublicId == userPublicId &&
+          favorite => favorite.DeletedAt == null &&
+            favorite.User.PublicId == userPublicId &&
             favorite.MapboxId == key &&
             favorite.Place == null);
-      if (!includeDeleted)
-      {
-        query = query.Where(favorite => favorite.DeletedAt == null);
-      }
 
       var favorite = await query
         .Select(ResponseProjection)

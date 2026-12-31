@@ -23,7 +23,6 @@ namespace backend.Controllers
     [HttpGet]
     [Authorize(Policy = UserFavoritePolicies.Read)]
     public async Task<ActionResult<IReadOnlyList<UserFavoriteResponseDto>>> GetFavorites(
-      [FromQuery] bool includeDeleted,
       CancellationToken cancellationToken)
     {
       if (!TryGetRequester(out var requesterPublicId, out var isAdmin))
@@ -34,7 +33,6 @@ namespace backend.Controllers
       var favorites = await _userFavoriteService.GetAsync(
         requesterPublicId,
         isAdmin,
-        includeDeleted,
         cancellationToken);
       return Ok(favorites);
     }
@@ -44,7 +42,6 @@ namespace backend.Controllers
     public async Task<ActionResult<UserFavoriteResponseDto>> GetByKeys(
       [FromRoute] Guid userPublicId,
       [FromRoute] Guid placePublicId,
-      [FromQuery] bool includeDeleted,
       CancellationToken cancellationToken)
     {
       if (!TryGetRequester(out var requesterPublicId, out var isAdmin))
@@ -57,7 +54,6 @@ namespace backend.Controllers
         placePublicId,
         requesterPublicId,
         isAdmin,
-        includeDeleted,
         cancellationToken);
       if (favorite is null)
       {
@@ -72,7 +68,6 @@ namespace backend.Controllers
     public async Task<ActionResult<UserFavoriteResponseDto>> GetByMapbox(
       [FromRoute] Guid userPublicId,
       [FromRoute] string mapboxId,
-      [FromQuery] bool includeDeleted,
       CancellationToken cancellationToken)
     {
       if (!TryGetRequester(out var requesterPublicId, out var isAdmin))
@@ -85,7 +80,6 @@ namespace backend.Controllers
         mapboxId,
         requesterPublicId,
         isAdmin,
-        includeDeleted,
         cancellationToken);
       if (favorite is null)
       {

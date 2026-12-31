@@ -218,7 +218,6 @@ namespace backend.Tests.Services
       var favorites = await service.GetAsync(
         user.PublicId,
         false,
-        false,
         CancellationToken.None);
 
       var favorite = Assert.Single(favorites);
@@ -261,17 +260,7 @@ namespace backend.Tests.Services
         mapboxId,
         user.PublicId,
         false,
-        false,
         CancellationToken.None));
-
-      var tombstone = await service.GetByMapboxAsync(
-        user.PublicId,
-        mapboxId,
-        user.PublicId,
-        false,
-        true,
-        CancellationToken.None);
-      Assert.NotNull(tombstone);
 
       var restored = await service.UpdateByMapboxAsync(
         user.PublicId,
