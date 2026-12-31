@@ -18,6 +18,7 @@ class _FakePlacesRepository extends UserPlacesRepository {
 
   final List<UserPlace> favorites;
   final List<UserPlace> history;
+  final List<String> removedHistoryIds = [];
 
   @override
   Stream<List<UserPlace>> watchFavorites({int? limit = 5}) {
@@ -27,6 +28,11 @@ class _FakePlacesRepository extends UserPlacesRepository {
   @override
   Stream<List<UserPlace>> watchHistory({int? limit = 5}) {
     return Stream.value(history);
+  }
+
+  @override
+  Future<void> removeHistory(String id) async {
+    removedHistoryIds.add(id);
   }
 }
 
@@ -73,25 +79,23 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
   }
 
-  Future<void> pumpPlaces(
+  Future<_FakePlacesRepository> pumpPlaces(
     WidgetTester tester, {
     List<UserPlace> favorites = const [],
     List<UserPlace> history = const [],
   }) async {
     await useLargeSurface(tester);
 
+    final repository = _FakePlacesRepository(
+      db,
+      favorites: favorites,
+      history: history,
+    );
     await tester.pumpWidget(
-      MaterialApp(
-        home: PlacesScreen(
-          repository: _FakePlacesRepository(
-            db,
-            favorites: favorites,
-            history: history,
-          ),
-        ),
-      ),
+      MaterialApp(home: PlacesScreen(repository: repository)),
     );
     await tester.pumpAndSettle();
+    return repository;
   }
 
   testWidgets('shows 15 favorites per page with pagers top and bottom', (
@@ -135,6 +139,23 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Skeleton Market'), findsOneWidget);
+  });
+
+  testWidgets('recent history removes a place from the repository', (
+    tester,
+  ) async {
+    final repository = await pumpPlaces(
+      tester,
+      history: [_place('history-1', 'Skeleton Market')],
+    );
+
+    await tester.tap(find.text('Recent history'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove from history'));
+    await tester.pump();
+
+    expect(repository.removedHistoryIds, ['history-1']);
+    expect(find.text('Removed from history'), findsOneWidget);
   });
 
   testWidgets('tapping a place hands it to the home map', (tester) async {

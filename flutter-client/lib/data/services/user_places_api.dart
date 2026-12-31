@@ -57,7 +57,18 @@ class UserPlacesApi {
     required UserPlaceSyncTarget target,
   }) async {
     try {
-      await _dio.delete<Object?>(_favoritePath(userPublicId, target));
+      await _dio.delete<Object?>(_itemPath('favorites', userPublicId, target));
+    } on DioException catch (error) {
+      throw ApiFailure.fromDioException(error);
+    }
+  }
+
+  Future<void> removeHistory({
+    required String userPublicId,
+    required UserPlaceSyncTarget target,
+  }) async {
+    try {
+      await _dio.delete<Object?>(_itemPath('history', userPublicId, target));
     } on DioException catch (error) {
       throw ApiFailure.fromDioException(error);
     }
@@ -77,12 +88,17 @@ class UserPlacesApi {
     }
   }
 
-  String _favoritePath(String userPublicId, UserPlaceSyncTarget target) {
+  String _itemPath(
+    String collection,
+    String userPublicId,
+    UserPlaceSyncTarget target,
+  ) {
     final user = Uri.encodeComponent(userPublicId);
     if (target.placePublicId != null) {
-      return '/api/favorites/$user/${Uri.encodeComponent(target.placePublicId!)}';
+      return '/api/$collection/$user/'
+          '${Uri.encodeComponent(target.placePublicId!)}';
     }
-    return '/api/favorites/$user/mapbox/'
+    return '/api/$collection/$user/mapbox/'
         '${Uri.encodeComponent(target.mapboxId!)}';
   }
 

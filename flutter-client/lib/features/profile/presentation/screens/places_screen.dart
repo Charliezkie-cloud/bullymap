@@ -111,6 +111,25 @@ class _PlacesScreenState extends State<PlacesScreen> {
     }
   }
 
+  Future<void> _removeHistory(UserPlace place) async {
+    try {
+      await _repository.removeHistory(place.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Removed from history')));
+    } catch (error) {
+      debugPrint('History removal failed: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Couldn't remove this place from history. Please try again.",
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   void dispose() {
     _favoritesSub?.cancel();
@@ -158,7 +177,7 @@ class _PlacesScreenState extends State<PlacesScreen> {
           emptyMessage: 'No favorite places yet.',
           emptyIcon: Icons.star_border_rounded,
           onPlaceTap: _openPlace,
-          onRemoveFavorite: _removeFavorite,
+          onRemove: _removeFavorite,
         ),
         _PlacesPage(
           key: const PageStorageKey('history'),
@@ -168,6 +187,8 @@ class _PlacesScreenState extends State<PlacesScreen> {
           emptyIcon: Icons.history,
           showTimestamp: true,
           onPlaceTap: _openPlace,
+          onRemove: _removeHistory,
+          removeTooltip: 'Remove from history',
         ),
       ],
     );
@@ -182,7 +203,8 @@ class _PlacesPage extends StatefulWidget {
     required this.emptyMessage,
     required this.emptyIcon,
     required this.onPlaceTap,
-    this.onRemoveFavorite,
+    this.onRemove,
+    this.removeTooltip = 'Remove from favorites',
     this.showTimestamp = false,
   });
 
@@ -191,7 +213,8 @@ class _PlacesPage extends StatefulWidget {
   final String emptyMessage;
   final IconData emptyIcon;
   final ValueChanged<UserPlace> onPlaceTap;
-  final ValueChanged<UserPlace>? onRemoveFavorite;
+  final ValueChanged<UserPlace>? onRemove;
+  final String removeTooltip;
   final bool showTimestamp;
 
   @override
@@ -250,14 +273,13 @@ class _PlacesPageState extends State<_PlacesPage>
                 const Divider(height: 1, indent: 16, endIndent: 16),
             itemBuilder: (context, index) {
               final place = places[index];
-              final onRemoveFavorite = widget.onRemoveFavorite;
+              final onRemove = widget.onRemove;
               return UserPlaceTile(
                 place: place,
                 showTimestamp: widget.showTimestamp,
                 onTap: () => widget.onPlaceTap(place),
-                onRemove: onRemoveFavorite == null
-                    ? null
-                    : () => onRemoveFavorite(place),
+                onRemove: onRemove == null ? null : () => onRemove(place),
+                removeTooltip: widget.removeTooltip,
               );
             },
           ),

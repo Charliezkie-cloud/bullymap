@@ -100,9 +100,12 @@ class UserPlaceSyncDao extends DatabaseAccessor<AppDatabase>
               return entry.localUserId.equals(localUserId) &
                   entry.serverUserId.equals(serverUserId) &
                   matchesTarget &
-                  entry.operation.equalsValue(
-                    UserPlaceSyncOperation.historyRecord,
-                  );
+                  (entry.operation.equalsValue(
+                        UserPlaceSyncOperation.historyRecord,
+                      ) |
+                      entry.operation.equalsValue(
+                        UserPlaceSyncOperation.historyRemove,
+                      ));
             }))
             .get();
     return rows.isNotEmpty;

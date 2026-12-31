@@ -233,6 +233,21 @@ class UserPlacesRepository {
     _requestSync(actor);
   }
 
+  Future<void> removeHistory(String id) async {
+    final user = await _db.profileDao.getCurrentUser();
+    if (user == null) return;
+
+    final actor = _syncActor(user);
+    final now = DateTime.now().toUtc();
+    await _db.transaction(() async {
+      final row = await _db.userHistoryDao.findActiveById(user.id, id);
+      if (row == null) return;
+      await _db.userHistoryDao.removeById(user.id, id, timestamp: now);
+      await _queueHistoryRemoval(actor, row, now);
+    });
+    _requestSync(actor);
+  }
+
   Future<bool?> toggleFavorite({
     required String name,
     required double latitude,
@@ -394,6 +409,28 @@ class UserPlacesRepository {
       localUserId: actor.localUserId,
       serverUserId: actor.serverUserId,
       operation: UserPlaceSyncOperation.historyRecord,
+      target: target,
+      sortAt: now,
+      priority: 1,
+    );
+  }
+
+  Future<void> _queueHistoryRemoval(
+    _SyncActor? actor,
+    UserHistoryRow history,
+    DateTime now,
+  ) async {
+    if (actor == null) return;
+    final place = history.placeId == null
+        ? null
+        : await _db.placeDao.findById(history.placeId!);
+    final target = UserPlaceSyncTarget.fromHistory(history, place);
+    if (target == null) return;
+    await _db.userPlaceSyncDao.markHistorySyncable(history.id);
+    await _db.userPlaceSyncDao.enqueue(
+      localUserId: actor.localUserId,
+      serverUserId: actor.serverUserId,
+      operation: UserPlaceSyncOperation.historyRemove,
       target: target,
       sortAt: now,
       priority: 1,

@@ -27,6 +27,8 @@ class _FakeUserPlacesApi extends UserPlacesApi {
   final List<UserPlaceSyncTarget> savedTargets = [];
   final List<UserPlaceSyncTarget> removedTargets = [];
   final List<String> removedUserPublicIds = [];
+  final List<UserPlaceSyncTarget> removedHistoryTargets = [];
+  final List<String> removedHistoryUserPublicIds = [];
   final List<UserPlaceSyncTarget> recordedTargets = [];
   bool offline = false;
 
@@ -85,6 +87,33 @@ class _FakeUserPlacesApi extends UserPlacesApi {
       userPublicId: row.userPublicId,
       place: row.place,
       createdAt: row.createdAt,
+      updatedAt: _now,
+      deletedAt: _now,
+    );
+  }
+
+  @override
+  Future<void> removeHistory({
+    required String userPublicId,
+    required UserPlaceSyncTarget target,
+  }) async {
+    if (offline) throw const ApiFailure(ApiFailureKind.offline);
+    removedHistoryTargets.add(target);
+    removedHistoryUserPublicIds.add(userPublicId);
+    final index = histories.indexWhere(
+      (row) =>
+          row.userPublicId == serverUserId &&
+          row.deletedAt == null &&
+          _matches(row.place, target),
+    );
+    if (index == -1) throw const ApiFailure(ApiFailureKind.notFound);
+    final row = histories[index];
+    histories[index] = RemoteHistory(
+      userPublicId: row.userPublicId,
+      place: row.place,
+      firstViewedAt: row.firstViewedAt,
+      lastViewedAt: row.lastViewedAt,
+      viewCount: row.viewCount,
       updatedAt: _now,
       deletedAt: _now,
     );
@@ -272,6 +301,30 @@ void main() {
       expect(api.histories.single.viewCount, 1);
     },
   );
+
+  test('history remove is saved locally, then synced', () async {
+    await repository.recordVisit(
+      name: 'Mango Eatery',
+      latitude: 10.3157,
+      longitude: 123.8854,
+      mapboxId: 'mapbox-2',
+    );
+    await sync.syncNow();
+    final history = await db.select(db.userHistories).getSingle();
+
+    await repository.removeHistory(history.id);
+
+    expect(await queue(), hasLength(1));
+    expect(await repository.watchHistory().first, isEmpty);
+
+    await sync.syncNow();
+
+    expect(api.removedHistoryTargets, hasLength(1));
+    expect(api.removedHistoryUserPublicIds, ['server-user']);
+    expect(await queue(), isEmpty);
+    final removed = await db.select(db.userHistories).getSingle();
+    expect(removed.deletedAt, isNotNull);
+  });
 
   test(
     'signed-out actions stay local and do not create outbox entries',
@@ -532,6 +585,30 @@ void main() {
       await sync.syncNow();
       expect((await db.select(db.userFavorites).getSingle()).deletedAt, isNull);
       expect((await db.select(db.userHistories).getSingle()).deletedAt, isNull);
+    },
+  );
+
+  test(
+    'removing a history row missing on the server still clears its queue',
+    () async {
+      await db.userHistoryDao.recordMapboxView(
+        localUserId,
+        'mapbox-7',
+        name: 'Mango Eatery',
+        latitude: 10.3157,
+        longitude: 123.8854,
+      );
+      final history = await db.select(db.userHistories).getSingle();
+
+      await repository.removeHistory(history.id);
+      await sync.syncNow();
+
+      expect(api.removedHistoryTargets, hasLength(1));
+      expect(await queue(), isEmpty);
+      expect(
+        (await db.select(db.userHistories).getSingle()).deletedAt,
+        isNotNull,
+      );
     },
   );
 

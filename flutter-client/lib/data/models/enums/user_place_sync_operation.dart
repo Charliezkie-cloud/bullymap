@@ -1,1 +1,6 @@
-enum UserPlaceSyncOperation { favoriteSave, favoriteRemove, historyRecord }
+enum UserPlaceSyncOperation {
+  favoriteSave,
+  favoriteRemove,
+  historyRecord,
+  historyRemove,
+}

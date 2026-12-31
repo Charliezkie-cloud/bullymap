@@ -9,12 +9,14 @@ class UserPlaceTile extends StatelessWidget {
     this.showTimestamp = false,
     this.onTap,
     this.onRemove,
+    this.removeTooltip = 'Remove from favorites',
   });
 
   final UserPlace place;
   final bool showTimestamp;
   final VoidCallback? onTap;
   final VoidCallback? onRemove;
+  final String removeTooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +28,7 @@ class UserPlaceTile extends StatelessWidget {
     if (onRemove != null) {
       trailing = IconButton(
         onPressed: onRemove,
-        tooltip: 'Remove from favorites',
+        tooltip: removeTooltip,
         icon: const Icon(Icons.delete_outline),
       );
     } else if (showTimestamp) {

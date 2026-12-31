@@ -290,11 +290,26 @@ class UserPlacesSyncService {
             if (!await _commitHistory(actor, entry, target, remote)) {
               return _SyncOutcome.stopped;
             }
+          case UserPlaceSyncOperation.historyRemove:
+            await _api.removeHistory(
+              userPublicId: actor.serverUserId,
+              target: target,
+            );
+            if (!await _commitHistoryRemove(actor, entry, target)) {
+              return _SyncOutcome.stopped;
+            }
         }
       } on ApiFailure catch (failure) {
         if (failure.kind == ApiFailureKind.notFound &&
             entry.operation == UserPlaceSyncOperation.favoriteRemove) {
           if (!await _commitFavoriteRemove(actor, entry, target)) {
+            return _SyncOutcome.stopped;
+          }
+          continue;
+        }
+        if (failure.kind == ApiFailureKind.notFound &&
+            entry.operation == UserPlaceSyncOperation.historyRemove) {
+          if (!await _commitHistoryRemove(actor, entry, target)) {
             return _SyncOutcome.stopped;
           }
           continue;
@@ -384,6 +399,26 @@ class UserPlacesSyncService {
     });
   }
 
+  Future<bool> _commitHistoryRemove(
+    _SyncActor actor,
+    UserPlaceSyncEntryRow entry,
+    UserPlaceSyncTarget target,
+  ) {
+    return _db.transaction(() async {
+      if (!await _actorIsCurrent(actor)) return false;
+      if (!await _db.userPlaceSyncDao.deleteEntry(entry.id)) return false;
+      if (await _db.userPlaceSyncDao.hasPendingHistory(
+        localUserId: actor.localUserId,
+        serverUserId: actor.serverUserId,
+        target: target,
+      )) {
+        return true;
+      }
+      await _markHistoryDeleted(actor, target, deletedAt: _now().toUtc());
+      return true;
+    });
+  }
+
   Future<bool> _commitPermanentFailure(
     _SyncActor actor,
     UserPlaceSyncEntryRow entry,
@@ -404,6 +439,7 @@ class UserPlacesSyncService {
           }
           await _markFavoriteLocalOnly(actor, target);
         case UserPlaceSyncOperation.historyRecord:
+        case UserPlaceSyncOperation.historyRemove:
           if (await _db.userPlaceSyncDao.hasPendingHistory(
             localUserId: actor.localUserId,
             serverUserId: actor.serverUserId,

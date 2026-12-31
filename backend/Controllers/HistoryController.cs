@@ -238,9 +238,16 @@ namespace backend.Controllers
       [FromRoute] Guid placePublicId,
       CancellationToken cancellationToken)
     {
+      if (!TryGetRequester(out var requesterPublicId, out var isAdmin))
+      {
+        return Unauthorized();
+      }
+
       var result = await _historyService.DeleteAsync(
         userPublicId,
         placePublicId,
+        requesterPublicId,
+        isAdmin,
         cancellationToken);
       return result.Failure switch
       {
@@ -261,9 +268,16 @@ namespace backend.Controllers
       [FromRoute] string mapboxId,
       CancellationToken cancellationToken)
     {
+      if (!TryGetRequester(out var requesterPublicId, out var isAdmin))
+      {
+        return Unauthorized();
+      }
+
       var result = await _historyService.DeleteByMapboxAsync(
         userPublicId,
         mapboxId,
+        requesterPublicId,
+        isAdmin,
         cancellationToken);
       return result.Failure switch
       {

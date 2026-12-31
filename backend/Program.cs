@@ -135,7 +135,7 @@ namespace backend
         options.AddPolicy(HistoryPolicies.Update, policy =>
           policy.RequireRole(nameof(UserRole.Admin)));
         options.AddPolicy(HistoryPolicies.Delete, policy =>
-          policy.RequireRole(nameof(UserRole.Admin)));
+          policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
         options.AddPolicy(UserFavoritePolicies.Read, policy =>
           policy.RequireRole(nameof(UserRole.Member), nameof(UserRole.Admin)));
         options.AddPolicy(UserFavoritePolicies.Create, policy =>

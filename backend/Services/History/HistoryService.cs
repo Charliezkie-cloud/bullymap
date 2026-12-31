@@ -408,8 +408,15 @@ namespace backend.Services.History
     public async Task<HistoryResult> DeleteAsync(
       Guid userPublicId,
       Guid placePublicId,
+      Guid requesterPublicId,
+      bool isAdmin,
       CancellationToken cancellationToken)
     {
+      if (!isAdmin && userPublicId != requesterPublicId)
+      {
+        return HistoryResult.NotFound();
+      }
+
       var history = await _dbContext.UserHistories
         .FirstOrDefaultAsync(
           history => history.User.PublicId == userPublicId &&
@@ -441,8 +448,15 @@ namespace backend.Services.History
     public async Task<HistoryResult> DeleteByMapboxAsync(
       Guid userPublicId,
       string mapboxId,
+      Guid requesterPublicId,
+      bool isAdmin,
       CancellationToken cancellationToken)
     {
+      if (!isAdmin && userPublicId != requesterPublicId)
+      {
+        return HistoryResult.NotFound();
+      }
+
       var key = NormalizeMapboxKey(mapboxId);
       if (key.Length == 0)
       {

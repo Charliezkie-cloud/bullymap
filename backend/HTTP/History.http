@@ -108,14 +108,14 @@ Accept: application/json
 
 ###
 
-# Admins may soft-delete one catalog history row.
+# Members may soft-delete their own catalog history row; Admins may delete any row.
 DELETE {{backend_HostAddress}}/api/history/{{otherUserPublicId}}/{{placePublicId}}
 Authorization: Bearer {{adminAccessToken}}
 Accept: application/json
 
 ###
 
-# Admins may soft-delete one Mapbox history row.
+# Members may soft-delete their own Mapbox history row; Admins may delete any row.
 DELETE {{backend_HostAddress}}/api/history/{{otherUserPublicId}}/mapbox/{{mapboxId}}
 Authorization: Bearer {{adminAccessToken}}
 Accept: application/json

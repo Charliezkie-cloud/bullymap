@@ -195,6 +195,31 @@ namespace backend.Tests.Controllers
       Assert.NotNull(updated);
       Assert.Equal(7, updated.ViewCount);
 
+      client.DefaultRequestHeaders.Authorization = AuthorizationFor(member.PublicId, UserRole.Member);
+      using var deleteResponse = await client.DeleteAsync(route);
+      Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+
+      using var tombstoneResponse = await client.GetAsync($"{route}?includeDeleted=true");
+      Assert.Equal(HttpStatusCode.OK, tombstoneResponse.StatusCode);
+      var tombstone = await tombstoneResponse.Content.ReadFromJsonAsync<HistoryResponseDto>();
+      Assert.NotNull(tombstone);
+      Assert.NotNull(tombstone.DeletedAt);
+    }
+
+    [Fact]
+    public async Task HistoryPlace_AsMember_CanDeleteOwnRow()
+    {
+      using var client = _factory.CreateClient();
+      var member = await SeedUserAsync(UserRole.Member);
+      var place = await SeedPlaceAsync(member);
+      client.DefaultRequestHeaders.Authorization = AuthorizationFor(member.PublicId, UserRole.Member);
+
+      using var createResponse = await client.PostAsJsonAsync(
+        "/api/history",
+        new CreateHistoryRequestDto { PlacePublicId = place.PublicId });
+      Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+      var route = $"/api/history/{member.PublicId}/{place.PublicId}";
       using var deleteResponse = await client.DeleteAsync(route);
       Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
 
@@ -219,6 +244,9 @@ namespace backend.Tests.Controllers
       client.DefaultRequestHeaders.Authorization = AuthorizationFor(member.PublicId, UserRole.Member);
       using var unreadableResponse = await client.GetAsync(route);
       Assert.Equal(HttpStatusCode.NotFound, unreadableResponse.StatusCode);
+
+      using var unownedDeleteResponse = await client.DeleteAsync(route);
+      Assert.Equal(HttpStatusCode.NotFound, unownedDeleteResponse.StatusCode);
 
       client.DefaultRequestHeaders.Authorization = AuthorizationFor(admin.PublicId, UserRole.Admin);
       using var adminResponse = await client.GetAsync(route);

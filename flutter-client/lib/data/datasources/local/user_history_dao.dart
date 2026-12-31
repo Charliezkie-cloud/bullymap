@@ -53,6 +53,33 @@ class UserHistoryDao extends DatabaseAccessor<AppDatabase>
         .getSingleOrNull();
   }
 
+  Future<UserHistoryRow?> findActiveById(String userId, String id) {
+    return (select(userHistories)..where(
+          (history) =>
+              history.userId.equals(userId) &
+              history.id.equals(id) &
+              history.deletedAt.isNull(),
+        ))
+        .getSingleOrNull();
+  }
+
+  Future<void> removeById(
+    String userId,
+    String id, {
+    DateTime? timestamp,
+  }) async {
+    final now = timestamp ?? DateTime.now().toUtc();
+    await (update(userHistories)..where(
+          (history) =>
+              history.userId.equals(userId) &
+              history.id.equals(id) &
+              history.deletedAt.isNull(),
+        ))
+        .write(
+          UserHistoriesCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+        );
+  }
+
   Future<UserHistoryRow?> findActiveLegacyPlaceAtCoordinates(
     String userId,
     double latitude,

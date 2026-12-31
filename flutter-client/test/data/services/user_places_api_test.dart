@@ -87,6 +87,33 @@ void main() {
     },
   );
 
+  test(
+    'deleting a history row uses the account id and an encoded target',
+    () async {
+      final adapter = FakeHttpClientAdapter(
+        (options) async => ResponseBody.fromString('', 204),
+      );
+      final api = UserPlacesApi(fakeDio(adapter));
+      final target = UserPlaceSyncTarget.fromRemotePlace(
+        placePublicId: null,
+        mapboxId: 'mapbox/with?chars',
+        placeName: 'Mango Eatery',
+        placeAddress: null,
+        latitude: 10.3157,
+        longitude: 123.8854,
+      )!;
+
+      await api.removeHistory(userPublicId: 'server-user', target: target);
+
+      final request = adapter.requests.single;
+      expect(request.method, 'DELETE');
+      expect(
+        request.path,
+        '/api/history/server-user/mapbox/mapbox%2Fwith%3Fchars',
+      );
+    },
+  );
+
   test('favorites are fetched with deleted rows included', () async {
     final adapter = FakeHttpClientAdapter((options) async {
       return jsonResponse([favoriteResponse()]);
