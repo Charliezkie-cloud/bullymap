@@ -143,7 +143,7 @@ namespace backend.Tests.Services
     }
 
     [Fact]
-    public async Task UpdateAsync_AsMember_UpdatesProfileEmailAndPassword()
+    public async Task UpdateAsync_AsMember_UpdatesProfileAndEmail()
     {
       using var dbContext = TestDbContextFactory.Create();
       var member = await TestData.AddUserWithProfileAsync(
@@ -164,9 +164,7 @@ namespace backend.Tests.Services
           BirthDate = null,
           Phone = null,
           Location = "Manila",
-          Email = "Updated.Member@Example.com",
-          CurrentPassword = OriginalPassword,
-          NewPassword = NewPassword
+          Email = "Updated.Member@Example.com"
         },
         CancellationToken.None);
 
@@ -184,17 +182,16 @@ namespace backend.Tests.Services
       Assert.NotNull(saved.Profile);
       Assert.Equal("Updated", saved.Profile.FirstName);
       Assert.Null(saved.Profile.MiddleName);
-      var hasher = new PasswordHasher<User>();
       Assert.NotEqual(
         PasswordVerificationResult.Failed,
-        hasher.VerifyHashedPassword(saved, saved.PasswordHash, NewPassword));
-      Assert.Equal(
-        PasswordVerificationResult.Failed,
-        hasher.VerifyHashedPassword(saved, saved.PasswordHash, OriginalPassword));
+        new PasswordHasher<User>().VerifyHashedPassword(
+          saved,
+          saved.PasswordHash,
+          OriginalPassword));
     }
 
     [Fact]
-    public async Task UpdateAsync_WithoutEmailOrNewPassword_PreservesCredentials()
+    public async Task UpdateAsync_WithoutEmail_PreservesCredentials()
     {
       using var dbContext = TestDbContextFactory.Create();
       var member = await TestData.AddUserWithProfileAsync(
@@ -229,7 +226,7 @@ namespace backend.Tests.Services
     }
 
     [Fact]
-    public async Task UpdateAsync_AsMember_WithIncorrectCurrentPassword_ReturnsValidation()
+    public async Task UpdatePasswordAsync_AsMember_WithIncorrectCurrentPassword_ReturnsValidation()
     {
       using var dbContext = TestDbContextFactory.Create();
       var member = await TestData.AddUserWithProfileAsync(
@@ -237,15 +234,14 @@ namespace backend.Tests.Services
         email: "member@example.com");
       var service = CreateService(dbContext);
 
-      var result = await service.UpdateAsync(
+      var result = await service.UpdatePasswordAsync(
         member.PublicId,
         member.PublicId,
         false,
-        new UpdateProfileRequestDto
+        new UpdatePasswordRequestDto
         {
-          FirstName = "Updated",
-          LastName = "Member",
           NewPassword = NewPassword,
+          ConfirmPassword = NewPassword,
           CurrentPassword = "Wrong-password-2026!"
         },
         CancellationToken.None);
@@ -265,21 +261,20 @@ namespace backend.Tests.Services
     }
 
     [Fact]
-    public async Task UpdateAsync_AsMember_WithMissingCurrentPassword_ReturnsValidation()
+    public async Task UpdatePasswordAsync_AsMember_WithMissingCurrentPassword_ReturnsValidation()
     {
       using var dbContext = TestDbContextFactory.Create();
       var member = await TestData.AddUserWithProfileAsync(dbContext);
       var service = CreateService(dbContext);
 
-      var result = await service.UpdateAsync(
+      var result = await service.UpdatePasswordAsync(
         member.PublicId,
         member.PublicId,
         false,
-        new UpdateProfileRequestDto
+        new UpdatePasswordRequestDto
         {
-          FirstName = "Updated",
-          LastName = "Member",
-          NewPassword = NewPassword
+          NewPassword = NewPassword,
+          ConfirmPassword = NewPassword
         },
         CancellationToken.None);
 
@@ -315,22 +310,21 @@ namespace backend.Tests.Services
     }
 
     [Fact]
-    public async Task UpdateAsync_AsAdmin_ResetsPasswordWithoutCurrentPassword()
+    public async Task UpdatePasswordAsync_AsMember_ChangesPassword()
     {
       using var dbContext = TestDbContextFactory.Create();
-      var admin = await TestData.AddUserWithProfileAsync(dbContext, role: UserRole.Admin);
       var member = await TestData.AddUserWithProfileAsync(dbContext);
       var service = CreateService(dbContext);
 
-      var result = await service.UpdateAsync(
+      var result = await service.UpdatePasswordAsync(
         member.PublicId,
-        admin.PublicId,
-        true,
-        new UpdateProfileRequestDto
+        member.PublicId,
+        false,
+        new UpdatePasswordRequestDto
         {
-          FirstName = "Test",
-          LastName = "User",
-          NewPassword = NewPassword
+          CurrentPassword = OriginalPassword,
+          NewPassword = NewPassword,
+          ConfirmPassword = NewPassword
         },
         CancellationToken.None);
 
@@ -343,6 +337,147 @@ namespace backend.Tests.Services
       Assert.Equal(
         PasswordVerificationResult.Failed,
         hasher.VerifyHashedPassword(saved, saved.PasswordHash, OriginalPassword));
+    }
+
+    [Fact]
+    public async Task UpdatePasswordAsync_WithMissingNewPassword_ReturnsValidation()
+    {
+      using var dbContext = TestDbContextFactory.Create();
+      var member = await TestData.AddUserWithProfileAsync(dbContext);
+      var service = CreateService(dbContext);
+
+      var result = await service.UpdatePasswordAsync(
+        member.PublicId,
+        member.PublicId,
+        false,
+        new UpdatePasswordRequestDto
+        {
+          CurrentPassword = OriginalPassword,
+          ConfirmPassword = NewPassword
+        },
+        CancellationToken.None);
+
+      Assert.Equal(ProfileFailure.Validation, result.Failure);
+      Assert.Contains("newPassword", result.Errors.Keys);
+    }
+
+    [Fact]
+    public async Task UpdatePasswordAsync_WithMissingConfirmation_ReturnsValidation()
+    {
+      using var dbContext = TestDbContextFactory.Create();
+      var member = await TestData.AddUserWithProfileAsync(dbContext);
+      var service = CreateService(dbContext);
+
+      var result = await service.UpdatePasswordAsync(
+        member.PublicId,
+        member.PublicId,
+        false,
+        new UpdatePasswordRequestDto
+        {
+          CurrentPassword = OriginalPassword,
+          NewPassword = NewPassword
+        },
+        CancellationToken.None);
+
+      Assert.Equal(ProfileFailure.Validation, result.Failure);
+      Assert.Contains("confirmPassword", result.Errors.Keys);
+      var saved = await dbContext.Users.SingleAsync(user => user.Id == member.Id);
+      Assert.NotEqual(
+        PasswordVerificationResult.Failed,
+        new PasswordHasher<User>().VerifyHashedPassword(
+          saved,
+          saved.PasswordHash,
+          OriginalPassword));
+    }
+
+    [Fact]
+    public async Task UpdatePasswordAsync_WithMismatchedConfirmation_ReturnsValidation()
+    {
+      using var dbContext = TestDbContextFactory.Create();
+      var member = await TestData.AddUserWithProfileAsync(dbContext);
+      var service = CreateService(dbContext);
+
+      var result = await service.UpdatePasswordAsync(
+        member.PublicId,
+        member.PublicId,
+        false,
+        new UpdatePasswordRequestDto
+        {
+          CurrentPassword = OriginalPassword,
+          NewPassword = NewPassword,
+          ConfirmPassword = "Different-pass-2026!"
+        },
+        CancellationToken.None);
+
+      Assert.Equal(ProfileFailure.Validation, result.Failure);
+      Assert.Contains("confirmPassword", result.Errors.Keys);
+      var saved = await dbContext.Users.SingleAsync(user => user.Id == member.Id);
+      Assert.NotEqual(
+        PasswordVerificationResult.Failed,
+        new PasswordHasher<User>().VerifyHashedPassword(
+          saved,
+          saved.PasswordHash,
+          OriginalPassword));
+    }
+
+    [Fact]
+    public async Task UpdatePasswordAsync_AsAdmin_WithoutCurrentPassword_ReturnsValidation()
+    {
+      using var dbContext = TestDbContextFactory.Create();
+      var admin = await TestData.AddUserWithProfileAsync(dbContext, role: UserRole.Admin);
+      var member = await TestData.AddUserWithProfileAsync(dbContext);
+      var service = CreateService(dbContext);
+
+      var result = await service.UpdatePasswordAsync(
+        member.PublicId,
+        admin.PublicId,
+        true,
+        new UpdatePasswordRequestDto
+        {
+          NewPassword = NewPassword,
+          ConfirmPassword = NewPassword
+        },
+        CancellationToken.None);
+
+      Assert.Equal(ProfileFailure.Validation, result.Failure);
+      Assert.Contains("currentPassword", result.Errors.Keys);
+      var saved = await dbContext.Users.SingleAsync(user => user.Id == member.Id);
+      Assert.NotEqual(
+        PasswordVerificationResult.Failed,
+        new PasswordHasher<User>().VerifyHashedPassword(
+          saved,
+          saved.PasswordHash,
+          OriginalPassword));
+    }
+
+    [Fact]
+    public async Task UpdatePasswordAsync_AsMember_WhenTargetIsAnotherUser_ReturnsNotFound()
+    {
+      using var dbContext = TestDbContextFactory.Create();
+      var member = await TestData.AddUserWithProfileAsync(dbContext);
+      var other = await TestData.AddUserWithProfileAsync(dbContext);
+      var service = CreateService(dbContext);
+
+      var result = await service.UpdatePasswordAsync(
+        other.PublicId,
+        member.PublicId,
+        false,
+        new UpdatePasswordRequestDto
+        {
+          CurrentPassword = OriginalPassword,
+          NewPassword = NewPassword,
+          ConfirmPassword = NewPassword
+        },
+        CancellationToken.None);
+
+      Assert.Equal(ProfileFailure.NotFound, result.Failure);
+      var saved = await dbContext.Users.SingleAsync(user => user.Id == other.Id);
+      Assert.NotEqual(
+        PasswordVerificationResult.Failed,
+        new PasswordHasher<User>().VerifyHashedPassword(
+          saved,
+          saved.PasswordHash,
+          OriginalPassword));
     }
 
     [Fact]

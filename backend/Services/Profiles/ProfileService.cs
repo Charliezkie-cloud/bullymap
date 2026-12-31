@@ -225,42 +225,9 @@ namespace backend.Services.Profiles
         email = AccountValidation.NormalizeEmail(request.Email, errors);
       }
 
-      string? newPassword = null;
-      if (request.NewPassword is not null)
-      {
-        newPassword = AccountValidation.ValidatePassword(
-          request.NewPassword,
-          "newPassword",
-          errors);
-      }
-      else if (request.CurrentPassword is not null)
-      {
-        errors["newPassword"] = ["New password is required when changing the password."];
-      }
-
-      if (request.NewPassword is not null &&
-        !isAdmin &&
-        string.IsNullOrEmpty(request.CurrentPassword))
-      {
-        errors["currentPassword"] = ["Current password is required."];
-      }
-
       if (errors.Count > 0)
       {
         return ProfileResult.Validation(errors);
-      }
-
-      if (newPassword is not null && !isAdmin)
-      {
-        var verification = _passwordHasher.VerifyHashedPassword(
-          user,
-          user.PasswordHash,
-          request.CurrentPassword!);
-        if (verification == PasswordVerificationResult.Failed)
-        {
-          errors["currentPassword"] = ["Current password is incorrect."];
-          return ProfileResult.Validation(errors);
-        }
       }
 
       var emailChanged = email is not null && email != user.Email;
@@ -281,10 +248,6 @@ namespace backend.Services.Profiles
       if (emailChanged)
       {
         user.Email = email!;
-      }
-      if (newPassword is not null)
-      {
-        user.PasswordHash = _passwordHasher.HashPassword(user, newPassword);
       }
       user.UpdatedAt = now;
 
@@ -311,6 +274,77 @@ namespace backend.Services.Profiles
       }
 
       return ProfileResult.Success(ToResponse(user, profile));
+    }
+
+    public async Task<ProfileResult> UpdatePasswordAsync(
+      Guid userPublicId,
+      Guid requesterPublicId,
+      bool isAdmin,
+      UpdatePasswordRequestDto request,
+      CancellationToken cancellationToken)
+    {
+      if (!isAdmin && userPublicId != requesterPublicId)
+      {
+        return ProfileResult.NotFound();
+      }
+
+      var caller = await FindActiveUserAsync(requesterPublicId, cancellationToken);
+      if (caller is null)
+      {
+        return ProfileResult.Unauthorized();
+      }
+
+      var user = await _dbContext.Users
+        .FirstOrDefaultAsync(
+          user => user.PublicId == userPublicId && user.DeletedAt == null,
+          cancellationToken);
+      if (user is null)
+      {
+        return ProfileResult.NotFound();
+      }
+
+      var errors = new Dictionary<string, string[]>();
+      var newPassword = AccountValidation.ValidatePassword(
+        request.NewPassword,
+        "newPassword",
+        errors);
+      AccountValidation.ValidatePasswordConfirmation(
+        request.NewPassword,
+        request.ConfirmPassword,
+        errors);
+      if (string.IsNullOrEmpty(request.CurrentPassword))
+      {
+        errors["currentPassword"] = ["Current password is required."];
+      }
+
+      if (errors.Count > 0)
+      {
+        return ProfileResult.Validation(errors);
+      }
+
+      var verification = _passwordHasher.VerifyHashedPassword(
+        user,
+        user.PasswordHash,
+        request.CurrentPassword!);
+      if (verification == PasswordVerificationResult.Failed)
+      {
+        errors["currentPassword"] = ["Current password is incorrect."];
+        return ProfileResult.Validation(errors);
+      }
+
+      user.PasswordHash = _passwordHasher.HashPassword(user, newPassword);
+      user.UpdatedAt = DateTime.UtcNow;
+
+      try
+      {
+        await _dbContext.SaveChangesAsync(cancellationToken);
+      }
+      catch (DbUpdateConcurrencyException)
+      {
+        return ProfileResult.ConcurrencyConflict();
+      }
+
+      return ProfileResult.Success();
     }
 
     public async Task<ProfileResult> DeleteAsync(

@@ -138,6 +138,39 @@ namespace backend.Controllers
       };
     }
 
+    [HttpPut("{userPublicId:guid}/password")]
+    [Authorize(Policy = ProfilePolicies.Update)]
+    public async Task<IActionResult> UpdatePassword(
+      [FromRoute] Guid userPublicId,
+      [FromBody] UpdatePasswordRequestDto request,
+      CancellationToken cancellationToken)
+    {
+      if (!TryGetRequester(out var requesterPublicId, out var isAdmin))
+      {
+        return Unauthorized();
+      }
+
+      var result = await _profileService.UpdatePasswordAsync(
+        userPublicId,
+        requesterPublicId,
+        isAdmin,
+        request,
+        cancellationToken);
+
+      return result.Failure switch
+      {
+        ProfileFailure.None => NoContent(),
+        ProfileFailure.Validation => ValidationError(result.Errors),
+        ProfileFailure.Unauthorized => Unauthorized(),
+        ProfileFailure.NotFound => ProfileNotFound(userPublicId),
+        ProfileFailure.ConcurrencyConflict => Problem(
+          statusCode: StatusCodes.Status409Conflict,
+          title: "Profile conflict",
+          detail: "The account was modified by another request. Reload it and try again."),
+        _ => throw new InvalidOperationException("Unexpected profile password update result.")
+      };
+    }
+
     [HttpDelete("{userPublicId:guid}")]
     [Authorize(Policy = ProfilePolicies.Delete)]
     public async Task<IActionResult> Delete(

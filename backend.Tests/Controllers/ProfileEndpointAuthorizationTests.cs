@@ -106,6 +106,51 @@ namespace backend.Tests.Controllers
     }
 
     [Fact]
+    public async Task UpdatePassword_AsMember_ChangesOwnPassword_ReturnsNoContent()
+    {
+      using var client = _factory.CreateClient();
+      var member = await SeedUserAsync(UserRole.Member);
+      client.DefaultRequestHeaders.Authorization = AuthorizationFor(member.PublicId, UserRole.Member);
+
+      using var response = await client.PutAsJsonAsync(
+        $"/api/profiles/{member.PublicId}/password",
+        PasswordRequest());
+
+      Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdatePassword_AsMember_WithMissingConfirmation_ReturnsBadRequest()
+    {
+      using var client = _factory.CreateClient();
+      var member = await SeedUserAsync(UserRole.Member);
+      client.DefaultRequestHeaders.Authorization = AuthorizationFor(member.PublicId, UserRole.Member);
+      var request = PasswordRequest();
+      request.ConfirmPassword = null;
+
+      using var response = await client.PutAsJsonAsync(
+        $"/api/profiles/{member.PublicId}/password",
+        request);
+
+      Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdatePassword_AsMember_WhenTargetIsAnotherUser_ReturnsNotFound()
+    {
+      using var client = _factory.CreateClient();
+      var member = await SeedUserAsync(UserRole.Member);
+      var other = await SeedUserAsync(UserRole.Member);
+      client.DefaultRequestHeaders.Authorization = AuthorizationFor(member.PublicId, UserRole.Member);
+
+      using var response = await client.PutAsJsonAsync(
+        $"/api/profiles/{other.PublicId}/password",
+        PasswordRequest());
+
+      Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
     public async Task DeleteProfile_AsMember_WhenTargetIsAnotherUser_ReturnsNotFound()
     {
       using var client = _factory.CreateClient();
@@ -148,6 +193,16 @@ namespace backend.Tests.Controllers
       {
         FirstName = "Updated",
         LastName = "User"
+      };
+    }
+
+    private static UpdatePasswordRequestDto PasswordRequest()
+    {
+      return new UpdatePasswordRequestDto
+      {
+        CurrentPassword = "Example-pass-2026!",
+        NewPassword = "New-Example-pass-2026!",
+        ConfirmPassword = "New-Example-pass-2026!"
       };
     }
   }

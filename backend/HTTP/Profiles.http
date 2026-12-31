@@ -39,8 +39,7 @@ Accept: application/json
 
 ###
 
-# PUT replaces the profile fields. Omitted email and newPassword are preserved.
-# A Member changing the password must send currentPassword.
+# PUT replaces the profile fields. Omitted email is preserved.
 PUT {{backend_HostAddress}}/api/profiles/{{profileUserPublicId}}
 Authorization: Bearer {{memberAccessToken}}
 Content-Type: application/json
@@ -54,16 +53,28 @@ Accept: application/json
   "birthDate": "1998-05-20",
   "phone": "+639171234567",
   "location": "Cebu City",
-  "email": "updated.user@example.com",
-  "currentPassword": "Example-pass-2026!",
-  "newPassword": "New-Example-pass-2026!"
+  "email": "updated.user@example.com"
 }
 
 ###
 
-# Admins may update any profile and reset a password without currentPassword.
-# Omit email and newPassword to leave credentials unchanged; null profile
-# fields are cleared.
+# Password changes use a separate request. currentPassword, newPassword, and
+# confirmPassword are required, and confirmPassword must match newPassword.
+PUT {{backend_HostAddress}}/api/profiles/{{profileUserPublicId}}/password
+Authorization: Bearer {{memberAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "currentPassword": "Example-pass-2026!",
+  "newPassword": "New-Example-pass-2026!",
+  "confirmPassword": "New-Example-pass-2026!"
+}
+
+###
+
+# Admins may update any profile. Omit email to leave the account email
+# unchanged; null profile fields are cleared.
 PUT {{backend_HostAddress}}/api/profiles/{{otherUserPublicId}}
 Authorization: Bearer {{adminAccessToken}}
 Content-Type: application/json
