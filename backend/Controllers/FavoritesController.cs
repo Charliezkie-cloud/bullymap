@@ -11,11 +11,11 @@ namespace backend.Controllers
 {
   [ApiController]
   [Route("api/favorites")]
-  public class UserFavoritesController : ControllerBase
+  public class FavoritesController : ControllerBase
   {
     private readonly UserFavoriteService _userFavoriteService;
 
-    public UserFavoritesController(UserFavoriteService userFavoriteService)
+    public FavoritesController(UserFavoriteService userFavoriteService)
     {
       _userFavoriteService = userFavoriteService;
     }

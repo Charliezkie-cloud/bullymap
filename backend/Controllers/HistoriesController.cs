@@ -11,11 +11,11 @@ namespace backend.Controllers
 {
   [ApiController]
   [Route("api/history")]
-  public class HistoryController : ControllerBase
+  public class HistoriesController : ControllerBase
   {
     private readonly HistoryService _historyService;
 
-    public HistoryController(HistoryService historyService)
+    public HistoriesController(HistoryService historyService)
     {
       _historyService = historyService;
     }
