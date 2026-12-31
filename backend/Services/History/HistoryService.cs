@@ -46,7 +46,6 @@ namespace backend.Services.History
     public async Task<IReadOnlyList<HistoryResponseDto>> GetAsync(
       Guid requesterPublicId,
       bool isAdmin,
-      bool includeDeleted,
       CancellationToken cancellationToken)
     {
       var query = _dbContext.UserHistories
@@ -57,10 +56,7 @@ namespace backend.Services.History
         query = query.Where(history => history.User.PublicId == requesterPublicId);
       }
 
-      if (!includeDeleted)
-      {
-        query = query.Where(history => history.DeletedAt == null);
-      }
+      query = query.Where(history => history.DeletedAt == null);
 
       var histories = await query
         .OrderByDescending(history => history.LastViewedAt)
@@ -83,7 +79,6 @@ namespace backend.Services.History
       Guid placePublicId,
       Guid requesterPublicId,
       bool isAdmin,
-      bool includeDeleted,
       CancellationToken cancellationToken)
     {
       if (!isAdmin && userPublicId != requesterPublicId)
@@ -98,10 +93,7 @@ namespace backend.Services.History
             history.Place != null &&
             history.Place.PublicId == placePublicId &&
             history.Place.DeletedAt == null);
-      if (!includeDeleted)
-      {
-        query = query.Where(history => history.DeletedAt == null);
-      }
+      query = query.Where(history => history.DeletedAt == null);
 
       var history = await query
         .Select(ResponseProjection)
@@ -119,7 +111,6 @@ namespace backend.Services.History
       string mapboxId,
       Guid requesterPublicId,
       bool isAdmin,
-      bool includeDeleted,
       CancellationToken cancellationToken)
     {
       if (!isAdmin && userPublicId != requesterPublicId)
@@ -139,10 +130,7 @@ namespace backend.Services.History
           history => history.User.PublicId == userPublicId &&
             history.MapboxId == key &&
             history.Place == null);
-      if (!includeDeleted)
-      {
-        query = query.Where(history => history.DeletedAt == null);
-      }
+      query = query.Where(history => history.DeletedAt == null);
 
       var history = await query
         .Select(ResponseProjection)

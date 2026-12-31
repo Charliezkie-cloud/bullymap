@@ -161,7 +161,6 @@ namespace backend.Tests.Services
       var histories = await service.GetAsync(
         user.PublicId,
         false,
-        false,
         CancellationToken.None);
 
       var history = Assert.Single(histories);
