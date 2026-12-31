@@ -32,6 +32,8 @@ class UserFavorites extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get deletedAt => dateTime().nullable()();
+  DateTimeColumn get remoteSyncedAt => dateTime().nullable()();
+  BoolColumn get isLocalOnly => boolean().withDefault(const Constant(false))();
   BlobColumn get rowVersion => blob().nullable()();
 
   @override

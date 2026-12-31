@@ -81,6 +81,14 @@ class UserHistoryDao extends DatabaseAccessor<AppDatabase>
     String placeId, {
     DateTime? timestamp,
   }) async {
+    await recordViewSaved(userId, placeId, timestamp: timestamp);
+  }
+
+  Future<UserHistoryRow> recordViewSaved(
+    String userId,
+    String placeId, {
+    DateTime? timestamp,
+  }) async {
     final now = timestamp ?? DateTime.now().toUtc();
     final existing =
         await (select(userHistories)..where(
@@ -101,7 +109,7 @@ class UserHistoryDao extends DatabaseAccessor<AppDatabase>
           viewCount: const Value(1),
         ),
       );
-      return;
+      return _readByPlace(userId, placeId);
     }
 
     if (existing.deletedAt != null) {
@@ -116,7 +124,7 @@ class UserHistoryDao extends DatabaseAccessor<AppDatabase>
           deletedAt: const Value<DateTime?>(null),
         ),
       );
-      return;
+      return _readById(existing.id);
     }
 
     await (update(
@@ -128,9 +136,30 @@ class UserHistoryDao extends DatabaseAccessor<AppDatabase>
         updatedAt: Value(now),
       ),
     );
+    return _readById(existing.id);
   }
 
   Future<void> recordMapboxView(
+    String userId,
+    String mapboxId, {
+    required String name,
+    required double latitude,
+    required double longitude,
+    String? address,
+    DateTime? timestamp,
+  }) async {
+    await recordMapboxViewSaved(
+      userId,
+      mapboxId,
+      name: name,
+      latitude: latitude,
+      longitude: longitude,
+      address: address,
+      timestamp: timestamp,
+    );
+  }
+
+  Future<UserHistoryRow> recordMapboxViewSaved(
     String userId,
     String mapboxId, {
     required String name,
@@ -163,7 +192,7 @@ class UserHistoryDao extends DatabaseAccessor<AppDatabase>
           viewCount: const Value(1),
         ),
       );
-      return;
+      return _readByMapbox(userId, mapboxId);
     }
 
     if (existing.deletedAt != null) {
@@ -182,7 +211,7 @@ class UserHistoryDao extends DatabaseAccessor<AppDatabase>
           deletedAt: const Value<DateTime?>(null),
         ),
       );
-      return;
+      return _readById(existing.id);
     }
 
     await (update(
@@ -198,5 +227,25 @@ class UserHistoryDao extends DatabaseAccessor<AppDatabase>
         updatedAt: Value(now),
       ),
     );
+    return _readById(existing.id);
+  }
+
+  Future<UserHistoryRow> _readById(String id) {
+    return (select(userHistories)..where((row) => row.id.equals(id)))
+        .getSingle();
+  }
+
+  Future<UserHistoryRow> _readByPlace(String userId, String placeId) {
+    return (select(userHistories)..where(
+          (row) => row.userId.equals(userId) & row.placeId.equals(placeId),
+        ))
+        .getSingle();
+  }
+
+  Future<UserHistoryRow> _readByMapbox(String userId, String mapboxId) {
+    return (select(userHistories)..where(
+          (row) => row.userId.equals(userId) & row.mapboxId.equals(mapboxId),
+        ))
+        .getSingle();
   }
 }

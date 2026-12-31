@@ -12,14 +12,14 @@ Versions are the constraints declared in `pubspec.yaml`; `pubspec.lock` has the 
 | Maps | `mapbox_maps_flutter` `^3.34.2` | Map render, camera, annotations, map styles |
 | Location | `geolocator` `^14.1.2` | Last-known/current position and the navigation position stream |
 | Permissions | `permission_handler` `^13.0.2` | Location and microphone permission flows |
-| HTTP | `http` `^1.6.0` | All Mapbox HTTP calls. There is no `dio` |
+| HTTP | `http` `^1.6.0` for Mapbox; `dio` for the Bully Map API | Mapbox HTTP stays in feature services; authenticated backend calls share the API client |
 | Place search | Mapbox Search Box API | `/search/searchbox/v1/*` via `LocationSearchService` |
 | Reverse geocoding | Mapbox Geocoding v6 | `/search/geocode/v6/reverse` via `GeocodeService` |
 | Routing | Mapbox Directions API v5 | Driving route and steps via `DirectionsService` |
 | Turn-by-turn | Custom code, no Navigation SDK | `NavigationController`, HUD widgets, recorded audio |
 | State management | No package | Static controller classes exposing `ValueNotifier`s |
 | Routing (screens) | `go_router` `^18.1.3` | `StatefulShellRoute` for Home/Profile/Settings, plus Intro and Error |
-| Local database | `drift` `^2.24.2`, `drift_flutter` `^0.2.4` | Backend-shaped SQLite cache (`Users`, `Profiles`, `Categories`, `Places`, `PlaceSubmissions`, `UserFavorites`, `UserHistories`); schema v6 |
+| Local database | `drift` `^2.24.2`, `drift_flutter` `^0.2.4` | Backend-shaped SQLite cache (`Users`, `Profiles`, `Categories`, `Places`, `PlaceSubmissions`, `UserFavorites`, `UserHistories`, `UserPlaceSyncEntries`); schema v7 |
 | DB codegen | `drift_dev` `^2.24.2`, `build_runner` `^2.4.15` (dev) | `*.g.dart`, schema exports, migration tests |
 | Preferences | `shared_preferences` `^2.5.3` | Theme mode, voice language, voice id |
 | Voice input | `speech_to_text` `^7.5.0` | Voice search in the map search bar |
@@ -27,7 +27,7 @@ Versions are the constraints declared in `pubspec.yaml`; `pubspec.lock` has the 
 | SVG assets | `flutter_svg` `^2.3.2` | Pins, navigation puck, map-style previews |
 | IDs | `uuid` `^4.6.0` | Local primary keys and offline drafts (UUID v7) |
 | Native bridge | `MethodChannel('bullymap/pip')` | Android picture-in-picture (`MainActivity.kt`) |
-| Backend | ASP.NET Core Web API (.NET 11) in `../../backend/` | Server API for accounts, categories, places, and place submissions; client integration pending |
+| Backend | ASP.NET Core Web API (.NET 11) in `../../backend/` | Server API for accounts, categories, places, place submissions, favorites, and history; client uses auth, profile, favorites, and history endpoints |
 
 **Reality checks (do not assume otherwise):**
 

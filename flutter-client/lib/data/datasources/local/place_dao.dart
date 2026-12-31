@@ -73,6 +73,83 @@ class PlaceDao extends DatabaseAccessor<AppDatabase> with _$PlaceDaoMixin {
     );
   }
 
+  Future<PlaceRow?> findById(String id) async {
+    return (select(places)..where((place) => place.id.equals(id)))
+        .getSingleOrNull();
+  }
+
+  Future<PlaceRow?> findByPublicId(String publicId) async {
+    return (select(places)..where((place) => place.publicId.equals(publicId)))
+        .getSingleOrNull();
+  }
+
+  Future<PlaceRow> upsertServerPlace({
+    required String placePublicId,
+    required String name,
+    required double latitude,
+    required double longitude,
+    String? address,
+    String? phone,
+    String? email,
+    String? categoryCode,
+  }) async {
+    final now = DateTime.now().toUtc();
+    String? knownCategory;
+    final code = categoryCode?.trim();
+    if (code != null && code.isNotEmpty) {
+      final category =
+          await (select(categories)..where((row) => row.code.equals(code)))
+              .getSingleOrNull();
+      if (category != null) knownCategory = code;
+    }
+
+    final existing =
+        await (select(places)
+              ..where((place) => place.publicId.equals(placePublicId)))
+            .getSingleOrNull();
+
+    if (existing != null) {
+      await (update(places)..where((place) => place.id.equals(existing.id)))
+          .write(
+            PlacesCompanion(
+              name: Value(name),
+              latitude: Value(latitude),
+              longitude: Value(longitude),
+              address: Value(address),
+              phone: Value(phone),
+              email: Value(email),
+              categoryCode: knownCategory == null
+                  ? const Value.absent()
+                  : Value(knownCategory),
+              deletedAt: const Value<DateTime?>(null),
+              updatedAt: Value(now),
+            ),
+          );
+      return (select(
+        places,
+      )..where((place) => place.id.equals(existing.id))).getSingle();
+    }
+
+    final id = const Uuid().v7();
+    await into(places).insert(
+      PlacesCompanion.insert(
+        id: Value(id),
+        publicId: Value(placePublicId),
+        name: name,
+        latitude: latitude,
+        longitude: longitude,
+        address: Value(address),
+        phone: Value(phone),
+        email: Value(email),
+        categoryCode: Value(knownCategory),
+        source: PlaceSource.server,
+        createdAt: Value(now),
+        updatedAt: Value(now),
+      ),
+    );
+    return (select(places)..where((place) => place.id.equals(id))).getSingle();
+  }
+
   Future<PlaceRow> findOrCreateSnapshot({
     required String name,
     required double latitude,

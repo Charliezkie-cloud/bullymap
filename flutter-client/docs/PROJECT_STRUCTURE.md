@@ -26,7 +26,7 @@ lib/
 │   └── utils/svg_utils.dart             # SVG -> PNG bytes for map annotations
 ├── data/                                # data shared by more than one feature
 │   ├── datasources/local/
-│   │   ├── app_database.dart            # Drift DB, schema v6, migration, queries
+│   │   ├── app_database.dart            # Drift DB, schema v7, migration, queries
 │   │   ├── app_database_v4_to_v5.dart   # one-time normalized backfill
 │   │   ├── app_database_v5_to_v6.dart   # normalized saved-location migration
 │   │   ├── app_database.g.dart          # GENERATED: never edit
@@ -34,7 +34,8 @@ lib/
 │   │   ├── place_dao.dart               # Places and Categories
 │   │   ├── profile_dao.dart             # Users and Profiles
 │   │   ├── user_favorite_dao.dart       # UserFavorites
-│   │   └── user_history_dao.dart        # UserHistories
+│   │   ├── user_history_dao.dart        # UserHistories
+│   │   └── user_place_sync_dao.dart     # Sync outbox and guarded remote writes
 │   ├── models/
 │   │   ├── categories.dart              # Categories Drift table
 │   │   ├── category_seeds.dart          # Existing category codes and labels
@@ -44,14 +45,22 @@ lib/
 │   │   ├── users.dart                   # Users Drift table
 │   │   ├── user_favorites.dart          # UserFavorites Drift table
 │   │   ├── user_histories.dart          # UserHistories Drift table
-│   │   ├── enums/                       # UserRole, PlaceSubmissionStatus, PlaceSource
+│   │   ├── user_place_sync_entries.dart # Local sync outbox table
+│   │   ├── remote_favorite.dart         # Favorite API response model
+│   │   ├── remote_history.dart          # History API response model
+│   │   ├── remote_place.dart            # Shared server place snapshot
+│   │   ├── user_place_sync_target.dart  # Local/API target selection
+│   │   ├── enums/                       # UserRole, PlaceSubmissionStatus, PlaceSource, sync operations
 │   │   ├── profile.dart                 # Profile domain model
 │   │   └── user_place.dart              # Resolved favorite/history display entry
+│   ├── services/
+│   │   ├── user_places_api.dart         # Favorites/history HTTP contract
+│   │   └── user_places_sync_service.dart # Outbox drain, upload, pull, retries
 │   └── repositories/
 │       ├── place_repository.dart        # Local advertised places
 │       ├── preferences_repository.dart  # shared_preferences keys
 │       ├── profile_repository.dart
-│       └── user_places_repository.dart  # Favorites and history reads/writes
+│       └── user_places_repository.dart  # Local writes plus sync outbox entries
 ├── features/
 │   ├── error/presentation/screens/
 │   │   ├── no_mapbox_token_screen.dart
@@ -103,7 +112,7 @@ assets/
 └── images/map/                           # pins, puck, style previews (SVG)
 
 test/                                     # mirrors lib/, plus test/drift migrations
-drift_schemas/app_database/               # exported Drift schema v1–v6
+drift_schemas/app_database/               # exported Drift schema v1–v7
 android/, ios/                            # native projects (Android PiP in MainActivity.kt)
 docs/                                     # these docs + performance notes
 ```

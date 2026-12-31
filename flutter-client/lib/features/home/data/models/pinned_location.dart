@@ -28,6 +28,7 @@ class PinnedLocation {
       address: json['full_address'] ?? json['place_formatted'] ?? 'Address unavailable',
       latitude: latitude,
       longitude: longitude,
+      mapboxId: _mapboxId(json['mapbox_id']),
     );
   }
 
@@ -45,6 +46,13 @@ class PinnedLocation {
           '',
       latitude: (coords[1] as num).toDouble(),
       longitude: (coords[0] as num).toDouble(),
+      mapboxId: _mapboxId(props['mapbox_id']),
     );
+  }
+
+  static String? _mapboxId(Object? value) {
+    if (value is! String) return null;
+    final id = value.trim();
+    return id.isEmpty ? null : id;
   }
 }

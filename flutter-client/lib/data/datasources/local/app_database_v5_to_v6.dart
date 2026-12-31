@@ -1,7 +1,7 @@
 part of 'app_database.dart';
 
 extension _V5ToV6Migration on AppDatabase {
-  Future<void> _migrateV5ToV6(Migrator m) async {
+  Future<void> _migrateV5ToV6(Migrator m, Schema6 schema) async {
     final favorites = await _readV5Favorites();
     final histories = await _readV5Histories();
 
@@ -20,16 +20,16 @@ extension _V5ToV6Migration on AppDatabase {
     );
     await customStatement('DROP INDEX IF EXISTS "idx_user_histories_place"');
 
-    await m.createTable(userFavorites);
-    await m.createTable(userHistories);
-    await m.createIndex(idxUserFavoritesUserCreated);
-    await m.createIndex(idxUserFavoritesPlace);
-    await m.createIndex(idxUserFavoritesUserPlace);
-    await m.createIndex(idxUserFavoritesUserMapbox);
-    await m.createIndex(idxUserHistoriesUserLastViewed);
-    await m.createIndex(idxUserHistoriesPlace);
-    await m.createIndex(idxUserHistoriesUserPlace);
-    await m.createIndex(idxUserHistoriesUserMapbox);
+    await m.createTable(schema.userFavorites);
+    await m.createTable(schema.userHistories);
+    await m.createIndex(schema.idxUserFavoritesUserCreated);
+    await m.createIndex(schema.idxUserFavoritesPlace);
+    await m.createIndex(schema.idxUserFavoritesUserPlace);
+    await m.createIndex(schema.idxUserFavoritesUserMapbox);
+    await m.createIndex(schema.idxUserHistoriesUserLastViewed);
+    await m.createIndex(schema.idxUserHistoriesPlace);
+    await m.createIndex(schema.idxUserHistoriesUserPlace);
+    await m.createIndex(schema.idxUserHistoriesUserMapbox);
 
     final uuid = const Uuid();
     await batch((batch) {
@@ -63,10 +63,14 @@ extension _V5ToV6Migration on AppDatabase {
       }
     });
 
-    final migratedFavorites = await select(userFavorites).get();
-    final migratedHistories = await select(userHistories).get();
-    if (migratedFavorites.length != favorites.length ||
-        migratedHistories.length != histories.length) {
+    final migratedFavorites = await customSelect(
+      'SELECT COUNT(*) AS count FROM "UserFavorites"',
+    ).getSingle();
+    final migratedHistories = await customSelect(
+      'SELECT COUNT(*) AS count FROM "UserHistories"',
+    ).getSingle();
+    if (migratedFavorites.read<int>('count') != favorites.length ||
+        migratedHistories.read<int>('count') != histories.length) {
       throw StateError(
         'Favorite or history data was not fully migrated to v6.',
       );

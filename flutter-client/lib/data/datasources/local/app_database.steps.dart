@@ -1598,12 +1598,549 @@ class Shape13 extends i0.VersionedTable {
       columnsByName['row_version']! as i1.GeneratedColumn<i2.Uint8List>;
 }
 
+final class Schema7 extends i0.VersionedSchema {
+  Schema7({required super.database}) : super(version: 7);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    users,
+    profiles,
+    categories,
+    places,
+    placeSubmissions,
+    userFavorites,
+    userHistories,
+    userPlaceSyncEntries,
+    idxUsersPublicId,
+    idxUsersEmail,
+    idxProfilesUpdatedAt,
+    idxCategoriesActiveSort,
+    idxPlacesPublicId,
+    idxPlacesOwner,
+    idxPlacesCategorySource,
+    idxPlacesCoordinates,
+    idxPlaceSubmissionsPublicId,
+    idxPlaceSubmissionsPlace,
+    idxPlaceSubmissionsSubmitter,
+    idxPlaceSubmissionsReviewQueue,
+    idxUserFavoritesUserCreated,
+    idxUserFavoritesPlace,
+    idxUserFavoritesUserPlace,
+    idxUserFavoritesUserMapbox,
+    idxUserHistoriesUserLastViewed,
+    idxUserHistoriesPlace,
+    idxUserHistoriesUserPlace,
+    idxUserHistoriesUserMapbox,
+    idxUserPlaceSyncOrder,
+    idxUserPlaceSyncTarget,
+  ];
+  late final Shape5 users = Shape5(
+    source: i0.VersionedTable(
+      entityName: 'Users',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_9,
+        _column_22,
+        _column_15,
+        _column_23,
+        _column_24,
+        _column_17,
+        _column_18,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape6 profiles = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'Profiles',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(user_id)',
+        'FOREIGN KEY(user_id)REFERENCES Users(id)ON DELETE CASCADE',
+      ],
+      columns: [
+        _column_25,
+        _column_10,
+        _column_11,
+        _column_12,
+        _column_13,
+        _column_14,
+        _column_7,
+        _column_16,
+        _column_17,
+        _column_18,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape7 categories = Shape7(
+    source: i0.VersionedTable(
+      entityName: 'Categories',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(code)'],
+      columns: [
+        _column_26,
+        _column_1,
+        _column_27,
+        _column_28,
+        _column_29,
+        _column_17,
+        _column_18,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape8 places = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'Places',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'FOREIGN KEY(owner_user_id)REFERENCES Users(id)',
+        'FOREIGN KEY(category_code)REFERENCES Categories(code)',
+      ],
+      columns: [
+        _column_9,
+        _column_22,
+        _column_30,
+        _column_31,
+        _column_1,
+        _column_3,
+        _column_4,
+        _column_5,
+        _column_6,
+        _column_7,
+        _column_19,
+        _column_32,
+        _column_24,
+        _column_17,
+        _column_18,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape9 placeSubmissions = Shape9(
+    source: i0.VersionedTable(
+      entityName: 'PlaceSubmissions',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'FOREIGN KEY(place_id)REFERENCES Places(id)',
+        'FOREIGN KEY(submitted_by_user_id)REFERENCES Users(id)',
+        'FOREIGN KEY(reviewed_by_user_id)REFERENCES Users(id)',
+        'FOREIGN KEY(category_code)REFERENCES Categories(code)',
+      ],
+      columns: [
+        _column_9,
+        _column_22,
+        _column_33,
+        _column_34,
+        _column_35,
+        _column_36,
+        _column_37,
+        _column_1,
+        _column_3,
+        _column_4,
+        _column_5,
+        _column_6,
+        _column_7,
+        _column_19,
+        _column_38,
+        _column_39,
+        _column_40,
+        _column_17,
+        _column_18,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape14 userFavorites = Shape14(
+    source: i0.VersionedTable(
+      entityName: 'UserFavorites',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'FOREIGN KEY(user_id)REFERENCES Users(id)ON DELETE CASCADE',
+        'FOREIGN KEY(place_id)REFERENCES Places(id)',
+        'CHECK((place_id IS NOT NULL AND mapbox_id IS NULL AND name IS NULL AND address IS NULL AND latitude IS NULL AND longitude IS NULL)OR(place_id IS NULL AND mapbox_id IS NOT NULL AND length(trim(mapbox_id)) > 0 AND name IS NOT NULL AND length(trim(name)) > 0 AND latitude IS NOT NULL AND longitude IS NOT NULL))',
+        'CHECK(latitude IS NULL OR(latitude BETWEEN -90 AND 90))',
+        'CHECK(longitude IS NULL OR(longitude BETWEEN -180 AND 180))',
+      ],
+      columns: [
+        _column_9,
+        _column_25,
+        _column_33,
+        _column_45,
+        _column_46,
+        _column_6,
+        _column_47,
+        _column_48,
+        _column_17,
+        _column_18,
+        _column_24,
+        _column_50,
+        _column_51,
+        _column_49,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape15 userHistories = Shape15(
+    source: i0.VersionedTable(
+      entityName: 'UserHistories',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'FOREIGN KEY(user_id)REFERENCES Users(id)ON DELETE CASCADE',
+        'FOREIGN KEY(place_id)REFERENCES Places(id)',
+        'CHECK((place_id IS NOT NULL AND mapbox_id IS NULL AND name IS NULL AND address IS NULL AND latitude IS NULL AND longitude IS NULL)OR(place_id IS NULL AND mapbox_id IS NOT NULL AND length(trim(mapbox_id)) > 0 AND name IS NOT NULL AND length(trim(name)) > 0 AND latitude IS NOT NULL AND longitude IS NOT NULL))',
+        'CHECK(latitude IS NULL OR(latitude BETWEEN -90 AND 90))',
+        'CHECK(longitude IS NULL OR(longitude BETWEEN -180 AND 180))',
+        'CHECK(view_count >= 1)',
+      ],
+      columns: [
+        _column_9,
+        _column_25,
+        _column_33,
+        _column_45,
+        _column_46,
+        _column_6,
+        _column_47,
+        _column_48,
+        _column_42,
+        _column_43,
+        _column_44,
+        _column_18,
+        _column_24,
+        _column_50,
+        _column_51,
+        _column_49,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape16 userPlaceSyncEntries = Shape16(
+    source: i0.VersionedTable(
+      entityName: 'UserPlaceSyncEntries',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'CHECK((place_public_id IS NOT NULL AND mapbox_id IS NULL AND place_name IS NULL AND place_address IS NULL AND latitude IS NULL AND longitude IS NULL)OR(place_public_id IS NULL AND mapbox_id IS NOT NULL AND length(trim(mapbox_id)) > 0 AND place_name IS NOT NULL AND length(trim(place_name)) > 0 AND latitude IS NOT NULL AND longitude IS NOT NULL))',
+        'CHECK(latitude IS NULL OR(latitude BETWEEN -90 AND 90))',
+        'CHECK(longitude IS NULL OR(longitude BETWEEN -180 AND 180))',
+      ],
+      columns: [
+        _column_9,
+        _column_52,
+        _column_53,
+        _column_54,
+        _column_55,
+        _column_45,
+        _column_56,
+        _column_57,
+        _column_47,
+        _column_48,
+        _column_58,
+        _column_59,
+        _column_17,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index idxUsersPublicId = i1.Index(
+    'idx_users_public_id',
+    'CREATE UNIQUE INDEX idx_users_public_id ON Users (public_id)',
+  );
+  final i1.Index idxUsersEmail = i1.Index(
+    'idx_users_email',
+    'CREATE UNIQUE INDEX idx_users_email ON Users (email)',
+  );
+  final i1.Index idxProfilesUpdatedAt = i1.Index(
+    'idx_profiles_updated_at',
+    'CREATE INDEX idx_profiles_updated_at ON Profiles (updated_at)',
+  );
+  final i1.Index idxCategoriesActiveSort = i1.Index(
+    'idx_categories_active_sort',
+    'CREATE INDEX idx_categories_active_sort ON Categories (is_active, sort_order)',
+  );
+  final i1.Index idxPlacesPublicId = i1.Index(
+    'idx_places_public_id',
+    'CREATE UNIQUE INDEX idx_places_public_id ON Places (public_id)',
+  );
+  final i1.Index idxPlacesOwner = i1.Index(
+    'idx_places_owner',
+    'CREATE INDEX idx_places_owner ON Places (owner_user_id)',
+  );
+  final i1.Index idxPlacesCategorySource = i1.Index(
+    'idx_places_category_source',
+    'CREATE INDEX idx_places_category_source ON Places (category_code, source)',
+  );
+  final i1.Index idxPlacesCoordinates = i1.Index(
+    'idx_places_coordinates',
+    'CREATE INDEX idx_places_coordinates ON Places (latitude, longitude)',
+  );
+  final i1.Index idxPlaceSubmissionsPublicId = i1.Index(
+    'idx_place_submissions_public_id',
+    'CREATE UNIQUE INDEX idx_place_submissions_public_id ON PlaceSubmissions (public_id)',
+  );
+  final i1.Index idxPlaceSubmissionsPlace = i1.Index(
+    'idx_place_submissions_place',
+    'CREATE INDEX idx_place_submissions_place ON PlaceSubmissions (place_id)',
+  );
+  final i1.Index idxPlaceSubmissionsSubmitter = i1.Index(
+    'idx_place_submissions_submitter',
+    'CREATE INDEX idx_place_submissions_submitter ON PlaceSubmissions (submitted_by_user_id)',
+  );
+  final i1.Index idxPlaceSubmissionsReviewQueue = i1.Index(
+    'idx_place_submissions_review_queue',
+    'CREATE INDEX idx_place_submissions_review_queue ON PlaceSubmissions (status, created_at)',
+  );
+  final i1.Index idxUserFavoritesUserCreated = i1.Index(
+    'idx_user_favorites_user_created',
+    'CREATE INDEX idx_user_favorites_user_created ON UserFavorites (user_id, created_at)',
+  );
+  final i1.Index idxUserFavoritesPlace = i1.Index(
+    'idx_user_favorites_place',
+    'CREATE INDEX idx_user_favorites_place ON UserFavorites (place_id)',
+  );
+  final i1.Index idxUserFavoritesUserPlace = i1.Index(
+    'idx_user_favorites_user_place',
+    'CREATE UNIQUE INDEX idx_user_favorites_user_place ON UserFavorites (user_id, place_id)',
+  );
+  final i1.Index idxUserFavoritesUserMapbox = i1.Index(
+    'idx_user_favorites_user_mapbox',
+    'CREATE UNIQUE INDEX idx_user_favorites_user_mapbox ON UserFavorites (user_id, mapbox_id)',
+  );
+  final i1.Index idxUserHistoriesUserLastViewed = i1.Index(
+    'idx_user_histories_user_last_viewed',
+    'CREATE INDEX idx_user_histories_user_last_viewed ON UserHistories (user_id, last_viewed_at)',
+  );
+  final i1.Index idxUserHistoriesPlace = i1.Index(
+    'idx_user_histories_place',
+    'CREATE INDEX idx_user_histories_place ON UserHistories (place_id)',
+  );
+  final i1.Index idxUserHistoriesUserPlace = i1.Index(
+    'idx_user_histories_user_place',
+    'CREATE UNIQUE INDEX idx_user_histories_user_place ON UserHistories (user_id, place_id)',
+  );
+  final i1.Index idxUserHistoriesUserMapbox = i1.Index(
+    'idx_user_histories_user_mapbox',
+    'CREATE UNIQUE INDEX idx_user_histories_user_mapbox ON UserHistories (user_id, mapbox_id)',
+  );
+  final i1.Index idxUserPlaceSyncOrder = i1.Index(
+    'idx_user_place_sync_order',
+    'CREATE INDEX idx_user_place_sync_order ON UserPlaceSyncEntries (local_user_id, priority, sort_at)',
+  );
+  final i1.Index idxUserPlaceSyncTarget = i1.Index(
+    'idx_user_place_sync_target',
+    'CREATE INDEX idx_user_place_sync_target ON UserPlaceSyncEntries (local_user_id, place_public_id, mapbox_id)',
+  );
+}
+
+class Shape14 extends i0.VersionedTable {
+  Shape14({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get userId =>
+      columnsByName['user_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get placeId =>
+      columnsByName['place_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get mapboxId =>
+      columnsByName['mapbox_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get name =>
+      columnsByName['name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get address =>
+      columnsByName['address']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<double> get latitude =>
+      columnsByName['latitude']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<double> get longitude =>
+      columnsByName['longitude']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<String> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get deletedAt =>
+      columnsByName['deleted_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get remoteSyncedAt =>
+      columnsByName['remote_synced_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get isLocalOnly =>
+      columnsByName['is_local_only']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<i2.Uint8List> get rowVersion =>
+      columnsByName['row_version']! as i1.GeneratedColumn<i2.Uint8List>;
+}
+
+i1.GeneratedColumn<String> _column_50(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'remote_synced_at',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_51(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'is_local_only',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL DEFAULT 0 CHECK (is_local_only IN (0, 1))',
+      defaultValue: const i1.CustomExpression('0'),
+    );
+
+class Shape15 extends i0.VersionedTable {
+  Shape15({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get userId =>
+      columnsByName['user_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get placeId =>
+      columnsByName['place_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get mapboxId =>
+      columnsByName['mapbox_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get name =>
+      columnsByName['name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get address =>
+      columnsByName['address']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<double> get latitude =>
+      columnsByName['latitude']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<double> get longitude =>
+      columnsByName['longitude']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<String> get firstViewedAt =>
+      columnsByName['first_viewed_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get lastViewedAt =>
+      columnsByName['last_viewed_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get viewCount =>
+      columnsByName['view_count']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get deletedAt =>
+      columnsByName['deleted_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get remoteSyncedAt =>
+      columnsByName['remote_synced_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get isLocalOnly =>
+      columnsByName['is_local_only']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<i2.Uint8List> get rowVersion =>
+      columnsByName['row_version']! as i1.GeneratedColumn<i2.Uint8List>;
+}
+
+class Shape16 extends i0.VersionedTable {
+  Shape16({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get localUserId =>
+      columnsByName['local_user_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get serverUserId =>
+      columnsByName['server_user_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get operation =>
+      columnsByName['operation']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get placePublicId =>
+      columnsByName['place_public_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get mapboxId =>
+      columnsByName['mapbox_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get placeName =>
+      columnsByName['place_name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get placeAddress =>
+      columnsByName['place_address']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<double> get latitude =>
+      columnsByName['latitude']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<double> get longitude =>
+      columnsByName['longitude']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<int> get priority =>
+      columnsByName['priority']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get sortAt =>
+      columnsByName['sort_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_52(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'local_user_id',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_53(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'server_user_id',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_54(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'operation',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_55(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'place_public_id',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_56(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'place_name',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_57(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'place_address',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_58(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'priority',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL DEFAULT 1',
+      defaultValue: const i1.CustomExpression('1'),
+    );
+i1.GeneratedColumn<String> _column_59(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'sort_at',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
   required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
   required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
+  required Future<void> Function(i1.Migrator m, Schema7 schema) from6To7,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -1632,6 +2169,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from5To6(migrator, schema);
         return 6;
+      case 6:
+        final schema = Schema7(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from6To7(migrator, schema);
+        return 7;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -1644,6 +2186,7 @@ i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
   required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
+  required Future<void> Function(i1.Migrator m, Schema7 schema) from6To7,
 }) => i0.VersionedSchema.stepByStepHelper(
   step: migrationSteps(
     from1To2: from1To2,
@@ -1651,5 +2194,6 @@ i1.OnUpgrade stepByStep({
     from3To4: from3To4,
     from4To5: from4To5,
     from5To6: from5To6,
+    from6To7: from6To7,
   ),
 );

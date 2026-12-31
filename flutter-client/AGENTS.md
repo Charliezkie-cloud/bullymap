@@ -123,7 +123,7 @@ Bully Map is a geolocation/navigation app built with **Flutter** for **iOS and A
 
 The product differentiator is the voice guidance: pre-recorded clips that bully the user, bundled in English (David, Yas) and Cebuano (Jam) packs. Map rendering, search, and routing use Mapbox; turn-by-turn guidance, rerouting, and voice playback are custom app code.
 
-Server-side features (accounts, categories, places, place submissions) are provided by the **ASP.NET Core Web API** in `../backend/`; the Flutter client currently calls it for sign-up, sign-in, and profile reads/updates while the remaining data stays on device. See §2 for the backend API rules and `../backend/AGENTS.md` for the backend agent instructions.
+Server-side features (accounts, categories, places, place submissions) are provided by the **ASP.NET Core Web API** in `../backend/`; the Flutter client calls it for sign-up, sign-in, profile reads/updates, and two-way favorites/history sync. Other data stays on device. See §2 for the backend API rules and `../backend/AGENTS.md` for the backend agent instructions.
 
 **Screens and features in the codebase today:**
 
@@ -162,7 +162,7 @@ Versions are the constraints declared in `pubspec.yaml`; `pubspec.lock` has the 
 | Turn-by-turn | Custom code, no Navigation SDK | `NavigationController`, HUD widgets, recorded audio |
 | State management | No package | Static controller classes exposing `ValueNotifier`s |
 | Routing (screens) | `go_router` `^18.1.3` | `StatefulShellRoute` for Home/Profile/Settings, plus Intro and Error |
-| Local database | `drift` `^2.24.2`, `drift_flutter` `^0.2.4` | Backend-shaped SQLite cache (`Users`, `Profiles`, `Categories`, `Places`, `PlaceSubmissions`, `UserFavorites`, `UserHistories`); schema v6 |
+| Local database | `drift` `^2.24.2`, `drift_flutter` `^0.2.4` | Backend-shaped SQLite cache (`Users`, `Profiles`, `Categories`, `Places`, `PlaceSubmissions`, `UserFavorites`, `UserHistories`, `UserPlaceSyncEntries`); schema v7 |
 | DB codegen | `drift_dev` `^2.24.2`, `build_runner` `^2.4.15` (dev) | `*.g.dart`, schema exports, migration tests |
 | Preferences | `shared_preferences` `^2.5.3` | Theme mode, voice language, voice id |
 | Voice input | `speech_to_text` `^7.5.0` | Voice search in the map search bar |
@@ -170,7 +170,7 @@ Versions are the constraints declared in `pubspec.yaml`; `pubspec.lock` has the 
 | SVG assets | `flutter_svg` `^2.3.2` | Pins, navigation puck, map-style previews |
 | IDs | `uuid` `^4.6.0` | Local primary keys and offline drafts (UUID v7) |
 | Native bridge | `MethodChannel('bullymap/pip')` | Android picture-in-picture (`MainActivity.kt`) |
-| Backend | ASP.NET Core Web API (.NET 11) in `../backend/` | Server API for accounts, categories, places, and place submissions; Flutter currently calls auth (including registration) and profile endpoints only |
+| Backend | ASP.NET Core Web API (.NET 11) in `../backend/` | Server API for accounts, categories, places, place submissions, favorites, and history; Flutter calls auth, profile, favorites, and history endpoints |
 
 **Reality checks (do not assume otherwise):**
 
@@ -179,7 +179,7 @@ Versions are the constraints declared in `pubspec.yaml`; `pubspec.lock` has the 
 - `go_router` is already in use, not a proposal.
 - Material widgets come from the standalone `material_ui` package; do not import `package:flutter/material.dart`.
 - `cupertino_icons`, `path`, and `path_provider` are declared but have no direct imports in `lib/` or `test/` today.
-- There is no analytics or ads SDK. The backend is an ASP.NET Core Web API in `../backend/`; the Flutter client currently calls it for sign-up, sign-in, and backend profile reads/updates, while other data remains on device.
+- There is no analytics or ads SDK. The backend is an ASP.NET Core Web API in `../backend/`; the Flutter client calls it for sign-up, sign-in, backend profile reads/updates, and two-way favorites/history sync. Other data remains on device.
 - Recorded voices are bundled assets, not text-to-speech. See §4 for the asset layout.
 
 Rule: **do not add a dependency without stating why** in the PR/commit message. Prefer the Flutter SDK or an existing dependency first.
@@ -188,7 +188,7 @@ Rule: **do not add a dependency without stating why** in the PR/commit message. 
 
 - The server is an **ASP.NET Core Web API** on .NET 11 located at `../backend/` (MVC controllers, JWT bearer authentication, EF Core + SQL Server). Its endpoints live under `/api/` and currently cover health, auth, categories, places, and place submissions.
 - Before changing Flutter code that talks to the API, read `../backend/AGENTS.md` for the current endpoint contract and `../backend/Docs/DATABASE_DESIGN.md` for the target schema. Do not guess request or response shapes, and keep both sides in sync if a contract changes.
-- The Flutter client currently uses `/api/auth/register`, `/api/auth/login`, and `/api/profiles/{userPublicId}`. A signed-in profile is read and updated through the API with a local Drift cache; signed-out profiles, advertised places, and the remaining data stay on device. Keep HTTP calls in data services (or the auth/profile services), keep URLs and tokens out of widgets, and align request/response models with the backend DTOs.
+- The Flutter client uses `/api/auth/register`, `/api/auth/login`, `/api/profiles/{userPublicId}`, `/api/favorites`, and `/api/history`. A signed-in profile is read and updated through the API with a local Drift cache. Signed-in favorites and history are local-first with a Drift outbox and two-way sync; signed-out profiles, advertised places, and local-only places stay on device. Keep HTTP calls in data services, keep URLs and tokens out of widgets, and align request/response models with the backend DTOs. Local user rows use generated IDs distinct from the authenticated account's public ID; never substitute one for the other in API paths or sync state.
 
 ---
 
@@ -239,7 +239,7 @@ lib/
 │   └── utils/svg_utils.dart             # SVG -> PNG bytes for map annotations
 ├── data/                                # data shared by more than one feature
 │   ├── datasources/local/
-│   │   ├── app_database.dart            # Drift DB, schema v6, migration, queries
+│   │   ├── app_database.dart            # Drift DB, schema v7, migration, queries
 │   │   ├── app_database_v4_to_v5.dart   # one-time normalized backfill
 │   │   ├── app_database_v5_to_v6.dart   # normalized saved-location migration
 │   │   ├── app_database.g.dart          # GENERATED: never edit
@@ -247,7 +247,8 @@ lib/
 │   │   ├── place_dao.dart               # Places and Categories
 │   │   ├── profile_dao.dart             # Users and Profiles
 │   │   ├── user_favorite_dao.dart       # UserFavorites
-│   │   └── user_history_dao.dart        # UserHistories
+│   │   ├── user_history_dao.dart        # UserHistories
+│   │   └── user_place_sync_dao.dart     # Sync outbox and guarded remote writes
 │   ├── models/
 │   │   ├── categories.dart              # Categories Drift table
 │   │   ├── category_seeds.dart          # Existing category codes and labels
@@ -257,10 +258,15 @@ lib/
 │   │   ├── users.dart                   # Users Drift table
 │   │   ├── user_favorites.dart          # UserFavorites Drift table
 │   │   ├── user_histories.dart          # UserHistories Drift table
-│   │   ├── enums/                       # UserRole, PlaceSubmissionStatus, PlaceSource
+│   │   ├── user_place_sync_entries.dart # Sync outbox table
+│   │   ├── user_place_sync_target.dart  # Local/API target selection
+│   │   ├── enums/                       # UserRole, PlaceSubmissionStatus, PlaceSource, sync operations
 │   │   ├── profile.dart                 # Profile domain model
 │   │   ├── profile_json.dart            # Profile request/response mapping
 │   │   └── user_place.dart              # Resolved favorite/history display entry
+│   ├── services/
+│   │   ├── user_places_api.dart         # Favorites/history HTTP contract
+│   │   └── user_places_sync_service.dart # Outbox drain, upload, pull, retries
 │   └── repositories/
 │       ├── place_repository.dart        # Local advertised places
 │       ├── preferences_repository.dart  # shared_preferences keys
@@ -320,7 +326,7 @@ assets/
 └── images/map/                           # pins, puck, style previews (SVG)
 
 test/                                     # mirrors lib/, plus test/drift migrations
-drift_schemas/app_database/               # exported Drift schema v1–v6
+drift_schemas/app_database/               # exported Drift schema v1–v7
 android/, ios/                            # native projects (Android PiP in MainActivity.kt)
 docs/                                     # these docs + performance notes
 ```
@@ -344,6 +350,7 @@ docs/                                     # these docs + performance notes
 | Android picture-in-picture | `lib/core/services/pip_service.dart`, `android/app/src/main/kotlin/com/example/bullymap/MainActivity.kt` |
 | Profile read/write and edit form | `lib/features/profile/`, `lib/data/repositories/profile_repository.dart` |
 | Advertised/custom places | `lib/features/home/presentation/screens/advertise_location_screen.dart`, `lib/data/repositories/place_repository.dart` |
+| Favorites/history sync | `lib/data/services/user_places_sync_service.dart`, `lib/data/datasources/local/user_place_sync_dao.dart` |
 | DB schema, queries, migrations | `lib/data/datasources/local/app_database.dart`, `drift_schemas/`, `test/drift/` |
 | Theme colors and modes | `lib/core/theme/` |
 | Settings sections | `lib/features/settings/presentation/` |
@@ -376,7 +383,7 @@ docs/                                     # these docs + performance notes
 - Features do not import each other's folders. Existing seams to know about (do not copy them): `data/repositories/place_repository.dart` imports `features/home/data/models/pinned_location.dart`, and `widgets/main_navigation_scaffold.dart` listens to `NavigationController`. Put new shared code in `lib/data`, `lib/core`, or `lib/widgets`.
 - There is no `domain/` layer and no `shared/` folder. There is no Riverpod/BLoC; follow the static-controller pattern in §2.
 - Generated files (`*.g.dart`, `*.steps.dart`, `GeneratedPluginRegistrant.*`) are never edited by hand.
-- Authentication and the backend are the ASP.NET Core Web API in `../backend/` (§2). The Flutter client currently calls auth and profile endpoints; the other data remains local until those integrations are added.
+- Authentication and the backend are the ASP.NET Core Web API in `../backend/` (§2). The Flutter client calls auth, profile, favorites, and history endpoints; other data remains local until those integrations are added.
 
 ---
 
@@ -636,7 +643,7 @@ Native config touchpoints (edit carefully, keep both in sync):
 
 1. State management: the app uses static controllers + `ValueNotifier` (no Riverpod/BLoC), and `go_router` is in use. Decide whether to keep that pattern or adopt a package; until then, match the existing pattern (§2, §0.7 Rule 2).
 2. Navigation depth: the current implementation is Directions API + custom UI. Decide whether to move to the Mapbox Navigation SDK (higher cost, more native work).
-3. Backend integration: registration, sign-in, and profile read/update are connected (see §2 and `../backend/AGENTS.md`). Decide when and how the Flutter client adopts refresh tokens, categories, places, and submission endpoints; those remain local for now.
+3. Backend integration: registration, sign-in, profile read/update, and favorites/history sync are connected (see §2 and `../backend/AGENTS.md`). Decide when and how the Flutter client adopts refresh tokens, categories, places, and submission endpoints; those remain local for now.
 4. Ads: does the legacy ads video feature carry over?
 5. Offline maps required?
 6. Localization languages.

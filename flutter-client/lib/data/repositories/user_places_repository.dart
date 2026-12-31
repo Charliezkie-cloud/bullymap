@@ -1,15 +1,31 @@
+import 'package:bullymap/core/auth/auth_session.dart';
 import 'package:bullymap/data/datasources/local/app_database.dart';
 import 'package:bullymap/data/models/enums/place_source.dart';
+import 'package:bullymap/data/models/enums/user_place_sync_operation.dart';
 import 'package:bullymap/data/models/user_place.dart';
+import 'package:bullymap/data/models/user_place_sync_target.dart';
+import 'package:bullymap/data/services/user_places_sync_service.dart';
+
+typedef _SyncActor = ({String localUserId, String serverUserId});
 
 class UserPlacesRepository {
-  UserPlacesRepository(this._db);
+  UserPlacesRepository(
+    this._db, {
+    this.authSession,
+    this.onSyncRequested,
+  });
 
   final AppDatabase _db;
+  final AuthSession? authSession;
+  final void Function()? onSyncRequested;
 
   static UserPlacesRepository? _instance;
   static UserPlacesRepository get instance =>
-      _instance ??= UserPlacesRepository(AppDatabase.instance);
+      _instance ??= UserPlacesRepository(
+        AppDatabase.instance,
+        authSession: AuthSession.instance,
+        onSyncRequested: () => UserPlacesSyncService.instance.kick(force: true),
+      );
 
   Stream<List<UserPlace>> watchHistory({int? limit = 5}) async* {
     final user = await _db.profileDao.getCurrentUser();
@@ -85,6 +101,7 @@ class UserPlacesRepository {
 
     final now = DateTime.now().toUtc();
     final cleanedMapboxId = _clean(mapboxId);
+    final actor = _syncActor(user);
 
     if (!isCustomLocation && cleanedMapboxId != null) {
       final snapshot = _validateSnapshot(
@@ -101,7 +118,7 @@ class UserPlacesRepository {
               snapshot.mapboxId,
             ) !=
             null) {
-          await _db.userHistoryDao.recordMapboxView(
+          final row = await _db.userHistoryDao.recordMapboxViewSaved(
             user.id,
             snapshot.mapboxId,
             name: snapshot.name,
@@ -110,6 +127,7 @@ class UserPlacesRepository {
             longitude: snapshot.longitude,
             timestamp: now,
           );
+          await _queueHistory(actor, row, now);
           return;
         }
 
@@ -120,15 +138,16 @@ class UserPlacesRepository {
               snapshot.longitude,
             );
         if (legacy?.placeId != null) {
-          await _db.userHistoryDao.recordView(
+          final row = await _db.userHistoryDao.recordViewSaved(
             user.id,
             legacy!.placeId!,
             timestamp: now,
           );
+          await _queueHistory(actor, row, now);
           return;
         }
 
-        await _db.userHistoryDao.recordMapboxView(
+        final row = await _db.userHistoryDao.recordMapboxViewSaved(
           user.id,
           snapshot.mapboxId,
           name: snapshot.name,
@@ -137,7 +156,9 @@ class UserPlacesRepository {
           longitude: snapshot.longitude,
           timestamp: now,
         );
+        await _queueHistory(actor, row, now);
       });
+      _requestSync(actor);
       return;
     }
 
@@ -157,8 +178,14 @@ class UserPlacesRepository {
         email: _clean(email),
         logoUrl: _clean(logoUrl),
       );
-      await _db.userHistoryDao.recordView(user.id, place.id, timestamp: now);
+      final row = await _db.userHistoryDao.recordViewSaved(
+        user.id,
+        place.id,
+        timestamp: now,
+      );
+      await _queueHistory(actor, row, now);
     });
+    _requestSync(actor);
   }
 
   Future<bool> isFavorite({
@@ -195,7 +222,15 @@ class UserPlacesRepository {
     final user = await _db.profileDao.getCurrentUser();
     if (user == null) return;
 
-    await _db.userFavoriteDao.removeById(user.id, id);
+    final actor = _syncActor(user);
+    final now = DateTime.now().toUtc();
+    await _db.transaction(() async {
+      final row = await _db.userFavoriteDao.findActiveById(user.id, id);
+      if (row == null) return;
+      await _db.userFavoriteDao.removeById(user.id, id, timestamp: now);
+      await _queueFavorite(actor, row, false, now);
+    });
+    _requestSync(actor);
   }
 
   Future<bool?> toggleFavorite({
@@ -214,6 +249,7 @@ class UserPlacesRepository {
 
     final now = DateTime.now().toUtc();
     final cleanedMapboxId = _clean(mapboxId);
+    final actor = _syncActor(user);
 
     if (!isCustomLocation && cleanedMapboxId != null) {
       final snapshot = _validateSnapshot(
@@ -224,13 +260,13 @@ class UserPlacesRepository {
         longitude: longitude,
       );
 
-      return _db.transaction(() async {
+      final added = await _db.transaction(() async {
         final active = await _db.userFavoriteDao.findActiveByMapbox(
           user.id,
           snapshot.mapboxId,
         );
         if (active != null) {
-          return _db.userFavoriteDao.toggleMapbox(
+          final result = await _db.userFavoriteDao.toggleMapboxSaved(
             user.id,
             snapshot.mapboxId,
             name: snapshot.name,
@@ -239,6 +275,8 @@ class UserPlacesRepository {
             longitude: snapshot.longitude,
             timestamp: now,
           );
+          await _queueFavorite(actor, result.row, result.isFavorite, now);
+          return result.isFavorite;
         }
 
         final legacy = await _db.userFavoriteDao
@@ -248,14 +286,16 @@ class UserPlacesRepository {
               snapshot.longitude,
             );
         if (legacy?.placeId != null) {
-          return _db.userFavoriteDao.toggle(
+          final result = await _db.userFavoriteDao.toggleSaved(
             user.id,
             legacy!.placeId!,
             timestamp: now,
           );
+          await _queueFavorite(actor, result.row, result.isFavorite, now);
+          return result.isFavorite;
         }
 
-        return _db.userFavoriteDao.toggleMapbox(
+        final result = await _db.userFavoriteDao.toggleMapboxSaved(
           user.id,
           snapshot.mapboxId,
           name: snapshot.name,
@@ -264,14 +304,18 @@ class UserPlacesRepository {
           longitude: snapshot.longitude,
           timestamp: now,
         );
+        await _queueFavorite(actor, result.row, result.isFavorite, now);
+        return result.isFavorite;
       });
+      _requestSync(actor);
+      return added;
     }
 
     final source = isCustomLocation
         ? PlaceSource.localCustom
         : PlaceSource.mapbox;
 
-    return _db.transaction(() async {
+    final added = await _db.transaction(() async {
       final place = await _db.placeDao.findOrCreateSnapshot(
         name: name.trim(),
         latitude: latitude,
@@ -283,8 +327,82 @@ class UserPlacesRepository {
         email: _clean(email),
         logoUrl: _clean(logoUrl),
       );
-      return _db.userFavoriteDao.toggle(user.id, place.id, timestamp: now);
+      final result = await _db.userFavoriteDao.toggleSaved(
+        user.id,
+        place.id,
+        timestamp: now,
+      );
+      await _queueFavorite(actor, result.row, result.isFavorite, now);
+      return result.isFavorite;
     });
+    _requestSync(actor);
+    return added;
+  }
+
+  _SyncActor? _syncActor(UserRow user) {
+    final auth = authSession;
+    if (auth == null || !auth.isSignedIn) return null;
+    final session = auth.currentSession;
+    if (session == null) return null;
+    return (localUserId: user.id, serverUserId: session.userId);
+  }
+
+  Future<void> _queueFavorite(
+    _SyncActor? actor,
+    UserFavoriteRow favorite,
+    bool isFavorite,
+    DateTime now,
+  ) async {
+    if (actor == null) return;
+    final place = favorite.placeId == null
+        ? null
+        : await _db.placeDao.findById(favorite.placeId!);
+    final target = UserPlaceSyncTarget.fromFavorite(favorite, place);
+    if (target == null) {
+      await _db.userPlaceSyncDao.markFavoriteLocalOnly(favorite.id);
+      return;
+    }
+    await _db.userPlaceSyncDao.markFavoriteSyncable(favorite.id);
+    await _db.userPlaceSyncDao.enqueue(
+      localUserId: actor.localUserId,
+      serverUserId: actor.serverUserId,
+      operation: isFavorite
+          ? UserPlaceSyncOperation.favoriteSave
+          : UserPlaceSyncOperation.favoriteRemove,
+      target: target,
+      sortAt: now,
+      priority: 1,
+    );
+  }
+
+  Future<void> _queueHistory(
+    _SyncActor? actor,
+    UserHistoryRow history,
+    DateTime now,
+  ) async {
+    if (actor == null) return;
+    final place = history.placeId == null
+        ? null
+        : await _db.placeDao.findById(history.placeId!);
+    final target = UserPlaceSyncTarget.fromHistory(history, place);
+    if (target == null) {
+      await _db.userPlaceSyncDao.markHistoryLocalOnly(history.id);
+      return;
+    }
+    await _db.userPlaceSyncDao.markHistorySyncable(history.id);
+    await _db.userPlaceSyncDao.enqueue(
+      localUserId: actor.localUserId,
+      serverUserId: actor.serverUserId,
+      operation: UserPlaceSyncOperation.historyRecord,
+      target: target,
+      sortAt: now,
+      priority: 1,
+    );
+  }
+
+  void _requestSync(_SyncActor? actor) {
+    if (actor == null) return;
+    onSyncRequested?.call();
   }
 
   static UserPlace? _resolve(

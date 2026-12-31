@@ -63,6 +63,7 @@ class ProfileRepository {
   Future<void> clearLocalAccountData() async {
     final db = _dao.attachedDatabase;
     await db.transaction(() async {
+      await db.delete(db.userPlaceSyncEntries).go();
       await db.delete(db.placeSubmissions).go();
       await db.delete(db.userFavorites).go();
       await db.delete(db.userHistories).go();

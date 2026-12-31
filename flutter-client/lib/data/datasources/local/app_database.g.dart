@@ -3633,6 +3633,33 @@ class $UserFavoritesTable extends UserFavorites
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _remoteSyncedAtMeta = const VerificationMeta(
+    'remoteSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> remoteSyncedAt =
+      GeneratedColumn<DateTime>(
+        'remote_synced_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _isLocalOnlyMeta = const VerificationMeta(
+    'isLocalOnly',
+  );
+  @override
+  late final GeneratedColumn<bool> isLocalOnly = GeneratedColumn<bool>(
+    'is_local_only',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_local_only" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _rowVersionMeta = const VerificationMeta(
     'rowVersion',
   );
@@ -3657,6 +3684,8 @@ class $UserFavoritesTable extends UserFavorites
     createdAt,
     updatedAt,
     deletedAt,
+    remoteSyncedAt,
+    isLocalOnly,
     rowVersion,
   ];
   @override
@@ -3736,6 +3765,24 @@ class $UserFavoritesTable extends UserFavorites
         deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
       );
     }
+    if (data.containsKey('remote_synced_at')) {
+      context.handle(
+        _remoteSyncedAtMeta,
+        remoteSyncedAt.isAcceptableOrUnknown(
+          data['remote_synced_at']!,
+          _remoteSyncedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_local_only')) {
+      context.handle(
+        _isLocalOnlyMeta,
+        isLocalOnly.isAcceptableOrUnknown(
+          data['is_local_only']!,
+          _isLocalOnlyMeta,
+        ),
+      );
+    }
     if (data.containsKey('row_version')) {
       context.handle(
         _rowVersionMeta,
@@ -3795,6 +3842,14 @@ class $UserFavoritesTable extends UserFavorites
         DriftSqlType.dateTime,
         data['${effectivePrefix}deleted_at'],
       ),
+      remoteSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}remote_synced_at'],
+      ),
+      isLocalOnly: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_local_only'],
+      )!,
       rowVersion: attachedDatabase.typeMapping.read(
         DriftSqlType.blob,
         data['${effectivePrefix}row_version'],
@@ -3820,6 +3875,8 @@ class UserFavoriteRow extends DataClass implements Insertable<UserFavoriteRow> {
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
+  final DateTime? remoteSyncedAt;
+  final bool isLocalOnly;
   final Uint8List? rowVersion;
   const UserFavoriteRow({
     required this.id,
@@ -3833,6 +3890,8 @@ class UserFavoriteRow extends DataClass implements Insertable<UserFavoriteRow> {
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
+    this.remoteSyncedAt,
+    required this.isLocalOnly,
     this.rowVersion,
   });
   @override
@@ -3863,6 +3922,10 @@ class UserFavoriteRow extends DataClass implements Insertable<UserFavoriteRow> {
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
     }
+    if (!nullToAbsent || remoteSyncedAt != null) {
+      map['remote_synced_at'] = Variable<DateTime>(remoteSyncedAt);
+    }
+    map['is_local_only'] = Variable<bool>(isLocalOnly);
     if (!nullToAbsent || rowVersion != null) {
       map['row_version'] = Variable<Uint8List>(rowVersion);
     }
@@ -3894,6 +3957,10 @@ class UserFavoriteRow extends DataClass implements Insertable<UserFavoriteRow> {
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
+      remoteSyncedAt: remoteSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteSyncedAt),
+      isLocalOnly: Value(isLocalOnly),
       rowVersion: rowVersion == null && nullToAbsent
           ? const Value.absent()
           : Value(rowVersion),
@@ -3917,6 +3984,8 @@ class UserFavoriteRow extends DataClass implements Insertable<UserFavoriteRow> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      remoteSyncedAt: serializer.fromJson<DateTime?>(json['remoteSyncedAt']),
+      isLocalOnly: serializer.fromJson<bool>(json['isLocalOnly']),
       rowVersion: serializer.fromJson<Uint8List?>(json['rowVersion']),
     );
   }
@@ -3935,6 +4004,8 @@ class UserFavoriteRow extends DataClass implements Insertable<UserFavoriteRow> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'remoteSyncedAt': serializer.toJson<DateTime?>(remoteSyncedAt),
+      'isLocalOnly': serializer.toJson<bool>(isLocalOnly),
       'rowVersion': serializer.toJson<Uint8List?>(rowVersion),
     };
   }
@@ -3951,6 +4022,8 @@ class UserFavoriteRow extends DataClass implements Insertable<UserFavoriteRow> {
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
+    Value<DateTime?> remoteSyncedAt = const Value.absent(),
+    bool? isLocalOnly,
     Value<Uint8List?> rowVersion = const Value.absent(),
   }) => UserFavoriteRow(
     id: id ?? this.id,
@@ -3964,6 +4037,10 @@ class UserFavoriteRow extends DataClass implements Insertable<UserFavoriteRow> {
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    remoteSyncedAt: remoteSyncedAt.present
+        ? remoteSyncedAt.value
+        : this.remoteSyncedAt,
+    isLocalOnly: isLocalOnly ?? this.isLocalOnly,
     rowVersion: rowVersion.present ? rowVersion.value : this.rowVersion,
   );
   UserFavoriteRow copyWithCompanion(UserFavoritesCompanion data) {
@@ -3979,6 +4056,12 @@ class UserFavoriteRow extends DataClass implements Insertable<UserFavoriteRow> {
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      remoteSyncedAt: data.remoteSyncedAt.present
+          ? data.remoteSyncedAt.value
+          : this.remoteSyncedAt,
+      isLocalOnly: data.isLocalOnly.present
+          ? data.isLocalOnly.value
+          : this.isLocalOnly,
       rowVersion: data.rowVersion.present
           ? data.rowVersion.value
           : this.rowVersion,
@@ -3999,6 +4082,8 @@ class UserFavoriteRow extends DataClass implements Insertable<UserFavoriteRow> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
+          ..write('remoteSyncedAt: $remoteSyncedAt, ')
+          ..write('isLocalOnly: $isLocalOnly, ')
           ..write('rowVersion: $rowVersion')
           ..write(')'))
         .toString();
@@ -4017,6 +4102,8 @@ class UserFavoriteRow extends DataClass implements Insertable<UserFavoriteRow> {
     createdAt,
     updatedAt,
     deletedAt,
+    remoteSyncedAt,
+    isLocalOnly,
     $driftBlobEquality.hash(rowVersion),
   );
   @override
@@ -4034,6 +4121,8 @@ class UserFavoriteRow extends DataClass implements Insertable<UserFavoriteRow> {
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
+          other.remoteSyncedAt == this.remoteSyncedAt &&
+          other.isLocalOnly == this.isLocalOnly &&
           $driftBlobEquality.equals(other.rowVersion, this.rowVersion));
 }
 
@@ -4049,6 +4138,8 @@ class UserFavoritesCompanion extends UpdateCompanion<UserFavoriteRow> {
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
+  final Value<DateTime?> remoteSyncedAt;
+  final Value<bool> isLocalOnly;
   final Value<Uint8List?> rowVersion;
   final Value<int> rowid;
   const UserFavoritesCompanion({
@@ -4063,6 +4154,8 @@ class UserFavoritesCompanion extends UpdateCompanion<UserFavoriteRow> {
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.remoteSyncedAt = const Value.absent(),
+    this.isLocalOnly = const Value.absent(),
     this.rowVersion = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -4078,6 +4171,8 @@ class UserFavoritesCompanion extends UpdateCompanion<UserFavoriteRow> {
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.remoteSyncedAt = const Value.absent(),
+    this.isLocalOnly = const Value.absent(),
     this.rowVersion = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : userId = Value(userId);
@@ -4093,6 +4188,8 @@ class UserFavoritesCompanion extends UpdateCompanion<UserFavoriteRow> {
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
+    Expression<DateTime>? remoteSyncedAt,
+    Expression<bool>? isLocalOnly,
     Expression<Uint8List>? rowVersion,
     Expression<int>? rowid,
   }) {
@@ -4108,6 +4205,8 @@ class UserFavoritesCompanion extends UpdateCompanion<UserFavoriteRow> {
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
+      if (remoteSyncedAt != null) 'remote_synced_at': remoteSyncedAt,
+      if (isLocalOnly != null) 'is_local_only': isLocalOnly,
       if (rowVersion != null) 'row_version': rowVersion,
       if (rowid != null) 'rowid': rowid,
     });
@@ -4125,6 +4224,8 @@ class UserFavoritesCompanion extends UpdateCompanion<UserFavoriteRow> {
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
+    Value<DateTime?>? remoteSyncedAt,
+    Value<bool>? isLocalOnly,
     Value<Uint8List?>? rowVersion,
     Value<int>? rowid,
   }) {
@@ -4140,6 +4241,8 @@ class UserFavoritesCompanion extends UpdateCompanion<UserFavoriteRow> {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
+      remoteSyncedAt: remoteSyncedAt ?? this.remoteSyncedAt,
+      isLocalOnly: isLocalOnly ?? this.isLocalOnly,
       rowVersion: rowVersion ?? this.rowVersion,
       rowid: rowid ?? this.rowid,
     );
@@ -4181,6 +4284,12 @@ class UserFavoritesCompanion extends UpdateCompanion<UserFavoriteRow> {
     if (deletedAt.present) {
       map['deleted_at'] = Variable<DateTime>(deletedAt.value);
     }
+    if (remoteSyncedAt.present) {
+      map['remote_synced_at'] = Variable<DateTime>(remoteSyncedAt.value);
+    }
+    if (isLocalOnly.present) {
+      map['is_local_only'] = Variable<bool>(isLocalOnly.value);
+    }
     if (rowVersion.present) {
       map['row_version'] = Variable<Uint8List>(rowVersion.value);
     }
@@ -4204,6 +4313,8 @@ class UserFavoritesCompanion extends UpdateCompanion<UserFavoriteRow> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
+          ..write('remoteSyncedAt: $remoteSyncedAt, ')
+          ..write('isLocalOnly: $isLocalOnly, ')
           ..write('rowVersion: $rowVersion, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -4363,6 +4474,33 @@ class $UserHistoriesTable extends UserHistories
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _remoteSyncedAtMeta = const VerificationMeta(
+    'remoteSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> remoteSyncedAt =
+      GeneratedColumn<DateTime>(
+        'remote_synced_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _isLocalOnlyMeta = const VerificationMeta(
+    'isLocalOnly',
+  );
+  @override
+  late final GeneratedColumn<bool> isLocalOnly = GeneratedColumn<bool>(
+    'is_local_only',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_local_only" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _rowVersionMeta = const VerificationMeta(
     'rowVersion',
   );
@@ -4389,6 +4527,8 @@ class $UserHistoriesTable extends UserHistories
     viewCount,
     updatedAt,
     deletedAt,
+    remoteSyncedAt,
+    isLocalOnly,
     rowVersion,
   ];
   @override
@@ -4486,6 +4626,24 @@ class $UserHistoriesTable extends UserHistories
         deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
       );
     }
+    if (data.containsKey('remote_synced_at')) {
+      context.handle(
+        _remoteSyncedAtMeta,
+        remoteSyncedAt.isAcceptableOrUnknown(
+          data['remote_synced_at']!,
+          _remoteSyncedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_local_only')) {
+      context.handle(
+        _isLocalOnlyMeta,
+        isLocalOnly.isAcceptableOrUnknown(
+          data['is_local_only']!,
+          _isLocalOnlyMeta,
+        ),
+      );
+    }
     if (data.containsKey('row_version')) {
       context.handle(
         _rowVersionMeta,
@@ -4553,6 +4711,14 @@ class $UserHistoriesTable extends UserHistories
         DriftSqlType.dateTime,
         data['${effectivePrefix}deleted_at'],
       ),
+      remoteSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}remote_synced_at'],
+      ),
+      isLocalOnly: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_local_only'],
+      )!,
       rowVersion: attachedDatabase.typeMapping.read(
         DriftSqlType.blob,
         data['${effectivePrefix}row_version'],
@@ -4580,6 +4746,8 @@ class UserHistoryRow extends DataClass implements Insertable<UserHistoryRow> {
   final int viewCount;
   final DateTime updatedAt;
   final DateTime? deletedAt;
+  final DateTime? remoteSyncedAt;
+  final bool isLocalOnly;
   final Uint8List? rowVersion;
   const UserHistoryRow({
     required this.id,
@@ -4595,6 +4763,8 @@ class UserHistoryRow extends DataClass implements Insertable<UserHistoryRow> {
     required this.viewCount,
     required this.updatedAt,
     this.deletedAt,
+    this.remoteSyncedAt,
+    required this.isLocalOnly,
     this.rowVersion,
   });
   @override
@@ -4627,6 +4797,10 @@ class UserHistoryRow extends DataClass implements Insertable<UserHistoryRow> {
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
     }
+    if (!nullToAbsent || remoteSyncedAt != null) {
+      map['remote_synced_at'] = Variable<DateTime>(remoteSyncedAt);
+    }
+    map['is_local_only'] = Variable<bool>(isLocalOnly);
     if (!nullToAbsent || rowVersion != null) {
       map['row_version'] = Variable<Uint8List>(rowVersion);
     }
@@ -4660,6 +4834,10 @@ class UserHistoryRow extends DataClass implements Insertable<UserHistoryRow> {
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
+      remoteSyncedAt: remoteSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteSyncedAt),
+      isLocalOnly: Value(isLocalOnly),
       rowVersion: rowVersion == null && nullToAbsent
           ? const Value.absent()
           : Value(rowVersion),
@@ -4685,6 +4863,8 @@ class UserHistoryRow extends DataClass implements Insertable<UserHistoryRow> {
       viewCount: serializer.fromJson<int>(json['viewCount']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      remoteSyncedAt: serializer.fromJson<DateTime?>(json['remoteSyncedAt']),
+      isLocalOnly: serializer.fromJson<bool>(json['isLocalOnly']),
       rowVersion: serializer.fromJson<Uint8List?>(json['rowVersion']),
     );
   }
@@ -4705,6 +4885,8 @@ class UserHistoryRow extends DataClass implements Insertable<UserHistoryRow> {
       'viewCount': serializer.toJson<int>(viewCount),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'remoteSyncedAt': serializer.toJson<DateTime?>(remoteSyncedAt),
+      'isLocalOnly': serializer.toJson<bool>(isLocalOnly),
       'rowVersion': serializer.toJson<Uint8List?>(rowVersion),
     };
   }
@@ -4723,6 +4905,8 @@ class UserHistoryRow extends DataClass implements Insertable<UserHistoryRow> {
     int? viewCount,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
+    Value<DateTime?> remoteSyncedAt = const Value.absent(),
+    bool? isLocalOnly,
     Value<Uint8List?> rowVersion = const Value.absent(),
   }) => UserHistoryRow(
     id: id ?? this.id,
@@ -4738,6 +4922,10 @@ class UserHistoryRow extends DataClass implements Insertable<UserHistoryRow> {
     viewCount: viewCount ?? this.viewCount,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    remoteSyncedAt: remoteSyncedAt.present
+        ? remoteSyncedAt.value
+        : this.remoteSyncedAt,
+    isLocalOnly: isLocalOnly ?? this.isLocalOnly,
     rowVersion: rowVersion.present ? rowVersion.value : this.rowVersion,
   );
   UserHistoryRow copyWithCompanion(UserHistoriesCompanion data) {
@@ -4759,6 +4947,12 @@ class UserHistoryRow extends DataClass implements Insertable<UserHistoryRow> {
       viewCount: data.viewCount.present ? data.viewCount.value : this.viewCount,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      remoteSyncedAt: data.remoteSyncedAt.present
+          ? data.remoteSyncedAt.value
+          : this.remoteSyncedAt,
+      isLocalOnly: data.isLocalOnly.present
+          ? data.isLocalOnly.value
+          : this.isLocalOnly,
       rowVersion: data.rowVersion.present
           ? data.rowVersion.value
           : this.rowVersion,
@@ -4781,6 +4975,8 @@ class UserHistoryRow extends DataClass implements Insertable<UserHistoryRow> {
           ..write('viewCount: $viewCount, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
+          ..write('remoteSyncedAt: $remoteSyncedAt, ')
+          ..write('isLocalOnly: $isLocalOnly, ')
           ..write('rowVersion: $rowVersion')
           ..write(')'))
         .toString();
@@ -4801,6 +4997,8 @@ class UserHistoryRow extends DataClass implements Insertable<UserHistoryRow> {
     viewCount,
     updatedAt,
     deletedAt,
+    remoteSyncedAt,
+    isLocalOnly,
     $driftBlobEquality.hash(rowVersion),
   );
   @override
@@ -4820,6 +5018,8 @@ class UserHistoryRow extends DataClass implements Insertable<UserHistoryRow> {
           other.viewCount == this.viewCount &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
+          other.remoteSyncedAt == this.remoteSyncedAt &&
+          other.isLocalOnly == this.isLocalOnly &&
           $driftBlobEquality.equals(other.rowVersion, this.rowVersion));
 }
 
@@ -4837,6 +5037,8 @@ class UserHistoriesCompanion extends UpdateCompanion<UserHistoryRow> {
   final Value<int> viewCount;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
+  final Value<DateTime?> remoteSyncedAt;
+  final Value<bool> isLocalOnly;
   final Value<Uint8List?> rowVersion;
   final Value<int> rowid;
   const UserHistoriesCompanion({
@@ -4853,6 +5055,8 @@ class UserHistoriesCompanion extends UpdateCompanion<UserHistoryRow> {
     this.viewCount = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.remoteSyncedAt = const Value.absent(),
+    this.isLocalOnly = const Value.absent(),
     this.rowVersion = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -4870,6 +5074,8 @@ class UserHistoriesCompanion extends UpdateCompanion<UserHistoryRow> {
     this.viewCount = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.remoteSyncedAt = const Value.absent(),
+    this.isLocalOnly = const Value.absent(),
     this.rowVersion = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : userId = Value(userId);
@@ -4887,6 +5093,8 @@ class UserHistoriesCompanion extends UpdateCompanion<UserHistoryRow> {
     Expression<int>? viewCount,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
+    Expression<DateTime>? remoteSyncedAt,
+    Expression<bool>? isLocalOnly,
     Expression<Uint8List>? rowVersion,
     Expression<int>? rowid,
   }) {
@@ -4904,6 +5112,8 @@ class UserHistoriesCompanion extends UpdateCompanion<UserHistoryRow> {
       if (viewCount != null) 'view_count': viewCount,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
+      if (remoteSyncedAt != null) 'remote_synced_at': remoteSyncedAt,
+      if (isLocalOnly != null) 'is_local_only': isLocalOnly,
       if (rowVersion != null) 'row_version': rowVersion,
       if (rowid != null) 'rowid': rowid,
     });
@@ -4923,6 +5133,8 @@ class UserHistoriesCompanion extends UpdateCompanion<UserHistoryRow> {
     Value<int>? viewCount,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
+    Value<DateTime?>? remoteSyncedAt,
+    Value<bool>? isLocalOnly,
     Value<Uint8List?>? rowVersion,
     Value<int>? rowid,
   }) {
@@ -4940,6 +5152,8 @@ class UserHistoriesCompanion extends UpdateCompanion<UserHistoryRow> {
       viewCount: viewCount ?? this.viewCount,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
+      remoteSyncedAt: remoteSyncedAt ?? this.remoteSyncedAt,
+      isLocalOnly: isLocalOnly ?? this.isLocalOnly,
       rowVersion: rowVersion ?? this.rowVersion,
       rowid: rowid ?? this.rowid,
     );
@@ -4987,6 +5201,12 @@ class UserHistoriesCompanion extends UpdateCompanion<UserHistoryRow> {
     if (deletedAt.present) {
       map['deleted_at'] = Variable<DateTime>(deletedAt.value);
     }
+    if (remoteSyncedAt.present) {
+      map['remote_synced_at'] = Variable<DateTime>(remoteSyncedAt.value);
+    }
+    if (isLocalOnly.present) {
+      map['is_local_only'] = Variable<bool>(isLocalOnly.value);
+    }
     if (rowVersion.present) {
       map['row_version'] = Variable<Uint8List>(rowVersion.value);
     }
@@ -5012,7 +5232,796 @@ class UserHistoriesCompanion extends UpdateCompanion<UserHistoryRow> {
           ..write('viewCount: $viewCount, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
+          ..write('remoteSyncedAt: $remoteSyncedAt, ')
+          ..write('isLocalOnly: $isLocalOnly, ')
           ..write('rowVersion: $rowVersion, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $UserPlaceSyncEntriesTable extends UserPlaceSyncEntries
+    with TableInfo<$UserPlaceSyncEntriesTable, UserPlaceSyncEntryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UserPlaceSyncEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => const Uuid().v7(),
+  );
+  static const VerificationMeta _localUserIdMeta = const VerificationMeta(
+    'localUserId',
+  );
+  @override
+  late final GeneratedColumn<String> localUserId = GeneratedColumn<String>(
+    'local_user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _serverUserIdMeta = const VerificationMeta(
+    'serverUserId',
+  );
+  @override
+  late final GeneratedColumn<String> serverUserId = GeneratedColumn<String>(
+    'server_user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<UserPlaceSyncOperation, String>
+  operation =
+      GeneratedColumn<String>(
+        'operation',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<UserPlaceSyncOperation>(
+        $UserPlaceSyncEntriesTable.$converteroperation,
+      );
+  static const VerificationMeta _placePublicIdMeta = const VerificationMeta(
+    'placePublicId',
+  );
+  @override
+  late final GeneratedColumn<String> placePublicId = GeneratedColumn<String>(
+    'place_public_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _mapboxIdMeta = const VerificationMeta(
+    'mapboxId',
+  );
+  @override
+  late final GeneratedColumn<String> mapboxId = GeneratedColumn<String>(
+    'mapbox_id',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 255),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _placeNameMeta = const VerificationMeta(
+    'placeName',
+  );
+  @override
+  late final GeneratedColumn<String> placeName = GeneratedColumn<String>(
+    'place_name',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 100),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _placeAddressMeta = const VerificationMeta(
+    'placeAddress',
+  );
+  @override
+  late final GeneratedColumn<String> placeAddress = GeneratedColumn<String>(
+    'place_address',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 255),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _latitudeMeta = const VerificationMeta(
+    'latitude',
+  );
+  @override
+  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
+    'latitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _longitudeMeta = const VerificationMeta(
+    'longitude',
+  );
+  @override
+  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
+    'longitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _priorityMeta = const VerificationMeta(
+    'priority',
+  );
+  @override
+  late final GeneratedColumn<int> priority = GeneratedColumn<int>(
+    'priority',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _sortAtMeta = const VerificationMeta('sortAt');
+  @override
+  late final GeneratedColumn<DateTime> sortAt = GeneratedColumn<DateTime>(
+    'sort_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    localUserId,
+    serverUserId,
+    operation,
+    placePublicId,
+    mapboxId,
+    placeName,
+    placeAddress,
+    latitude,
+    longitude,
+    priority,
+    sortAt,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'UserPlaceSyncEntries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UserPlaceSyncEntryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('local_user_id')) {
+      context.handle(
+        _localUserIdMeta,
+        localUserId.isAcceptableOrUnknown(
+          data['local_user_id']!,
+          _localUserIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_localUserIdMeta);
+    }
+    if (data.containsKey('server_user_id')) {
+      context.handle(
+        _serverUserIdMeta,
+        serverUserId.isAcceptableOrUnknown(
+          data['server_user_id']!,
+          _serverUserIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_serverUserIdMeta);
+    }
+    if (data.containsKey('place_public_id')) {
+      context.handle(
+        _placePublicIdMeta,
+        placePublicId.isAcceptableOrUnknown(
+          data['place_public_id']!,
+          _placePublicIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('mapbox_id')) {
+      context.handle(
+        _mapboxIdMeta,
+        mapboxId.isAcceptableOrUnknown(data['mapbox_id']!, _mapboxIdMeta),
+      );
+    }
+    if (data.containsKey('place_name')) {
+      context.handle(
+        _placeNameMeta,
+        placeName.isAcceptableOrUnknown(data['place_name']!, _placeNameMeta),
+      );
+    }
+    if (data.containsKey('place_address')) {
+      context.handle(
+        _placeAddressMeta,
+        placeAddress.isAcceptableOrUnknown(
+          data['place_address']!,
+          _placeAddressMeta,
+        ),
+      );
+    }
+    if (data.containsKey('latitude')) {
+      context.handle(
+        _latitudeMeta,
+        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
+      );
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(
+        _longitudeMeta,
+        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
+      );
+    }
+    if (data.containsKey('priority')) {
+      context.handle(
+        _priorityMeta,
+        priority.isAcceptableOrUnknown(data['priority']!, _priorityMeta),
+      );
+    }
+    if (data.containsKey('sort_at')) {
+      context.handle(
+        _sortAtMeta,
+        sortAt.isAcceptableOrUnknown(data['sort_at']!, _sortAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sortAtMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  UserPlaceSyncEntryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UserPlaceSyncEntryRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      localUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_user_id'],
+      )!,
+      serverUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_user_id'],
+      )!,
+      operation: $UserPlaceSyncEntriesTable.$converteroperation.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}operation'],
+        )!,
+      ),
+      placePublicId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}place_public_id'],
+      ),
+      mapboxId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mapbox_id'],
+      ),
+      placeName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}place_name'],
+      ),
+      placeAddress: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}place_address'],
+      ),
+      latitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}latitude'],
+      ),
+      longitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}longitude'],
+      ),
+      priority: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}priority'],
+      )!,
+      sortAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}sort_at'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $UserPlaceSyncEntriesTable createAlias(String alias) {
+    return $UserPlaceSyncEntriesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<UserPlaceSyncOperation, String, String>
+  $converteroperation = const EnumNameConverter<UserPlaceSyncOperation>(
+    UserPlaceSyncOperation.values,
+  );
+}
+
+class UserPlaceSyncEntryRow extends DataClass
+    implements Insertable<UserPlaceSyncEntryRow> {
+  final String id;
+  final String localUserId;
+  final String serverUserId;
+  final UserPlaceSyncOperation operation;
+  final String? placePublicId;
+  final String? mapboxId;
+  final String? placeName;
+  final String? placeAddress;
+  final double? latitude;
+  final double? longitude;
+  final int priority;
+  final DateTime sortAt;
+  final DateTime createdAt;
+  const UserPlaceSyncEntryRow({
+    required this.id,
+    required this.localUserId,
+    required this.serverUserId,
+    required this.operation,
+    this.placePublicId,
+    this.mapboxId,
+    this.placeName,
+    this.placeAddress,
+    this.latitude,
+    this.longitude,
+    required this.priority,
+    required this.sortAt,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['local_user_id'] = Variable<String>(localUserId);
+    map['server_user_id'] = Variable<String>(serverUserId);
+    {
+      map['operation'] = Variable<String>(
+        $UserPlaceSyncEntriesTable.$converteroperation.toSql(operation),
+      );
+    }
+    if (!nullToAbsent || placePublicId != null) {
+      map['place_public_id'] = Variable<String>(placePublicId);
+    }
+    if (!nullToAbsent || mapboxId != null) {
+      map['mapbox_id'] = Variable<String>(mapboxId);
+    }
+    if (!nullToAbsent || placeName != null) {
+      map['place_name'] = Variable<String>(placeName);
+    }
+    if (!nullToAbsent || placeAddress != null) {
+      map['place_address'] = Variable<String>(placeAddress);
+    }
+    if (!nullToAbsent || latitude != null) {
+      map['latitude'] = Variable<double>(latitude);
+    }
+    if (!nullToAbsent || longitude != null) {
+      map['longitude'] = Variable<double>(longitude);
+    }
+    map['priority'] = Variable<int>(priority);
+    map['sort_at'] = Variable<DateTime>(sortAt);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  UserPlaceSyncEntriesCompanion toCompanion(bool nullToAbsent) {
+    return UserPlaceSyncEntriesCompanion(
+      id: Value(id),
+      localUserId: Value(localUserId),
+      serverUserId: Value(serverUserId),
+      operation: Value(operation),
+      placePublicId: placePublicId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(placePublicId),
+      mapboxId: mapboxId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mapboxId),
+      placeName: placeName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(placeName),
+      placeAddress: placeAddress == null && nullToAbsent
+          ? const Value.absent()
+          : Value(placeAddress),
+      latitude: latitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(latitude),
+      longitude: longitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(longitude),
+      priority: Value(priority),
+      sortAt: Value(sortAt),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory UserPlaceSyncEntryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UserPlaceSyncEntryRow(
+      id: serializer.fromJson<String>(json['id']),
+      localUserId: serializer.fromJson<String>(json['localUserId']),
+      serverUserId: serializer.fromJson<String>(json['serverUserId']),
+      operation: $UserPlaceSyncEntriesTable.$converteroperation.fromJson(
+        serializer.fromJson<String>(json['operation']),
+      ),
+      placePublicId: serializer.fromJson<String?>(json['placePublicId']),
+      mapboxId: serializer.fromJson<String?>(json['mapboxId']),
+      placeName: serializer.fromJson<String?>(json['placeName']),
+      placeAddress: serializer.fromJson<String?>(json['placeAddress']),
+      latitude: serializer.fromJson<double?>(json['latitude']),
+      longitude: serializer.fromJson<double?>(json['longitude']),
+      priority: serializer.fromJson<int>(json['priority']),
+      sortAt: serializer.fromJson<DateTime>(json['sortAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'localUserId': serializer.toJson<String>(localUserId),
+      'serverUserId': serializer.toJson<String>(serverUserId),
+      'operation': serializer.toJson<String>(
+        $UserPlaceSyncEntriesTable.$converteroperation.toJson(operation),
+      ),
+      'placePublicId': serializer.toJson<String?>(placePublicId),
+      'mapboxId': serializer.toJson<String?>(mapboxId),
+      'placeName': serializer.toJson<String?>(placeName),
+      'placeAddress': serializer.toJson<String?>(placeAddress),
+      'latitude': serializer.toJson<double?>(latitude),
+      'longitude': serializer.toJson<double?>(longitude),
+      'priority': serializer.toJson<int>(priority),
+      'sortAt': serializer.toJson<DateTime>(sortAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  UserPlaceSyncEntryRow copyWith({
+    String? id,
+    String? localUserId,
+    String? serverUserId,
+    UserPlaceSyncOperation? operation,
+    Value<String?> placePublicId = const Value.absent(),
+    Value<String?> mapboxId = const Value.absent(),
+    Value<String?> placeName = const Value.absent(),
+    Value<String?> placeAddress = const Value.absent(),
+    Value<double?> latitude = const Value.absent(),
+    Value<double?> longitude = const Value.absent(),
+    int? priority,
+    DateTime? sortAt,
+    DateTime? createdAt,
+  }) => UserPlaceSyncEntryRow(
+    id: id ?? this.id,
+    localUserId: localUserId ?? this.localUserId,
+    serverUserId: serverUserId ?? this.serverUserId,
+    operation: operation ?? this.operation,
+    placePublicId: placePublicId.present
+        ? placePublicId.value
+        : this.placePublicId,
+    mapboxId: mapboxId.present ? mapboxId.value : this.mapboxId,
+    placeName: placeName.present ? placeName.value : this.placeName,
+    placeAddress: placeAddress.present ? placeAddress.value : this.placeAddress,
+    latitude: latitude.present ? latitude.value : this.latitude,
+    longitude: longitude.present ? longitude.value : this.longitude,
+    priority: priority ?? this.priority,
+    sortAt: sortAt ?? this.sortAt,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  UserPlaceSyncEntryRow copyWithCompanion(UserPlaceSyncEntriesCompanion data) {
+    return UserPlaceSyncEntryRow(
+      id: data.id.present ? data.id.value : this.id,
+      localUserId: data.localUserId.present
+          ? data.localUserId.value
+          : this.localUserId,
+      serverUserId: data.serverUserId.present
+          ? data.serverUserId.value
+          : this.serverUserId,
+      operation: data.operation.present ? data.operation.value : this.operation,
+      placePublicId: data.placePublicId.present
+          ? data.placePublicId.value
+          : this.placePublicId,
+      mapboxId: data.mapboxId.present ? data.mapboxId.value : this.mapboxId,
+      placeName: data.placeName.present ? data.placeName.value : this.placeName,
+      placeAddress: data.placeAddress.present
+          ? data.placeAddress.value
+          : this.placeAddress,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
+      priority: data.priority.present ? data.priority.value : this.priority,
+      sortAt: data.sortAt.present ? data.sortAt.value : this.sortAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserPlaceSyncEntryRow(')
+          ..write('id: $id, ')
+          ..write('localUserId: $localUserId, ')
+          ..write('serverUserId: $serverUserId, ')
+          ..write('operation: $operation, ')
+          ..write('placePublicId: $placePublicId, ')
+          ..write('mapboxId: $mapboxId, ')
+          ..write('placeName: $placeName, ')
+          ..write('placeAddress: $placeAddress, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
+          ..write('priority: $priority, ')
+          ..write('sortAt: $sortAt, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    localUserId,
+    serverUserId,
+    operation,
+    placePublicId,
+    mapboxId,
+    placeName,
+    placeAddress,
+    latitude,
+    longitude,
+    priority,
+    sortAt,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UserPlaceSyncEntryRow &&
+          other.id == this.id &&
+          other.localUserId == this.localUserId &&
+          other.serverUserId == this.serverUserId &&
+          other.operation == this.operation &&
+          other.placePublicId == this.placePublicId &&
+          other.mapboxId == this.mapboxId &&
+          other.placeName == this.placeName &&
+          other.placeAddress == this.placeAddress &&
+          other.latitude == this.latitude &&
+          other.longitude == this.longitude &&
+          other.priority == this.priority &&
+          other.sortAt == this.sortAt &&
+          other.createdAt == this.createdAt);
+}
+
+class UserPlaceSyncEntriesCompanion
+    extends UpdateCompanion<UserPlaceSyncEntryRow> {
+  final Value<String> id;
+  final Value<String> localUserId;
+  final Value<String> serverUserId;
+  final Value<UserPlaceSyncOperation> operation;
+  final Value<String?> placePublicId;
+  final Value<String?> mapboxId;
+  final Value<String?> placeName;
+  final Value<String?> placeAddress;
+  final Value<double?> latitude;
+  final Value<double?> longitude;
+  final Value<int> priority;
+  final Value<DateTime> sortAt;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const UserPlaceSyncEntriesCompanion({
+    this.id = const Value.absent(),
+    this.localUserId = const Value.absent(),
+    this.serverUserId = const Value.absent(),
+    this.operation = const Value.absent(),
+    this.placePublicId = const Value.absent(),
+    this.mapboxId = const Value.absent(),
+    this.placeName = const Value.absent(),
+    this.placeAddress = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
+    this.priority = const Value.absent(),
+    this.sortAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UserPlaceSyncEntriesCompanion.insert({
+    this.id = const Value.absent(),
+    required String localUserId,
+    required String serverUserId,
+    required UserPlaceSyncOperation operation,
+    this.placePublicId = const Value.absent(),
+    this.mapboxId = const Value.absent(),
+    this.placeName = const Value.absent(),
+    this.placeAddress = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
+    this.priority = const Value.absent(),
+    required DateTime sortAt,
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : localUserId = Value(localUserId),
+       serverUserId = Value(serverUserId),
+       operation = Value(operation),
+       sortAt = Value(sortAt);
+  static Insertable<UserPlaceSyncEntryRow> custom({
+    Expression<String>? id,
+    Expression<String>? localUserId,
+    Expression<String>? serverUserId,
+    Expression<String>? operation,
+    Expression<String>? placePublicId,
+    Expression<String>? mapboxId,
+    Expression<String>? placeName,
+    Expression<String>? placeAddress,
+    Expression<double>? latitude,
+    Expression<double>? longitude,
+    Expression<int>? priority,
+    Expression<DateTime>? sortAt,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (localUserId != null) 'local_user_id': localUserId,
+      if (serverUserId != null) 'server_user_id': serverUserId,
+      if (operation != null) 'operation': operation,
+      if (placePublicId != null) 'place_public_id': placePublicId,
+      if (mapboxId != null) 'mapbox_id': mapboxId,
+      if (placeName != null) 'place_name': placeName,
+      if (placeAddress != null) 'place_address': placeAddress,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+      if (priority != null) 'priority': priority,
+      if (sortAt != null) 'sort_at': sortAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UserPlaceSyncEntriesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? localUserId,
+    Value<String>? serverUserId,
+    Value<UserPlaceSyncOperation>? operation,
+    Value<String?>? placePublicId,
+    Value<String?>? mapboxId,
+    Value<String?>? placeName,
+    Value<String?>? placeAddress,
+    Value<double?>? latitude,
+    Value<double?>? longitude,
+    Value<int>? priority,
+    Value<DateTime>? sortAt,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return UserPlaceSyncEntriesCompanion(
+      id: id ?? this.id,
+      localUserId: localUserId ?? this.localUserId,
+      serverUserId: serverUserId ?? this.serverUserId,
+      operation: operation ?? this.operation,
+      placePublicId: placePublicId ?? this.placePublicId,
+      mapboxId: mapboxId ?? this.mapboxId,
+      placeName: placeName ?? this.placeName,
+      placeAddress: placeAddress ?? this.placeAddress,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      priority: priority ?? this.priority,
+      sortAt: sortAt ?? this.sortAt,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (localUserId.present) {
+      map['local_user_id'] = Variable<String>(localUserId.value);
+    }
+    if (serverUserId.present) {
+      map['server_user_id'] = Variable<String>(serverUserId.value);
+    }
+    if (operation.present) {
+      map['operation'] = Variable<String>(
+        $UserPlaceSyncEntriesTable.$converteroperation.toSql(operation.value),
+      );
+    }
+    if (placePublicId.present) {
+      map['place_public_id'] = Variable<String>(placePublicId.value);
+    }
+    if (mapboxId.present) {
+      map['mapbox_id'] = Variable<String>(mapboxId.value);
+    }
+    if (placeName.present) {
+      map['place_name'] = Variable<String>(placeName.value);
+    }
+    if (placeAddress.present) {
+      map['place_address'] = Variable<String>(placeAddress.value);
+    }
+    if (latitude.present) {
+      map['latitude'] = Variable<double>(latitude.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<double>(longitude.value);
+    }
+    if (priority.present) {
+      map['priority'] = Variable<int>(priority.value);
+    }
+    if (sortAt.present) {
+      map['sort_at'] = Variable<DateTime>(sortAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserPlaceSyncEntriesCompanion(')
+          ..write('id: $id, ')
+          ..write('localUserId: $localUserId, ')
+          ..write('serverUserId: $serverUserId, ')
+          ..write('operation: $operation, ')
+          ..write('placePublicId: $placePublicId, ')
+          ..write('mapboxId: $mapboxId, ')
+          ..write('placeName: $placeName, ')
+          ..write('placeAddress: $placeAddress, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
+          ..write('priority: $priority, ')
+          ..write('sortAt: $sortAt, ')
+          ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5031,6 +6040,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $UserFavoritesTable userFavorites = $UserFavoritesTable(this);
   late final $UserHistoriesTable userHistories = $UserHistoriesTable(this);
+  late final $UserPlaceSyncEntriesTable userPlaceSyncEntries =
+      $UserPlaceSyncEntriesTable(this);
   late final Index idxUsersPublicId = Index(
     'idx_users_public_id',
     'CREATE UNIQUE INDEX idx_users_public_id ON Users (public_id)',
@@ -5111,12 +6122,23 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_user_histories_user_mapbox',
     'CREATE UNIQUE INDEX idx_user_histories_user_mapbox ON UserHistories (user_id, mapbox_id)',
   );
+  late final Index idxUserPlaceSyncOrder = Index(
+    'idx_user_place_sync_order',
+    'CREATE INDEX idx_user_place_sync_order ON UserPlaceSyncEntries (local_user_id, priority, sort_at)',
+  );
+  late final Index idxUserPlaceSyncTarget = Index(
+    'idx_user_place_sync_target',
+    'CREATE INDEX idx_user_place_sync_target ON UserPlaceSyncEntries (local_user_id, place_public_id, mapbox_id)',
+  );
   late final PlaceDao placeDao = PlaceDao(this as AppDatabase);
   late final ProfileDao profileDao = ProfileDao(this as AppDatabase);
   late final UserFavoriteDao userFavoriteDao = UserFavoriteDao(
     this as AppDatabase,
   );
   late final UserHistoryDao userHistoryDao = UserHistoryDao(
+    this as AppDatabase,
+  );
+  late final UserPlaceSyncDao userPlaceSyncDao = UserPlaceSyncDao(
     this as AppDatabase,
   );
   @override
@@ -5131,6 +6153,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     placeSubmissions,
     userFavorites,
     userHistories,
+    userPlaceSyncEntries,
     idxUsersPublicId,
     idxUsersEmail,
     idxProfilesUpdatedAt,
@@ -5151,6 +6174,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxUserHistoriesPlace,
     idxUserHistoriesUserPlace,
     idxUserHistoriesUserMapbox,
+    idxUserPlaceSyncOrder,
+    idxUserPlaceSyncTarget,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -6816,6 +7841,8 @@ typedef $$UserFavoritesTableCreateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
+      Value<DateTime?> remoteSyncedAt,
+      Value<bool> isLocalOnly,
       Value<Uint8List?> rowVersion,
       Value<int> rowid,
     });
@@ -6832,6 +7859,8 @@ typedef $$UserFavoritesTableUpdateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
+      Value<DateTime?> remoteSyncedAt,
+      Value<bool> isLocalOnly,
       Value<Uint8List?> rowVersion,
       Value<int> rowid,
     });
@@ -6897,6 +7926,16 @@ class $$UserFavoritesTableFilterComposer
 
   ColumnFilters<DateTime> get deletedAt => $composableBuilder(
     column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get remoteSyncedAt => $composableBuilder(
+    column: $table.remoteSyncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isLocalOnly => $composableBuilder(
+    column: $table.isLocalOnly,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6970,6 +8009,16 @@ class $$UserFavoritesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get remoteSyncedAt => $composableBuilder(
+    column: $table.remoteSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isLocalOnly => $composableBuilder(
+    column: $table.isLocalOnly,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<Uint8List> get rowVersion => $composableBuilder(
     column: $table.rowVersion,
     builder: (column) => ColumnOrderings(column),
@@ -7017,6 +8066,16 @@ class $$UserFavoritesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get remoteSyncedAt => $composableBuilder(
+    column: $table.remoteSyncedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isLocalOnly => $composableBuilder(
+    column: $table.isLocalOnly,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<Uint8List> get rowVersion => $composableBuilder(
     column: $table.rowVersion,
@@ -7066,6 +8125,8 @@ class $$UserFavoritesTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> remoteSyncedAt = const Value.absent(),
+                Value<bool> isLocalOnly = const Value.absent(),
                 Value<Uint8List?> rowVersion = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UserFavoritesCompanion(
@@ -7080,6 +8141,8 @@ class $$UserFavoritesTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
+                remoteSyncedAt: remoteSyncedAt,
+                isLocalOnly: isLocalOnly,
                 rowVersion: rowVersion,
                 rowid: rowid,
               ),
@@ -7096,6 +8159,8 @@ class $$UserFavoritesTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> remoteSyncedAt = const Value.absent(),
+                Value<bool> isLocalOnly = const Value.absent(),
                 Value<Uint8List?> rowVersion = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UserFavoritesCompanion.insert(
@@ -7110,6 +8175,8 @@ class $$UserFavoritesTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
+                remoteSyncedAt: remoteSyncedAt,
+                isLocalOnly: isLocalOnly,
                 rowVersion: rowVersion,
                 rowid: rowid,
               ),
@@ -7153,6 +8220,8 @@ typedef $$UserHistoriesTableCreateCompanionBuilder =
       Value<int> viewCount,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
+      Value<DateTime?> remoteSyncedAt,
+      Value<bool> isLocalOnly,
       Value<Uint8List?> rowVersion,
       Value<int> rowid,
     });
@@ -7171,6 +8240,8 @@ typedef $$UserHistoriesTableUpdateCompanionBuilder =
       Value<int> viewCount,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
+      Value<DateTime?> remoteSyncedAt,
+      Value<bool> isLocalOnly,
       Value<Uint8List?> rowVersion,
       Value<int> rowid,
     });
@@ -7246,6 +8317,16 @@ class $$UserHistoriesTableFilterComposer
 
   ColumnFilters<DateTime> get deletedAt => $composableBuilder(
     column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get remoteSyncedAt => $composableBuilder(
+    column: $table.remoteSyncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isLocalOnly => $composableBuilder(
+    column: $table.isLocalOnly,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7329,6 +8410,16 @@ class $$UserHistoriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get remoteSyncedAt => $composableBuilder(
+    column: $table.remoteSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isLocalOnly => $composableBuilder(
+    column: $table.isLocalOnly,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<Uint8List> get rowVersion => $composableBuilder(
     column: $table.rowVersion,
     builder: (column) => ColumnOrderings(column),
@@ -7387,6 +8478,16 @@ class $$UserHistoriesTableAnnotationComposer
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 
+  GeneratedColumn<DateTime> get remoteSyncedAt => $composableBuilder(
+    column: $table.remoteSyncedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isLocalOnly => $composableBuilder(
+    column: $table.isLocalOnly,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<Uint8List> get rowVersion => $composableBuilder(
     column: $table.rowVersion,
     builder: (column) => column,
@@ -7437,6 +8538,8 @@ class $$UserHistoriesTableTableManager
                 Value<int> viewCount = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> remoteSyncedAt = const Value.absent(),
+                Value<bool> isLocalOnly = const Value.absent(),
                 Value<Uint8List?> rowVersion = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UserHistoriesCompanion(
@@ -7453,6 +8556,8 @@ class $$UserHistoriesTableTableManager
                 viewCount: viewCount,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
+                remoteSyncedAt: remoteSyncedAt,
+                isLocalOnly: isLocalOnly,
                 rowVersion: rowVersion,
                 rowid: rowid,
               ),
@@ -7471,6 +8576,8 @@ class $$UserHistoriesTableTableManager
                 Value<int> viewCount = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> remoteSyncedAt = const Value.absent(),
+                Value<bool> isLocalOnly = const Value.absent(),
                 Value<Uint8List?> rowVersion = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UserHistoriesCompanion.insert(
@@ -7487,6 +8594,8 @@ class $$UserHistoriesTableTableManager
                 viewCount: viewCount,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
+                remoteSyncedAt: remoteSyncedAt,
+                isLocalOnly: isLocalOnly,
                 rowVersion: rowVersion,
                 rowid: rowid,
               ),
@@ -7515,6 +8624,388 @@ typedef $$UserHistoriesTableProcessedTableManager =
       UserHistoryRow,
       PrefetchHooks Function()
     >;
+typedef $$UserPlaceSyncEntriesTableCreateCompanionBuilder =
+    UserPlaceSyncEntriesCompanion Function({
+      Value<String> id,
+      required String localUserId,
+      required String serverUserId,
+      required UserPlaceSyncOperation operation,
+      Value<String?> placePublicId,
+      Value<String?> mapboxId,
+      Value<String?> placeName,
+      Value<String?> placeAddress,
+      Value<double?> latitude,
+      Value<double?> longitude,
+      Value<int> priority,
+      required DateTime sortAt,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+typedef $$UserPlaceSyncEntriesTableUpdateCompanionBuilder =
+    UserPlaceSyncEntriesCompanion Function({
+      Value<String> id,
+      Value<String> localUserId,
+      Value<String> serverUserId,
+      Value<UserPlaceSyncOperation> operation,
+      Value<String?> placePublicId,
+      Value<String?> mapboxId,
+      Value<String?> placeName,
+      Value<String?> placeAddress,
+      Value<double?> latitude,
+      Value<double?> longitude,
+      Value<int> priority,
+      Value<DateTime> sortAt,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$UserPlaceSyncEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $UserPlaceSyncEntriesTable> {
+  $$UserPlaceSyncEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localUserId => $composableBuilder(
+    column: $table.localUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serverUserId => $composableBuilder(
+    column: $table.serverUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<
+    UserPlaceSyncOperation,
+    UserPlaceSyncOperation,
+    String
+  >
+  get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get placePublicId => $composableBuilder(
+    column: $table.placePublicId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mapboxId => $composableBuilder(
+    column: $table.mapboxId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get placeName => $composableBuilder(
+    column: $table.placeName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get placeAddress => $composableBuilder(
+    column: $table.placeAddress,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get priority => $composableBuilder(
+    column: $table.priority,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get sortAt => $composableBuilder(
+    column: $table.sortAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$UserPlaceSyncEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $UserPlaceSyncEntriesTable> {
+  $$UserPlaceSyncEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localUserId => $composableBuilder(
+    column: $table.localUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serverUserId => $composableBuilder(
+    column: $table.serverUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get placePublicId => $composableBuilder(
+    column: $table.placePublicId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mapboxId => $composableBuilder(
+    column: $table.mapboxId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get placeName => $composableBuilder(
+    column: $table.placeName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get placeAddress => $composableBuilder(
+    column: $table.placeAddress,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get priority => $composableBuilder(
+    column: $table.priority,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get sortAt => $composableBuilder(
+    column: $table.sortAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$UserPlaceSyncEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UserPlaceSyncEntriesTable> {
+  $$UserPlaceSyncEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get localUserId => $composableBuilder(
+    column: $table.localUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get serverUserId => $composableBuilder(
+    column: $table.serverUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<UserPlaceSyncOperation, String>
+  get operation =>
+      $composableBuilder(column: $table.operation, builder: (column) => column);
+
+  GeneratedColumn<String> get placePublicId => $composableBuilder(
+    column: $table.placePublicId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get mapboxId =>
+      $composableBuilder(column: $table.mapboxId, builder: (column) => column);
+
+  GeneratedColumn<String> get placeName =>
+      $composableBuilder(column: $table.placeName, builder: (column) => column);
+
+  GeneratedColumn<String> get placeAddress => $composableBuilder(
+    column: $table.placeAddress,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
+
+  GeneratedColumn<double> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
+
+  GeneratedColumn<int> get priority =>
+      $composableBuilder(column: $table.priority, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get sortAt =>
+      $composableBuilder(column: $table.sortAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$UserPlaceSyncEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $UserPlaceSyncEntriesTable,
+          UserPlaceSyncEntryRow,
+          $$UserPlaceSyncEntriesTableFilterComposer,
+          $$UserPlaceSyncEntriesTableOrderingComposer,
+          $$UserPlaceSyncEntriesTableAnnotationComposer,
+          $$UserPlaceSyncEntriesTableCreateCompanionBuilder,
+          $$UserPlaceSyncEntriesTableUpdateCompanionBuilder,
+          (
+            UserPlaceSyncEntryRow,
+            BaseReferences<
+              _$AppDatabase,
+              $UserPlaceSyncEntriesTable,
+              UserPlaceSyncEntryRow
+            >,
+          ),
+          UserPlaceSyncEntryRow,
+          PrefetchHooks Function()
+        > {
+  $$UserPlaceSyncEntriesTableTableManager(
+    _$AppDatabase db,
+    $UserPlaceSyncEntriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UserPlaceSyncEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UserPlaceSyncEntriesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$UserPlaceSyncEntriesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> localUserId = const Value.absent(),
+                Value<String> serverUserId = const Value.absent(),
+                Value<UserPlaceSyncOperation> operation = const Value.absent(),
+                Value<String?> placePublicId = const Value.absent(),
+                Value<String?> mapboxId = const Value.absent(),
+                Value<String?> placeName = const Value.absent(),
+                Value<String?> placeAddress = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
+                Value<int> priority = const Value.absent(),
+                Value<DateTime> sortAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UserPlaceSyncEntriesCompanion(
+                id: id,
+                localUserId: localUserId,
+                serverUserId: serverUserId,
+                operation: operation,
+                placePublicId: placePublicId,
+                mapboxId: mapboxId,
+                placeName: placeName,
+                placeAddress: placeAddress,
+                latitude: latitude,
+                longitude: longitude,
+                priority: priority,
+                sortAt: sortAt,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                required String localUserId,
+                required String serverUserId,
+                required UserPlaceSyncOperation operation,
+                Value<String?> placePublicId = const Value.absent(),
+                Value<String?> mapboxId = const Value.absent(),
+                Value<String?> placeName = const Value.absent(),
+                Value<String?> placeAddress = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
+                Value<int> priority = const Value.absent(),
+                required DateTime sortAt,
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UserPlaceSyncEntriesCompanion.insert(
+                id: id,
+                localUserId: localUserId,
+                serverUserId: serverUserId,
+                operation: operation,
+                placePublicId: placePublicId,
+                mapboxId: mapboxId,
+                placeName: placeName,
+                placeAddress: placeAddress,
+                latitude: latitude,
+                longitude: longitude,
+                priority: priority,
+                sortAt: sortAt,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$UserPlaceSyncEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $UserPlaceSyncEntriesTable,
+      UserPlaceSyncEntryRow,
+      $$UserPlaceSyncEntriesTableFilterComposer,
+      $$UserPlaceSyncEntriesTableOrderingComposer,
+      $$UserPlaceSyncEntriesTableAnnotationComposer,
+      $$UserPlaceSyncEntriesTableCreateCompanionBuilder,
+      $$UserPlaceSyncEntriesTableUpdateCompanionBuilder,
+      (
+        UserPlaceSyncEntryRow,
+        BaseReferences<
+          _$AppDatabase,
+          $UserPlaceSyncEntriesTable,
+          UserPlaceSyncEntryRow
+        >,
+      ),
+      UserPlaceSyncEntryRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7533,4 +9024,6 @@ class $AppDatabaseManager {
       $$UserFavoritesTableTableManager(_db, _db.userFavorites);
   $$UserHistoriesTableTableManager get userHistories =>
       $$UserHistoriesTableTableManager(_db, _db.userHistories);
+  $$UserPlaceSyncEntriesTableTableManager get userPlaceSyncEntries =>
+      $$UserPlaceSyncEntriesTableTableManager(_db, _db.userPlaceSyncEntries);
 }

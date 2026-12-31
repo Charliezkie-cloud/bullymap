@@ -109,6 +109,16 @@ class UserFavoriteDao extends DatabaseAccessor<AppDatabase>
         .getSingleOrNull();
   }
 
+  Future<UserFavoriteRow?> findActiveById(String userId, String id) {
+    return (select(userFavorites)..where(
+          (favorite) =>
+              favorite.userId.equals(userId) &
+              favorite.id.equals(id) &
+              favorite.deletedAt.isNull(),
+        ))
+        .getSingleOrNull();
+  }
+
   Future<UserFavoriteRow?> findActiveLegacyPlaceAtCoordinates(
     String userId,
     double latitude,
@@ -137,6 +147,15 @@ class UserFavoriteDao extends DatabaseAccessor<AppDatabase>
     String placeId, {
     DateTime? timestamp,
   }) async {
+    return (await toggleSaved(userId, placeId, timestamp: timestamp))
+        .isFavorite;
+  }
+
+  Future<({UserFavoriteRow row, bool isFavorite})> toggleSaved(
+    String userId,
+    String placeId, {
+    DateTime? timestamp,
+  }) async {
     final now = timestamp ?? DateTime.now().toUtc();
     final existing =
         await (select(userFavorites)..where(
@@ -146,6 +165,7 @@ class UserFavoriteDao extends DatabaseAccessor<AppDatabase>
             ))
             .getSingleOrNull();
 
+    UserFavoriteRow row;
     if (existing == null) {
       await into(userFavorites).insert(
         UserFavoritesCompanion.insert(
@@ -155,7 +175,8 @@ class UserFavoriteDao extends DatabaseAccessor<AppDatabase>
           updatedAt: Value(now),
         ),
       );
-      return true;
+      row = await _readByPlace(userId, placeId);
+      return (row: row, isFavorite: true);
     }
 
     if (existing.deletedAt != null) {
@@ -167,7 +188,8 @@ class UserFavoriteDao extends DatabaseAccessor<AppDatabase>
           updatedAt: Value(now),
         ),
       );
-      return true;
+      row = await _readById(existing.id);
+      return (row: row, isFavorite: true);
     }
 
     await (update(
@@ -175,10 +197,31 @@ class UserFavoriteDao extends DatabaseAccessor<AppDatabase>
     )..where((favorite) => favorite.id.equals(existing.id))).write(
       UserFavoritesCompanion(deletedAt: Value(now), updatedAt: Value(now)),
     );
-    return false;
+    row = await _readById(existing.id);
+    return (row: row, isFavorite: false);
   }
 
   Future<bool> toggleMapbox(
+    String userId,
+    String mapboxId, {
+    required String name,
+    required double latitude,
+    required double longitude,
+    String? address,
+    DateTime? timestamp,
+  }) async {
+    return (await toggleMapboxSaved(
+      userId,
+      mapboxId,
+      name: name,
+      latitude: latitude,
+      longitude: longitude,
+      address: address,
+      timestamp: timestamp,
+    )).isFavorite;
+  }
+
+  Future<({UserFavoriteRow row, bool isFavorite})> toggleMapboxSaved(
     String userId,
     String mapboxId, {
     required String name,
@@ -196,6 +239,7 @@ class UserFavoriteDao extends DatabaseAccessor<AppDatabase>
             ))
             .getSingleOrNull();
 
+    UserFavoriteRow row;
     if (existing == null) {
       await into(userFavorites).insert(
         UserFavoritesCompanion.insert(
@@ -209,7 +253,8 @@ class UserFavoriteDao extends DatabaseAccessor<AppDatabase>
           updatedAt: Value(now),
         ),
       );
-      return true;
+      row = await _readByMapbox(userId, mapboxId);
+      return (row: row, isFavorite: true);
     }
 
     if (existing.deletedAt != null) {
@@ -225,7 +270,8 @@ class UserFavoriteDao extends DatabaseAccessor<AppDatabase>
           updatedAt: Value(now),
         ),
       );
-      return true;
+      row = await _readById(existing.id);
+      return (row: row, isFavorite: true);
     }
 
     await (update(
@@ -233,7 +279,28 @@ class UserFavoriteDao extends DatabaseAccessor<AppDatabase>
     )..where((favorite) => favorite.id.equals(existing.id))).write(
       UserFavoritesCompanion(deletedAt: Value(now), updatedAt: Value(now)),
     );
-    return false;
+    row = await _readById(existing.id);
+    return (row: row, isFavorite: false);
+  }
+
+  Future<UserFavoriteRow> _readById(String id) {
+    return (select(userFavorites)..where((row) => row.id.equals(id)))
+        .getSingle();
+  }
+
+  Future<UserFavoriteRow> _readByPlace(String userId, String placeId) {
+    return (select(userFavorites)..where(
+          (row) =>
+              row.userId.equals(userId) & row.placeId.equals(placeId),
+        ))
+        .getSingle();
+  }
+
+  Future<UserFavoriteRow> _readByMapbox(String userId, String mapboxId) {
+    return (select(userFavorites)..where(
+          (row) => row.userId.equals(userId) & row.mapboxId.equals(mapboxId),
+        ))
+        .getSingle();
   }
 
   Future<void> removeById(

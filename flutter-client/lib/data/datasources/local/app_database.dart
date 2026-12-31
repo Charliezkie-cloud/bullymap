@@ -3,16 +3,19 @@ import 'package:bullymap/data/datasources/local/place_dao.dart';
 import 'package:bullymap/data/datasources/local/profile_dao.dart';
 import 'package:bullymap/data/datasources/local/user_favorite_dao.dart';
 import 'package:bullymap/data/datasources/local/user_history_dao.dart';
+import 'package:bullymap/data/datasources/local/user_place_sync_dao.dart';
 import 'package:bullymap/data/models/categories.dart';
 import 'package:bullymap/data/models/category_seeds.dart';
 import 'package:bullymap/data/models/enums/place_source.dart';
 import 'package:bullymap/data/models/enums/place_submission_status.dart';
+import 'package:bullymap/data/models/enums/user_place_sync_operation.dart';
 import 'package:bullymap/data/models/enums/user_role.dart';
 import 'package:bullymap/data/models/place_submissions.dart';
 import 'package:bullymap/data/models/places.dart';
 import 'package:bullymap/data/models/profiles.dart';
 import 'package:bullymap/data/models/user_favorites.dart';
 import 'package:bullymap/data/models/user_histories.dart';
+import 'package:bullymap/data/models/user_place_sync_entries.dart';
 import 'package:bullymap/data/models/users.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
@@ -31,8 +34,15 @@ part 'app_database_v5_to_v6.dart';
     PlaceSubmissions,
     UserFavorites,
     UserHistories,
+    UserPlaceSyncEntries,
   ],
-  daos: [PlaceDao, ProfileDao, UserFavoriteDao, UserHistoryDao],
+  daos: [
+    PlaceDao,
+    ProfileDao,
+    UserFavoriteDao,
+    UserHistoryDao,
+    UserPlaceSyncDao,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
@@ -44,7 +54,7 @@ class AppDatabase extends _$AppDatabase {
   static AppDatabase get instance => _instance ??= AppDatabase();
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration {
@@ -85,7 +95,28 @@ class AppDatabase extends _$AppDatabase {
           await m.createIndex(schema.idxFavoritesCreated);
         },
         from4To5: (m, schema) => _migrateV4ToV5(m, schema),
-        from5To6: (m, _) => _migrateV5ToV6(m),
+        from5To6: _migrateV5ToV6,
+        from6To7: (m, schema) async {
+          await m.addColumn(
+            schema.userFavorites,
+            schema.userFavorites.remoteSyncedAt,
+          );
+          await m.addColumn(
+            schema.userFavorites,
+            schema.userFavorites.isLocalOnly,
+          );
+          await m.addColumn(
+            schema.userHistories,
+            schema.userHistories.remoteSyncedAt,
+          );
+          await m.addColumn(
+            schema.userHistories,
+            schema.userHistories.isLocalOnly,
+          );
+          await m.createTable(schema.userPlaceSyncEntries);
+          await m.createIndex(schema.idxUserPlaceSyncOrder);
+          await m.createIndex(schema.idxUserPlaceSyncTarget);
+        },
       ),
       beforeOpen: (details) async {
         await customStatement('PRAGMA foreign_keys = ON');
